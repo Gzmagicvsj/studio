@@ -24,16 +24,20 @@ const getPlaceholderImage = (id: string) => {
 }
 
 const playlists = [
-  { name: 'Cybernetic Dreams', image: getPlaceholderImage('studio-session') },
-  { name: 'Indie Drive', image: getPlaceholderImage('on-the-road') },
-  { name: 'Top Hits', image: { imageUrl: 'https://picsum.photos/seed/tophits/300/300' } },
-  { name: 'Chill Vibes', image: { imageUrl: 'https://picsum.photos/seed/chill/300/300' } },
+    { name: 'Top 100: Global', image: { imageUrl: 'https://picsum.photos/seed/top100/300/300' } },
+    { name: 'Top Albums: USA', image: { imageUrl: 'https://picsum.photos/seed/topalbums/300/300' } },
+    { name: 'New Music Friday', image: { imageUrl: 'https://picsum.photos/seed/newmusic/300/300' } },
+    { name: 'Cybernetic Dreams', image: getPlaceholderImage('studio-session') },
+    { name: 'Indie Drive', image: getPlaceholderImage('on-the-road') },
+    { name: 'Chill Vibes', image: { imageUrl: 'https://picsum.photos/seed/chill/300/300' } },
 ];
 
 const madeForYou = [
   { name: 'Daily Mix 1', description: 'Vex, Luna, and more', image: { imageUrl: 'https://picsum.photos/seed/mix1/300/300' } },
   { name: 'Daily Mix 2', description: 'Synthwave and more', image: { imageUrl: 'https://picsum.photos/seed/mix2/300/300' } },
   { name: 'Discover Weekly', description: 'Your weekly mixtape of fresh music.', image: { imageUrl: 'https://picsum.photos/seed/discover/300/300' } },
+  { name: 'Release Radar', description: 'Catch all the latest music from artists you follow.', image: { imageUrl: 'https://picsum.photos/seed/radar/300/300' } },
+  { name: 'On Repeat', description: 'Songs you can\'t get enough of right now.', image: { imageUrl: 'https://picsum.photos/seed/repeat/300/300' } },
 ];
 
 const AmplifyArtistProfile = ({ persona, songs, monthlyListeners, scheduledSongs }: { persona: ArtistPersona, songs: Song[], monthlyListeners: number, scheduledSongs: ScheduledSong[] }) => {
@@ -115,7 +119,7 @@ const AmplifyArtistProfile = ({ persona, songs, monthlyListeners, scheduledSongs
 
 const AmplifyHome = ({ persona, onNavigateToProfile, scheduledSongs }: { persona: ArtistPersona, onNavigateToProfile: () => void, scheduledSongs: ScheduledSong[] }) => {
     const thisIsArtistPlaylist = { name: `This is ${persona.name}`, image: getPlaceholderImage('persona') };
-    const allPlaylists = [...playlists, thisIsArtistPlaylist];
+    const allPlaylists = [thisIsArtistPlaylist, ...playlists];
 
     return (
         <div className="space-y-8">
@@ -142,7 +146,7 @@ const AmplifyHome = ({ persona, onNavigateToProfile, scheduledSongs }: { persona
             <div>
                 <h2 className="text-xl font-bold mb-4">Good afternoon</h2>
                 <div className="grid grid-cols-2 gap-4">
-                    {allPlaylists.slice(0, 4).map((playlist, index) => (
+                    {allPlaylists.slice(0, 6).map((playlist, index) => (
                         playlist.image && (
                             <Card 
                                 key={index} 
@@ -166,6 +170,20 @@ const AmplifyHome = ({ persona, onNavigateToProfile, scheduledSongs }: { persona
                             <h3 className="font-bold mt-2 truncate">{item.name}</h3>
                             <p className="text-xs text-zinc-400 truncate">{item.description}</p>
                         </div>
+                    ))}
+                </div>
+            </div>
+
+            <div>
+                <h2 className="text-xl font-bold mb-4">Charts</h2>
+                <div className="flex gap-4 overflow-x-auto pb-2">
+                    {playlists.map((item, index) => (
+                         item.image && (
+                            <div key={index} className="w-40 shrink-0 cursor-pointer">
+                                <Image src={item.image.imageUrl} alt={item.name} width={160} height={160} className="w-40 h-40 object-cover rounded-md" />
+                                <h3 className="font-bold mt-2 truncate">{item.name}</h3>
+                            </div>
+                        )
                     ))}
                 </div>
             </div>
@@ -227,5 +245,3 @@ export default function AmplifyApp({ persona, releasedSongs, scheduledSongs, mon
     </div>
   );
 }
-
-    
