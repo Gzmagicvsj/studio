@@ -1,6 +1,6 @@
 "use client";
 
-import { Guitar, Map, BarChart4, Users, ListMusic, Rocket, CalendarDays, CalendarCheck, Check, X, Menu, Building, Smartphone, Wifi, BatteryFull, Instagram } from 'lucide-react';
+import { Guitar, Map, BarChart4, Users, ListMusic, Rocket, CalendarDays, CalendarCheck, Check, X, Menu, Building, Smartphone, Wifi, BatteryFull, Instagram, UploadCloud } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { ArtistPersona, Song, GameEvent, Property } from '@/lib/types';
@@ -16,6 +16,7 @@ import { Badge } from './ui/badge';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from './ui/sheet';
 import PropertyMarket from './property-market';
 import SocialFeed from './social-feed';
+import MusicDistribution from './music-distribution';
 
 
 interface ArtistDashboardProps {
@@ -294,6 +295,9 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
           </div>
         )}
       </TabsContent>
+      <TabsContent value="distribution" forceMount hidden={activeTab !== 'distribution'}>
+        <MusicDistribution />
+      </TabsContent>
       <TabsContent value="performance" forceMount hidden={activeTab !== 'performance'}>
         <PerformanceSim />
       </TabsContent>
@@ -311,6 +315,7 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
     >
       <NavLink value="music" icon={<Guitar />}>Create</NavLink>
       <NavLink value="unreleased" icon={<ListMusic />}>Unreleased</NavLink>
+      <NavLink value="distribution" icon={<UploadCloud />}>Distribution</NavLink>
       <NavLink value="events" icon={<CalendarCheck />} badgeCount={newEventCount}>Events</NavLink>
       <NavLink value="tour" icon={<Map />}>Tour</NavLink>
       <NavLink value="properties" icon={<Building />}>Properties</NavLink>
@@ -395,3 +400,5 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
     </Tabs>
   );
 }
+
+    
