@@ -3,13 +3,13 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Wand2, Music } from 'lucide-react';
+import { Loader2, Wand2 } from 'lucide-react';
 import type { ArtistPersona } from '@/lib/types';
-import { handleGenerateSongTitles, handleGenerateLyrics } from '@/app/actions';
+import { handleGenerateSongTitles } from '@/app/actions';
+import { Textarea } from '@/components/ui/textarea';
 
 interface MusicCreationProps {
   persona: ArtistPersona;
@@ -18,14 +18,11 @@ interface MusicCreationProps {
 export default function MusicCreation({ persona }: MusicCreationProps) {
   const { toast } = useToast();
   const [isLoadingTitles, setIsLoadingTitles] = useState(false);
-  const [isLoadingLyrics, setIsLoadingLyrics] = useState(false);
   const [songTitles, setSongTitles] = useState<string[]>([]);
   const [selectedTitle, setSelectedTitle] = useState<string | null>(null);
-  const [lyrics, setLyrics] = useState<string | null>(null);
 
   const generateTitles = async () => {
     setIsLoadingTitles(true);
-    setLyrics(null);
     setSelectedTitle(null);
     const result = await handleGenerateSongTitles({
         artistName: persona.name,
@@ -46,33 +43,6 @@ export default function MusicCreation({ persona }: MusicCreationProps) {
     }
     setIsLoadingTitles(false);
   };
-
-  const generateLyrics = async () => {
-    if (!selectedTitle) {
-        toast({ variant: 'destructive', title: 'Please select a song title first.'});
-        return;
-    }
-    setIsLoadingLyrics(true);
-    setLyrics(null);
-    const result = await handleGenerateLyrics({
-        artistName: persona.name,
-        genre: persona.genre,
-        songTitle: selectedTitle,
-        artistBackstory: persona.backstory,
-        visualStyle: persona.style,
-    });
-
-    if (result.error || !result.lyrics) {
-        toast({
-            variant: 'destructive',
-            title: 'Error',
-            description: result.error || 'Could not generate lyrics.',
-        });
-    } else {
-        setLyrics(result.lyrics);
-    }
-    setIsLoadingLyrics(false);
-  }
 
   return (
     <Card>
@@ -106,22 +76,17 @@ export default function MusicCreation({ persona }: MusicCreationProps) {
         </div>
         <div className="space-y-4">
             <h3 className="font-semibold text-lg">2. Write Lyrics</h3>
-             <Button onClick={generateLyrics} disabled={!selectedTitle || isLoadingLyrics}>
-                {isLoadingLyrics ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Music className="mr-2 h-4 w-4" />}
-                Generate Lyrics
-            </Button>
-            {lyrics && (
-                <Card className="bg-background">
-                    <CardHeader>
-                        <CardTitle className="text-primary">{selectedTitle}</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <ScrollArea className="h-60">
-                            <p className="whitespace-pre-wrap font-mono text-sm">{lyrics}</p>
-                        </ScrollArea>
-                    </CardContent>
-                </Card>
-            )}
+            <Card className="bg-background">
+                <CardHeader>
+                    <CardTitle className="text-primary">{selectedTitle || 'Untitled'}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <Textarea
+                        placeholder="Write your lyrics here..."
+                        className="resize-y min-h-[240px] font-mono text-sm"
+                    />
+                </CardContent>
+            </Card>
         </div>
       </CardContent>
     </Card>

@@ -1,6 +1,5 @@
 "use server";
 
-import { generateLyrics, GenerateLyricsInput } from "@/ai/flows/generate-lyrics";
 import { generateSongTitles, GenerateSongTitlesInput } from "@/ai/flows/generate-song-titles";
 import { generateTourEvents, GenerateTourEventsInput } from "@/ai/flows/generate-tour-events";
 
@@ -11,16 +10,6 @@ export async function handleGenerateSongTitles(input: GenerateSongTitlesInput) {
   } catch (error) {
     console.error("Error generating song titles:", error);
     return { error: "Failed to generate song titles." };
-  }
-}
-
-export async function handleGenerateLyrics(input: GenerateLyricsInput) {
-  try {
-    const result = await generateLyrics(input);
-    return result;
-  } catch (error) {
-    console.error("Error generating lyrics:", error);
-    return { error: "Failed to generate lyrics." };
   }
 }
 
