@@ -309,7 +309,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
       <div className="flex justify-center items-end pt-4">
         <div className="w-full flex flex-col items-center gap-3">
           <Button className="w-4/5 bg-primary hover:bg-primary/80 rounded-full font-bold text-lg shadow-lg" onClick={() => setActiveTab('events')}>ACTIONS <Badge className="ml-2 bg-background text-foreground">{newEventCount}</Badge></Button>
-          <Button className="w-4/5 bg-secondary hover:bg-secondary/80 rounded-full font-bold text-lg shadow-lg" onClick={() => setActiveTab('fans')}>ARTISTS</Button>
+          <Button className="w-4/5 bg-secondary hover:bg-secondary/80 rounded-full font-bold text-lg shadow-lg" onClick={() => setActiveTab('artists')}>ARTISTS</Button>
           <Button className="w-4/5 bg-secondary hover:bg-secondary/80 rounded-full font-bold text-lg shadow-lg" onClick={() => setActiveTab('unreleased')}>UNRELEASED</Button>
           <Button onClick={handleNextDay} className="w-4/5 bg-yellow-500 hover:bg-yellow-600 text-black rounded-full font-bold text-lg shadow-lg mt-2">NEXT DAY</Button>
         </div>
@@ -403,19 +403,20 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                     {currentApp === 'vidstream' && <VidStreamApp persona={persona} videos={videos} />}
                 </div>
             );
-        case 'fans':
+        case 'artists':
             return <FanManagement />;
         default:
             return <MainDashboard />;
     }
   };
 
-  const NavLink = ({ value, icon: Icon }: { value: string, icon: React.ElementType }) => (
+  const NavLink = ({ value, icon: Icon, children }: { value: string, icon: React.ElementType, children: React.ReactNode }) => (
       <button 
         onClick={() => setActiveTab(value)}
         className={`flex flex-col items-center gap-1 text-xs p-2 rounded-lg ${activeTab === value ? 'text-primary' : 'text-muted-foreground'}`}
       >
         <Icon className="w-6 h-6" />
+        {children}
       </button>
   );
 
@@ -427,11 +428,11 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
       </main>
       <footer className="fixed bottom-0 left-0 right-0 w-full max-w-md mx-auto bg-card border-t border-border">
           <div className="flex justify-around items-center p-1">
-              <NavLink value="home" icon={HomeIcon} />
-              <NavLink value="create" icon={Guitar} />
-              <NavLink value="distribution" icon={ListMusic} />
-              <NavLink value="tour" icon={Map} />
-              <NavLink value="phone" icon={Smartphone} />
+              <NavLink value="home" icon={HomeIcon}>Home</NavLink>
+              <NavLink value="create" icon={Guitar}>Create</NavLink>
+              <NavLink value="distribution" icon={ListMusic}>Release</NavLink>
+              <NavLink value="tour" icon={Map}>Tour</NavLink>
+              <NavLink value="phone" icon={Smartphone}>Apps</NavLink>
           </div>
       </footer>
     </Tabs>
