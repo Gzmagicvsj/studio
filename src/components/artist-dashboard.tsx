@@ -1,6 +1,6 @@
 "use client";
 
-import { Guitar, Map, BarChart4, Users, ListMusic, Rocket, CalendarDays, CalendarCheck, Check, X, Menu, Building, Smartphone } from 'lucide-react';
+import { Guitar, Map, BarChart4, Users, ListMusic, Rocket, CalendarDays, CalendarCheck, Check, X, Menu, Building, Smartphone, Wifi, BatteryFull, Instagram } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { ArtistPersona, Song, GameEvent, Property } from '@/lib/types';
@@ -38,6 +38,19 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
   const [events, setEvents] = useState<GameEvent[]>([]);
   const [money, setMoney] = useState(50000);
   const [ownedProperties, setOwnedProperties] = useState<Property[]>([]);
+  const [currentTime, setCurrentTime] = useState('');
+  const [currentApp, setCurrentApp] = useState<'home' | 'stagegram'>('home');
+
+
+  useEffect(() => {
+    const updateClock = () => {
+      const now = new Date();
+      setCurrentTime(now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+    };
+    updateClock();
+    const timer = setInterval(updateClock, 60000);
+    return () => clearInterval(timer);
+  }, []);
 
   const handleSongSaved = (song: Song) => {
     setSongs(prevSongs => [...prevSongs, song]);
@@ -132,12 +145,33 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
     setIsClient(true);
   }, []);
 
-  const NavLink = ({ value, icon, children, badgeCount }: { value: string, icon: React.ReactNode, children: React.ReactNode, badgeCount?: number }) => (
-    <TabsTrigger value={value} className="w-full justify-start gap-2" onClick={() => setActiveTab(value)}>
-      {icon}
-      <span>{children}</span>
-      {badgeCount > 0 && <Badge variant="destructive" className="ml-auto">{badgeCount}</Badge>}
-    </TabsTrigger>
+  const PhoneHomeScreen = ({ onOpenApp }: { onOpenApp: (app: 'stagegram') => void }) => (
+    <div className="bg-black w-full max-w-md mx-auto rounded-3xl border-8 border-zinc-800 shadow-2xl overflow-hidden">
+      <div className="p-2 bg-black flex justify-between items-center text-white text-xs">
+          <span className="font-bold">{currentTime}</span>
+          <div className="w-1/3 h-6 bg-black rounded-full absolute left-1/2 -translate-x-1/2"></div>
+          <div className="flex items-center gap-1">
+              <Wifi size={14} />
+              <BatteryFull size={14} />
+          </div>
+      </div>
+      <div className="h-[700px] bg-cover bg-center p-4 flex flex-col justify-between" style={{backgroundImage: "url('https://picsum.photos/seed/phonebg/400/700')"}}>
+          <div className="grid grid-cols-4 gap-4">
+              <div 
+                  onClick={() => onOpenApp('stagegram')}
+                  className="flex flex-col items-center gap-1 cursor-pointer"
+              >
+                  <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-yellow-400 via-red-500 to-purple-600 flex items-center justify-center">
+                      <Instagram className="w-10 h-10 text-white" />
+                  </div>
+                  <span className="text-white text-xs font-semibold shadow-black [text-shadow:_0_1px_2px_var(--tw-shadow-color)]">StageGram</span>
+              </div>
+          </div>
+          <div className="bg-white/20 backdrop-blur-md p-2 rounded-2xl grid grid-cols-4 gap-2">
+              {/* Dock Icons */}
+          </div>
+      </div>
+    </div>
   );
 
   const DashboardContent = () => (
@@ -250,7 +284,15 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
         <PropertyMarket money={money} ownedProperties={ownedProperties} onBuyProperty={handleBuyProperty} />
       </TabsContent>
        <TabsContent value="phone" forceMount hidden={activeTab !== 'phone'}>
-        <SocialFeed persona={persona} />
+        {currentApp === 'home' && <PhoneHomeScreen onOpenApp={setCurrentApp} />}
+        {currentApp === 'stagegram' && (
+          <div>
+            <Button onClick={() => setCurrentApp('home')} variant="ghost" className="mb-2">
+              &larr; Back to Home Screen
+            </Button>
+            <SocialFeed persona={persona} />
+          </div>
+        )}
       </TabsContent>
       <TabsContent value="performance" forceMount hidden={activeTab !== 'performance'}>
         <PerformanceSim />
@@ -279,6 +321,24 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
   );
   
   const [isSheetOpen, setIsSheetOpen] = useState(false);
+
+  useEffect(() => {
+    // Reset to home screen when switching to the phone tab
+    if (activeTab === 'phone') {
+      setCurrentApp('home');
+    }
+  }, [activeTab]);
+
+  const NavLink = ({ value, icon, children, badgeCount }: { value: string, icon: React.ReactNode, children: React.ReactNode, badgeCount?: number }) => (
+    <TabsTrigger value={value} className="w-full justify-start gap-2" onClick={() => {
+      setActiveTab(value);
+      if (closeSheet) closeSheet();
+    }}>
+      {icon}
+      <span>{children}</span>
+      {badgeCount > 0 && <Badge variant="destructive" className="ml-auto">{badgeCount}</Badge>}
+    </TabsTrigger>
+  );
 
   return (
     <Tabs defaultValue="music" value={activeTab} onValueChange={setActiveTab} className="w-full">
@@ -335,5 +395,3 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
     </Tabs>
   );
 }
-
-    
