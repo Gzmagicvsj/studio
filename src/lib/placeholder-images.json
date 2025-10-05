@@ -35,6 +35,12 @@
       "description": "A flat lay of new artist merchandise.",
       "imageUrl": "https://images.unsplash.com/photo-1584661156681-540e80a161d3?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxhcnRpc3QlMjBtZXJjaHxlbnwwfHx8fDE3NTk2NTMwOTR8MA&ixlib=rb-4.1.0&q=80&w=1080",
       "imageHint": "artist merch"
+    },
+    {
+      "id": "playlist-cover",
+      "description": "An abstract, colorful image suitable for a playlist cover.",
+      "imageUrl": "https://images.unsplash.com/photo-1586455122341-927f2dec0691?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxhYnN0cmFjdCUyMGNvbG9yfGVufDB8fHx8MTc1OTU3Mzk0Mnww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "abstract color"
     }
   ]
 }

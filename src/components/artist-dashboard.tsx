@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Guitar, Map, BarChart4, Users, ListMusic, Rocket, CalendarDays, CalendarCheck, Check, X, Menu, Building, Smartphone, Wifi, BatteryFull, Instagram, UploadCloud, Music, Radio, Podcast } from 'lucide-react';
@@ -13,10 +14,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 import { Button } from './ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from './ui/badge';
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from './ui/sheet';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from './ui/sheet';
 import PropertyMarket from './property-market';
 import SocialFeed from './social-feed';
 import MusicDistribution from './music-distribution';
+import AmplifyApp from './amplify-app';
 
 
 interface ArtistDashboardProps {
@@ -40,7 +42,7 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
   const [money, setMoney] = useState(50000);
   const [ownedProperties, setOwnedProperties] = useState<Property[]>([]);
   const [currentTime, setCurrentTime] = useState('');
-  const [currentApp, setCurrentApp] = useState<'home' | 'stagegram'>('home');
+  const [currentApp, setCurrentApp] = useState<'home' | 'stagegram' | 'amplify'>('home');
 
 
   useEffect(() => {
@@ -158,7 +160,7 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
     </div>
   );
 
-  const PhoneHomeScreen = ({ onOpenApp }: { onOpenApp: (app: 'stagegram') => void }) => (
+  const PhoneHomeScreen = ({ onOpenApp }: { onOpenApp: (app: 'stagegram' | 'amplify') => void }) => (
     <div className="bg-black w-full max-w-md mx-auto rounded-3xl border-8 border-zinc-800 shadow-2xl overflow-hidden">
       <div className="p-2 bg-black flex justify-between items-center text-white text-xs">
           <span className="font-bold">{currentTime}</span>
@@ -171,7 +173,7 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
       <div className="h-[700px] bg-cover bg-center p-4 flex flex-col justify-between" style={{backgroundImage: "url('https://picsum.photos/seed/phonebg/400/700')"}}>
           <div className="grid grid-cols-4 gap-4">
               <AppIcon name="StageGram" icon={<Instagram className="w-10 h-10 text-white" />} bgColor="bg-gradient-to-br from-yellow-400 via-red-500 to-purple-600" onClick={() => onOpenApp('stagegram')} />
-              <AppIcon name="Amplify" icon={<Music className="w-10 h-10 text-white" />} bgColor="bg-green-500" />
+              <AppIcon name="Amplify" icon={<Music className="w-10 h-10 text-white" />} bgColor="bg-green-500" onClick={() => onOpenApp('amplify')} />
               <AppIcon name="Beatwave" icon={<Radio className="w-10 h-10 text-white" />} bgColor="bg-blue-500" />
               <AppIcon name="SoundScape" icon={<Podcast className="w-10 h-10 text-white" />} bgColor="bg-orange-500" />
           </div>
@@ -299,6 +301,14 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
               &larr; Back to Home Screen
             </Button>
             <SocialFeed persona={persona} />
+          </div>
+        )}
+        {currentApp === 'amplify' && (
+          <div>
+            <Button onClick={() => setCurrentApp('home')} variant="ghost" className="mb-2">
+              &larr; Back to Home Screen
+            </Button>
+            <AmplifyApp persona={persona} />
           </div>
         )}
       </TabsContent>
