@@ -1,6 +1,6 @@
 "use client";
 
-import { Guitar, Map, BarChart4, Users, ListMusic, Rocket } from 'lucide-react';
+import { Guitar, Map, BarChart4, Users, ListMusic, Rocket, CalendarDays } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { ArtistPersona, Song } from '@/lib/types';
@@ -17,32 +17,60 @@ interface ArtistDashboardProps {
   persona: ArtistPersona;
 }
 
+const dailyEvents = [
+    "A popular blog wrote a review of your last song!",
+    "You got a shoutout from a bigger artist on social media!",
+    "A new producer wants to collaborate.",
+    "You're feeling particularly inspired to write today.",
+    "A local radio station played your song.",
+    "Your merchandise is selling out fast!",
+];
+
 export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
   const [songs, setSongs] = useState<Song[]>([]);
   const { toast } = useToast();
+  const [currentDay, setCurrentDay] = useState(1);
 
   const handleSongSaved = (song: Song) => {
     setSongs(prevSongs => [...prevSongs, song]);
   };
 
   const handleReleaseSong = (songTitle: string) => {
-    // Here you would add logic to handle releasing a song, 
-    // for example, moving it to a "released" list, calculating chart position, etc.
     toast({
         title: "Song Released!",
         description: `"${songTitle}" is now available to the world!`,
     });
-
-    // For now, we'll just remove it from the unreleased list
     setSongs(prevSongs => prevSongs.filter(s => s.title !== songTitle));
   }
+
+  const handleNextDay = () => {
+    setCurrentDay(prevDay => prevDay + 1);
+    
+    // Trigger a random event
+    const randomEvent = dailyEvents[Math.floor(Math.random() * dailyEvents.length)];
+    toast({
+        title: `Day ${currentDay + 1}: Event`,
+        description: randomEvent,
+    });
+  };
 
   return (
     <div className="space-y-8">
       <Card className="border-primary/20 shadow-lg shadow-primary/10">
         <CardHeader>
-          <CardTitle className="font-headline text-4xl text-primary">{persona.name}</CardTitle>
-          <CardDescription className="text-lg">{persona.genre} | {persona.popularity}</CardDescription>
+          <div className="flex justify-between items-start">
+            <div>
+                <CardTitle className="font-headline text-4xl text-primary">{persona.name}</CardTitle>
+                <CardDescription className="text-lg">{persona.genre} | {persona.popularity}</CardDescription>
+            </div>
+            <div className="text-right">
+                <div className="font-bold text-xl">Day {currentDay}</div>
+                <Button onClick={handleNextDay} size="sm" className="mt-2">
+                    <CalendarDays className="w-4 h-4 mr-2" />
+                    Next Day
+                </Button>
+            </div>
+          </div>
         </CardHeader>
       </Card>
 
