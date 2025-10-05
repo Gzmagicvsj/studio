@@ -11,7 +11,7 @@ import type { ArtistPersona } from '@/lib/types';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import Image from 'next/image';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
-import { useState } from 'react';
+import { useState, memo } from 'react';
 
 export type SocialPost = {
   id: number;
@@ -72,7 +72,7 @@ const npcPosts: SocialPost[] = [
     },
 ];
 
-const ArtistProfile = ({ persona, followers, posts }: { persona: ArtistPersona, followers: number, posts: SocialPost[] }) => {
+const ArtistProfile = memo(function ArtistProfile({ persona, followers, posts }: { persona: ArtistPersona, followers: number, posts: SocialPost[] }) {
     const artistImage = getPlaceholderImage('persona');
 
     const formatFollowers = (num: number) => {
@@ -131,9 +131,10 @@ const ArtistProfile = ({ persona, followers, posts }: { persona: ArtistPersona, 
             </div>
         </div>
     );
-};
+});
 
-const Feed = ({ posts, persona }: { posts: SocialPost[], persona: ArtistPersona }) => (
+const Feed = memo(function Feed({ posts, persona }: { posts: SocialPost[], persona: ArtistPersona }) {
+    return (
     <div className="space-y-4">
         {posts.map(post => {
            const postImage = post.user.name === persona.name 
@@ -180,10 +181,10 @@ const Feed = ({ posts, persona }: { posts: SocialPost[], persona: ArtistPersona 
             )
         })}
     </div>
-);
+)});
 
 
-export default function SocialFeed({ persona, followers, initialPosts = [] }: SocialFeedProps) {
+const SocialFeed = memo(function SocialFeed({ persona, followers, initialPosts = [] }: SocialFeedProps) {
     const artistImage = getPlaceholderImage('persona');
     const [posts, setPosts] = useState<SocialPost[]>([...initialPosts, ...npcPosts]);
 
@@ -213,4 +214,6 @@ export default function SocialFeed({ persona, followers, initialPosts = [] }: So
 
         </div>
     )
-}
+});
+
+export default SocialFeed;

@@ -38,4 +38,20 @@ export type ArtistStatus =
   | 'Established Act'
   | 'Mainstream Artist'
   | 'Global Superstar';
+
+import type { SocialPost } from "@/components/social-feed";
     
+export interface GameState {
+    songs: Song[];
+    releasedSongs: Song[];
+    currentDay: number;
+    events: GameEvent[];
+    money: number;
+    ownedProperties: Property[];
+    followers: number;
+    monthlyListeners: number;
+    artistStatus: ArtistStatus;
+    accumulatedRoyalties: number;
+    scheduledSongs: ScheduledSong[];
+    socialPosts: SocialPost[];
+}

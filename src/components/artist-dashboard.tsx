@@ -4,12 +4,12 @@
 import { Guitar, Map, BarChart4, Users, ListMusic, Rocket, CalendarDays, CalendarCheck, Check, X, Menu, Building, Smartphone, Wifi, BatteryFull, Instagram, UploadCloud, Music, Radio, Podcast } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import type { ArtistPersona, Song, GameEvent, Property, ArtistStatus, ScheduledSong } from '@/lib/types';
+import type { ArtistPersona, Song, GameEvent, Property, ArtistStatus, ScheduledSong, GameState } from '@/lib/types';
 import MusicCreation from './music-creation';
 import TourManager from './tour-manager';
 import PerformanceSim from './performance-sim';
 import FanManagement from './fan-management';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, memo } from 'react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { Button } from './ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -23,6 +23,8 @@ import AmplifyApp from './amplify-app';
 
 interface ArtistDashboardProps {
   persona: ArtistPersona;
+  initialState: GameState;
+  onStateChange: (newState: GameState) => void;
 }
 
 const potentialEvents = [
@@ -45,23 +47,15 @@ const statusTiers = {
 
 const daysOfWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
-
-export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
-  const [songs, setSongs] = useState<Song[]>([]);
-  const [releasedSongs, setReleasedSongs] = useState<Song[]>([]);
+const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, onStateChange }: ArtistDashboardProps) {
+  const [gameState, setGameState] = useState<GameState>(initialState);
   const { toast } = useToast();
-  const [currentDay, setCurrentDay] = useState(1);
-  const [events, setEvents] = useState<GameEvent[]>([]);
-  const [money, setMoney] = useState(1000);
-  const [ownedProperties, setOwnedProperties] = useState<Property[]>([]);
   const [currentTime, setCurrentTime] = useState('');
   const [currentApp, setCurrentApp] = useState<'home' | 'stagegram' | 'amplify'>('home');
-  const [followers, setFollowers] = useState(100);
-  const [monthlyListeners, setMonthlyListeners] = useState(250);
-  const [artistStatus, setArtistStatus] = useState<ArtistStatus>('Unknown Artist');
-  const [accumulatedRoyalties, setAccumulatedRoyalties] = useState(0);
-  const [scheduledSongs, setScheduledSongs] = useState<ScheduledSong[]>([]);
-  const [socialPosts, setSocialPosts] = useState<SocialPost[]>([]);
+  
+  useEffect(() => {
+    onStateChange(gameState);
+  }, [gameState, onStateChange]);
 
 
   useEffect(() => {
@@ -74,14 +68,15 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
     return () => clearInterval(timer);
   }, []);
 
-  const handleSongSaved = (song: Song) => {
-    setSongs(prevSongs => [...prevSongs, song]);
-  };
+  const handleSongSaved = useCallback((song: Song) => {
+    setGameState(prev => ({...prev, songs: [...prev.songs, song]}));
+  }, []);
 
-  const handleReleaseSong = (songToRelease: Song) => {
-    const multiplier = statusTiers[artistStatus];
+  const handleReleaseSong = useCallback((songToRelease: Song) => {
+    const multiplier = statusTiers[gameState.artistStatus];
     const earnings = Math.floor(Math.random() * multiplier.earnings) + (multiplier.earnings / 2);
-    setAccumulatedRoyalties(prev => prev + earnings);
+    
+    setGameState(prev => ({...prev, accumulatedRoyalties: prev.accumulatedRoyalties + earnings}));
 
     toast({
         title: "Song Released!",
@@ -91,145 +86,167 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
     const newStreamCount = Math.floor(Math.random() * multiplier.streams * 50) + (multiplier.streams * 10);
     const songWithStreams = { ...songToRelease, streams: newStreamCount };
 
-    setReleasedSongs(prevSongs => [...prevSongs, songWithStreams]);
-  }
+    setGameState(prev => ({...prev, releasedSongs: [...prev.releasedSongs, songWithStreams]}));
+  }, [gameState.artistStatus, toast]);
 
   const slugify = (text: string) => text.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]+/g, '');
 
-  const handleScheduleSong = (songTitle: string, releaseDay: number) => {
-    const songToSchedule = songs.find(s => s.title === songTitle);
+  const handleScheduleSong = useCallback((songTitle: string, releaseDay: number) => {
+    const songToSchedule = gameState.songs.find(s => s.title === songTitle);
     if (!songToSchedule) return;
 
     const preOrderLink = `${slugify(persona.name)}.ink/${slugify(songTitle)}`;
+    
+    const newScheduledSong = { song: songToSchedule, releaseDay, preOrderLink };
+    
+    const newPost: SocialPost = {
+        id: Date.now(),
+        user: { name: persona.name, avatar: 'persona' },
+        caption: `BIG NEWS! My new single "${songToSchedule.title}" is coming out on Day ${releaseDay}. Pre-save it now! Let's get this to #1! ${preOrderLink}`,
+        likes: 0,
+        comments: [],
+    };
 
-    setScheduledSongs(prev => [...prev, { song: songToSchedule, releaseDay, preOrderLink }]);
-    setSongs(prev => prev.filter(s => s.title !== songTitle));
+    setGameState(prev => ({
+        ...prev,
+        scheduledSongs: [...prev.scheduledSongs, newScheduledSong],
+        songs: prev.songs.filter(s => s.title !== songTitle),
+        socialPosts: [newPost, ...prev.socialPosts]
+    }));
 
     toast({
       title: 'Song Scheduled!',
       description: `"${songTitle}" is scheduled for release on Day ${releaseDay}. Pre-order link is live!`,
     });
-    
-    // Create a social media post for the pre-order
-    const newPost: SocialPost = {
-        id: Date.now(),
-        user: { name: persona.name, avatar: 'persona' }, // 'persona' to use placeholder
-        caption: `BIG NEWS! My new single "${songToSchedule.title}" is coming out on Day ${releaseDay}. Pre-save it now! Let's get this to #1! ${preOrderLink}`,
-        likes: 0,
-        comments: [],
-    };
-    setSocialPosts(prev => [newPost, ...prev]);
+  }, [gameState.songs, persona.name, toast]);
 
-  };
+  const handleNextDay = useCallback(() => {
+    setGameState(prev => {
+        let newGameState = {...prev};
+        const newDay = newGameState.currentDay + 1;
+        newGameState.currentDay = newDay;
 
-  const handleNextDay = () => {
-    const newDay = currentDay + 1;
-    setCurrentDay(newDay);
+        // Check for and release scheduled songs
+        const songsToReleaseToday = newGameState.scheduledSongs.filter(s => s.releaseDay === newDay);
+        if (songsToReleaseToday.length > 0) {
+            songsToReleaseToday.forEach(scheduledSong => {
+                const multiplier = statusTiers[newGameState.artistStatus];
+                const earnings = Math.floor(Math.random() * multiplier.earnings) + (multiplier.earnings / 2);
+                newGameState.accumulatedRoyalties += earnings;
 
-    // Check for and release scheduled songs
-    const songsToReleaseToday = scheduledSongs.filter(s => s.releaseDay === newDay);
-    songsToReleaseToday.forEach(scheduledSong => {
-      handleReleaseSong(scheduledSong.song);
-    });
-    setScheduledSongs(prev => prev.filter(s => s.releaseDay !== newDay));
+                toast({
+                    title: "Song Released!",
+                    description: `"${scheduledSong.song.title}" is out! Royalties of $${earnings.toLocaleString()} will be paid out at the end of the month.`,
+                });
 
-    const multiplier = statusTiers[artistStatus];
-    
-    const newFollowers = Math.floor(Math.random() * multiplier.followers) + Math.floor(multiplier.followers / 5);
-    const newListeners = Math.floor(Math.random() * multiplier.streams) + Math.floor(multiplier.streams / 5);
-    
-    const updatedFollowers = followers + newFollowers;
-    const updatedListeners = monthlyListeners + newListeners;
+                const newStreamCount = Math.floor(Math.random() * multiplier.streams * 50) + (multiplier.streams * 10);
+                const songWithStreams = { ...scheduledSong.song, streams: newStreamCount };
+                newGameState.releasedSongs = [...newGameState.releasedSongs, songWithStreams];
+            });
+            newGameState.scheduledSongs = newGameState.scheduledSongs.filter(s => s.releaseDay !== newDay);
+        }
 
-    setFollowers(updatedFollowers);
-    setMonthlyListeners(updatedListeners);
+        const multiplier = statusTiers[newGameState.artistStatus];
+        
+        const newFollowers = Math.floor(Math.random() * multiplier.followers) + Math.floor(multiplier.followers / 5);
+        const newListeners = Math.floor(Math.random() * multiplier.streams) + Math.floor(multiplier.streams / 5);
+        
+        newGameState.followers += newFollowers;
+        newGameState.monthlyListeners += newListeners;
 
-    // Month-end payout (every 4 weeks / 28 days)
-    if (newDay % 28 === 0) {
-        setMoney(m => m + accumulatedRoyalties);
-        toast({
-            title: "Payday!",
-            description: `You received $${accumulatedRoyalties.toLocaleString()} in royalties for the month.`,
-            className: "bg-accent text-accent-foreground border-accent",
-        });
-        setAccumulatedRoyalties(0);
-    }
-
-    // Check for status upgrade
-    const currentTier = statusTiers[artistStatus];
-    const nextStatusIndex = Object.keys(statusTiers).indexOf(artistStatus) + 1;
-    if (nextStatusIndex < Object.keys(statusTiers).length) {
-        const nextStatusName = Object.keys(statusTiers)[nextStatusIndex] as ArtistStatus;
-        if (updatedFollowers >= currentTier.nextFollowerGoal) {
-            setArtistStatus(nextStatusName);
+        // Month-end payout (every 4 weeks / 28 days)
+        if (newDay % 28 === 0) {
+            newGameState.money += newGameState.accumulatedRoyalties;
             toast({
-                title: "Status Upgrade!",
-                description: `Congratulations! You are now a ${nextStatusName}!`,
+                title: "Payday!",
+                description: `You received $${newGameState.accumulatedRoyalties.toLocaleString()} in royalties for the month.`,
                 className: "bg-accent text-accent-foreground border-accent",
             });
+            newGameState.accumulatedRoyalties = 0;
         }
-    }
-    
-    setReleasedSongs(prevSongs => 
-        prevSongs.map(song => {
+
+        // Check for status upgrade
+        const currentTier = statusTiers[newGameState.artistStatus];
+        const nextStatusIndex = Object.keys(statusTiers).indexOf(newGameState.artistStatus) + 1;
+        if (nextStatusIndex < Object.keys(statusTiers).length) {
+            const nextStatusName = Object.keys(statusTiers)[nextStatusIndex] as ArtistStatus;
+            if (newGameState.followers >= currentTier.nextFollowerGoal) {
+                newGameState.artistStatus = nextStatusName;
+                toast({
+                    title: "Status Upgrade!",
+                    description: `Congratulations! You are now a ${nextStatusName}!`,
+                    className: "bg-accent text-accent-foreground border-accent",
+                });
+            }
+        }
+        
+        newGameState.releasedSongs = newGameState.releasedSongs.map(song => {
             const dailyStreams = Math.floor(Math.random() * multiplier.streams * 0.1) + (multiplier.streams * 0.05);
             const royaltyShare = dailyStreams * 0.005; // Example royalty rate
-            setAccumulatedRoyalties(prev => prev + royaltyShare);
+            newGameState.accumulatedRoyalties += royaltyShare;
             return {
                 ...song,
                 streams: (song.streams || 0) + dailyStreams,
             };
-        })
-    );
-    
-    if (Math.random() > 0.5) {
-        const randomEventDescription = potentialEvents[Math.floor(Math.random() * potentialEvents.length)];
-        const newEvent: GameEvent = {
-            id: Date.now(),
-            day: newDay,
-            description: randomEventDescription,
-            status: 'new'
-        };
-        setEvents(prevEvents => [newEvent, ...prevEvents]);
-        toast({
-            title: `New Event on Day ${newDay}!`,
-            description: "Check the Events tab for a new opportunity.",
         });
-    } else {
-        toast({
-            title: `Day ${newDay}`,
-            description: `Gained ${newFollowers.toLocaleString()} followers and ${newListeners.toLocaleString()} new listeners.`,
-        });
-    }
-  };
+        
+        if (Math.random() > 0.5) {
+            const randomEventDescription = potentialEvents[Math.floor(Math.random() * potentialEvents.length)];
+            const newEvent: GameEvent = {
+                id: Date.now(),
+                day: newDay,
+                description: randomEventDescription,
+                status: 'new'
+            };
+            newGameState.events = [newEvent, ...newGameState.events];
+            toast({
+                title: `New Event on Day ${newDay}!`,
+                description: "Check the Events tab for a new opportunity.",
+            });
+        } else {
+            toast({
+                title: `Day ${newDay}`,
+                description: `Gained ${newFollowers.toLocaleString()} followers and ${newListeners.toLocaleString()} new listeners.`,
+            });
+        }
+        return newGameState;
+    });
+  }, [toast]);
 
-  const handleEventResponse = (eventId: number, response: 'accepted' | 'declined') => {
-    const event = events.find(e => e.id === eventId);
+  const handleEventResponse = useCallback((eventId: number, response: 'accepted' | 'declined') => {
+    const event = gameState.events.find(e => e.id === eventId);
     if (!event) return;
 
     let eventToastDescription = `You've ${response} the event.`;
-    const multiplier = statusTiers[artistStatus];
+    
+    let moneyGained = 0;
 
     if (response === 'accepted') {
+      const multiplier = statusTiers[gameState.artistStatus];
       const earnings = Math.floor(Math.random() * multiplier.earnings * 2) + multiplier.earnings;
-      setMoney(prevMoney => prevMoney + earnings);
+      moneyGained = earnings;
       eventToastDescription += ` You earned $${earnings.toLocaleString()}.`;
     }
 
-    setEvents(prevEvents => prevEvents.map(e => 
-        e.id === eventId ? { ...e, status: response } : e
-    ));
+    setGameState(prev => ({
+        ...prev,
+        events: prev.events.map(e => e.id === eventId ? { ...e, status: response } : e),
+        money: prev.money + moneyGained,
+    }));
 
     toast({
         title: `Event ${response.charAt(0).toUpperCase() + response.slice(1)}`,
         description: eventToastDescription,
     });
-  };
+  }, [gameState.events, gameState.artistStatus, toast]);
 
-  const handleBuyProperty = (property: Property) => {
-    if (money >= property.price) {
-        setMoney(m => m - property.price);
-        setOwnedProperties(p => [...p, property]);
+  const handleBuyProperty = useCallback((property: Property) => {
+    if (gameState.money >= property.price) {
+        setGameState(prev => ({
+            ...prev,
+            money: prev.money - property.price,
+            ownedProperties: [...prev.ownedProperties, property],
+        }));
         toast({
             title: "Property Purchased!",
             description: `Congratulations on your new ${property.name}!`,
@@ -241,9 +258,10 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
             description: `You can't afford the ${property.name}.`,
         });
     }
-  };
+  }, [gameState.money, toast]);
 
 
+  const { songs, releasedSongs, currentDay, events, money, ownedProperties, followers, monthlyListeners, artistStatus, scheduledSongs, socialPosts } = gameState;
   const newEventCount = events.filter(e => e.status === 'new').length;
   const [activeTab, setActiveTab] = useState('music');
   const [isClient, setIsClient] = useState(false);
@@ -527,4 +545,5 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
       </div>
     </Tabs>
   );
-}
+});
+export default ArtistDashboard;

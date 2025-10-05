@@ -7,7 +7,7 @@ import Image from 'next/image';
 import type { ArtistPersona, Song, ScheduledSong } from '@/lib/types';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Progress } from './ui/progress';
-import { useState } from 'react';
+import { useState, memo } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { Button } from './ui/button';
 import { MoreHorizontal, Radio } from 'lucide-react';
@@ -67,7 +67,7 @@ const madeForYou: Playlist[] = [
 ];
 
 
-const AmplifyPlaylistView = ({ playlist, onBack }: { playlist: Playlist, onBack: () => void }) => {
+const AmplifyPlaylistView = memo(function AmplifyPlaylistView({ playlist, onBack }: { playlist: Playlist, onBack: () => void }) {
     return (
         <div className="p-4 space-y-6">
             <div className="relative h-60 w-full flex flex-col justify-end p-4 bg-gradient-to-b from-purple-800 to-black/80">
@@ -116,9 +116,9 @@ const AmplifyPlaylistView = ({ playlist, onBack }: { playlist: Playlist, onBack:
             </div>
         </div>
     );
-};
+});
 
-const AmplifyArtistProfile = ({ persona, songs, monthlyListeners, scheduledSongs }: { persona: ArtistPersona, songs: Song[], monthlyListeners: number, scheduledSongs: ScheduledSong[] }) => {
+const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs, monthlyListeners, scheduledSongs }: { persona: ArtistPersona, songs: Song[], monthlyListeners: number, scheduledSongs: ScheduledSong[] }) {
     const artistImage = getPlaceholderImage('persona');
 
     return (
@@ -171,7 +171,7 @@ const AmplifyArtistProfile = ({ persona, songs, monthlyListeners, scheduledSongs
                             <span className="w-6 text-center text-muted-foreground">{index + 1}</span>
                             <div className="flex-grow">
                                 <p className="font-semibold">{song.title}</p>
-                                <p className="text-xs text-muted-foreground">{song.streams ? song.streams.toLocaleString() : 'N/A'}</p>
+                                <p className="text-xs text-muted-foreground">{song.streams ? formatNumber(song.streams) : 'N/A'}</p>
                             </div>
                             <MoreHorizontal className="w-5 h-5 text-muted-foreground" />
                             <span className="text-sm text-muted-foreground">3:45</span>
@@ -186,15 +186,15 @@ const AmplifyArtistProfile = ({ persona, songs, monthlyListeners, scheduledSongs
             </div>
         </div>
     );
-};
+});
 
 
-const AmplifyHome = ({ persona, onNavigateToProfile, onNavigateToPlaylist, scheduledSongs }: { persona: ArtistPersona, onNavigateToProfile: () => void, onNavigateToPlaylist: (playlist: Playlist) => void, scheduledSongs: ScheduledSong[] }) => {
+const AmplifyHome = memo(function AmplifyHome({ persona, onNavigateToProfile, onNavigateToPlaylist, scheduledSongs }: { persona: ArtistPersona, onNavigateToProfile: () => void, onNavigateToPlaylist: (playlist: Playlist) => void, scheduledSongs: ScheduledSong[] }) {
     const thisIsArtistPlaylist = { name: `This is ${persona.name}`, image: getPlaceholderImage('persona'), songs: [] };
     const allPlaylists: (Playlist | typeof thisIsArtistPlaylist)[] = [thisIsArtistPlaylist, ...playlists];
 
     return (
-        <div className="space-y-8">
+        <div className="space-y-8 p-4">
             <h1 className="text-3xl font-bold">Listen Now</h1>
             
             {scheduledSongs.length > 0 && (
@@ -267,9 +267,9 @@ const AmplifyHome = ({ persona, onNavigateToProfile, onNavigateToPlaylist, sched
             </div>
         </div>
     );
-}
+});
 
-export default function AmplifyApp({ persona, releasedSongs, scheduledSongs, monthlyListeners }: AmplifyAppProps) {
+const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledSongs, monthlyListeners }: AmplifyAppProps) {
   const [currentView, setCurrentView] = useState<'home' | 'profile' | 'playlist'>('home');
   const [selectedPlaylist, setSelectedPlaylist] = useState<Playlist | null>(null);
 
@@ -355,6 +355,6 @@ export default function AmplifyApp({ persona, releasedSongs, scheduledSongs, mon
       </div>
     </div>
   );
-}
+});
 
-    
+export default AmplifyApp;

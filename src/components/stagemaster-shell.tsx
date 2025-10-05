@@ -1,17 +1,68 @@
 "use client";
 
-import { useState } from 'react';
-import type { ArtistPersona } from '@/lib/types';
+import { useState, useEffect } from 'react';
+import type { ArtistPersona, GameState } from '@/lib/types';
 import ArtistPersonaForm from '@/components/artist-persona-form';
 import ArtistDashboard from '@/components/artist-dashboard';
 import { AnimatePresence, motion } from 'framer-motion';
 
+const defaultGameState: GameState = {
+  songs: [],
+  releasedSongs: [],
+  currentDay: 1,
+  events: [],
+  money: 1000,
+  ownedProperties: [],
+  followers: 100,
+  monthlyListeners: 250,
+  artistStatus: 'Unknown Artist',
+  accumulatedRoyalties: 0,
+  scheduledSongs: [],
+  socialPosts: [],
+};
+
 export default function StageMasterShell() {
   const [artistPersona, setArtistPersona] = useState<ArtistPersona | null>(null);
+  const [gameState, setGameState] = useState<GameState>(defaultGameState);
+  const [isLoaded, setIsLoaded] = useState(false);
+
+  useEffect(() => {
+    const savedPersona = localStorage.getItem('stageMasterPersona');
+    const savedGameState = localStorage.getItem('stageMasterGameState');
+
+    if (savedPersona) {
+      setArtistPersona(JSON.parse(savedPersona));
+    }
+    if (savedGameState) {
+      setGameState(JSON.parse(savedGameState));
+    }
+    setIsLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    if (isLoaded && artistPersona) {
+      localStorage.setItem('stageMasterPersona', JSON.stringify(artistPersona));
+    }
+  }, [artistPersona, isLoaded]);
+
+  useEffect(() => {
+    if (isLoaded && artistPersona) {
+      localStorage.setItem('stageMasterGameState', JSON.stringify(gameState));
+    }
+  }, [gameState, artistPersona, isLoaded]);
 
   const handlePersonaCreated = (persona: ArtistPersona) => {
     setArtistPersona(persona);
+    setGameState(defaultGameState); // Reset game state for new artist
   };
+
+  const handleStateChange = (newState: GameState) => {
+    setGameState(newState);
+  };
+  
+  if (!isLoaded) {
+    return null; // Or a loading spinner
+  }
 
   return (
     <AnimatePresence mode="wait">
@@ -32,7 +83,11 @@ export default function StageMasterShell() {
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.5 }}
         >
-          <ArtistDashboard persona={artistPersona} />
+          <ArtistDashboard 
+            persona={artistPersona} 
+            initialState={gameState}
+            onStateChange={handleStateChange} 
+          />
         </motion.div>
       )}
     </AnimatePresence>
