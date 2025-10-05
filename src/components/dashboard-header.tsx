@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useMemo } from "react";
@@ -14,7 +15,7 @@ export default function DashboardHeader({ currentDay, money }: DashboardHeaderPr
         return addDays(startDate, currentDay - 1);
     }, [currentDay]);
 
-    const formattedDate = format(currentDate, "MMMM yyyy");
+    const formattedDate = format(currentDate, "d MMMM yyyy");
 
     // Helper to add days without external library
     function addDays(date: Date, days: number): Date {
@@ -27,12 +28,6 @@ export default function DashboardHeader({ currentDay, money }: DashboardHeaderPr
         <header className="p-4 flex justify-between items-center text-white">
             <div className="flex items-center gap-2">
                 <span className="font-bold">{formattedDate}</span>
-                <div className="flex gap-1">
-                    <div className="w-2 h-2 rounded-full bg-white"></div>
-                    <div className="w-2 h-2 rounded-full bg-white/50"></div>
-                    <div className="w-2 h-2 rounded-full bg-white/50"></div>
-                    <div className="w-2 h-2 rounded-full bg-white/50"></div>
-                </div>
             </div>
             <div className="font-bold text-lg">
                 ${money.toLocaleString()}
