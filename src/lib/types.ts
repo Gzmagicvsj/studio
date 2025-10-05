@@ -1,7 +1,6 @@
 export type ArtistPersona = {
   name: string;
   genre: string;
-  popularity: string;
 };
 
 export type Song = {
@@ -26,4 +25,11 @@ export type Property = {
   description: string;
 };
 
+export type ArtistStatus =
+  | 'Unknown Artist'
+  | 'Local Act'
+  | 'Rising Star'
+  | 'Established Act'
+  | 'Mainstream Artist'
+  | 'Global Superstar';
     

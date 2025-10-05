@@ -1,11 +1,9 @@
-
-
 "use client";
 
 import { Guitar, Map, BarChart4, Users, ListMusic, Rocket, CalendarDays, CalendarCheck, Check, X, Menu, Building, Smartphone, Wifi, BatteryFull, Instagram, UploadCloud, Music, Radio, Podcast } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import type { ArtistPersona, Song, GameEvent, Property } from '@/lib/types';
+import type { ArtistPersona, Song, GameEvent, Property, ArtistStatus } from '@/lib/types';
 import MusicCreation from './music-creation';
 import TourManager from './tour-manager';
 import PerformanceSim from './performance-sim';
@@ -35,10 +33,13 @@ const potentialEvents = [
     "A brand wants to feature your song in an ad.",
 ];
 
-const popularityMultipliers = {
-    'Rising Star': { followers: 100, streams: 500, earnings: 1000 },
-    'Established Act': { followers: 1000, streams: 5000, earnings: 10000 },
-    'Global Superstar': { followers: 10000, streams: 50000, earnings: 50000 },
+const statusTiers = {
+    'Unknown Artist':    { followers: 10,     streams: 50,     earnings: 100,  nextFollowerGoal: 1000 },
+    'Local Act':         { followers: 100,    streams: 500,    earnings: 1000, nextFollowerGoal: 5000 },
+    'Rising Star':       { followers: 1000,   streams: 5000,   earnings: 5000, nextFollowerGoal: 50000 },
+    'Established Act':   { followers: 5000,  streams: 25000,  earnings: 10000, nextFollowerGoal: 250000 },
+    'Mainstream Artist': { followers: 10000,  streams: 50000,  earnings: 25000, nextFollowerGoal: 1000000 },
+    'Global Superstar':  { followers: 100000, streams: 500000, earnings: 100000, nextFollowerGoal: Infinity },
 };
 
 
@@ -48,12 +49,13 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
   const { toast } = useToast();
   const [currentDay, setCurrentDay] = useState(1);
   const [events, setEvents] = useState<GameEvent[]>([]);
-  const [money, setMoney] = useState(50000);
+  const [money, setMoney] = useState(1000);
   const [ownedProperties, setOwnedProperties] = useState<Property[]>([]);
   const [currentTime, setCurrentTime] = useState('');
   const [currentApp, setCurrentApp] = useState<'home' | 'stagegram' | 'amplify'>('home');
-  const [followers, setFollowers] = useState(1200);
-  const [monthlyListeners, setMonthlyListeners] = useState(15000);
+  const [followers, setFollowers] = useState(100);
+  const [monthlyListeners, setMonthlyListeners] = useState(250);
+  const [artistStatus, setArtistStatus] = useState<ArtistStatus>('Unknown Artist');
 
 
   useEffect(() => {
@@ -74,7 +76,7 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
     const songToRelease = songs.find(s => s.title === songTitle);
     if (!songToRelease) return;
 
-    const multiplier = popularityMultipliers[persona.popularity] || popularityMultipliers['Rising Star'];
+    const multiplier = statusTiers[artistStatus];
     const earnings = Math.floor(Math.random() * multiplier.earnings) + (multiplier.earnings / 2);
     setMoney(prevMoney => prevMoney + earnings);
 
@@ -83,7 +85,7 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
         description: `"${songTitle}" is out! You earned $${earnings.toLocaleString()}. It's now live on Amplify.`,
     });
 
-    const newStreamCount = Math.floor(Math.random() * 500000) + 100000;
+    const newStreamCount = Math.floor(Math.random() * multiplier.streams * 50) + (multiplier.streams * 10);
     const songWithStreams = { ...songToRelease, streams: newStreamCount };
 
     setReleasedSongs(prevSongs => [...prevSongs, songWithStreams]);
@@ -94,15 +96,38 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
     const newDay = currentDay + 1;
     setCurrentDay(newDay);
 
-    const multiplier = popularityMultipliers[persona.popularity] || popularityMultipliers['Rising Star'];
+    const multiplier = statusTiers[artistStatus];
     
-    // Update followers and listeners
-    const newFollowers = Math.floor(Math.random() * multiplier.followers) + (multiplier.followers / 5);
-    const newListeners = Math.floor(Math.random() * multiplier.streams) + (multiplier.streams / 5);
-    setFollowers(f => f + newFollowers);
-    setMonthlyListeners(l => l + newListeners);
+    const newFollowers = Math.floor(Math.random() * multiplier.followers) + Math.floor(multiplier.followers / 5);
+    const newListeners = Math.floor(Math.random() * multiplier.streams) + Math.floor(multiplier.streams / 5);
+    
+    const updatedFollowers = followers + newFollowers;
+    const updatedListeners = monthlyListeners + newListeners;
 
-    // Update streams for each released song
+    setFollowers(updatedFollowers);
+    setMonthlyListeners(updatedListeners);
+
+    // Check for status upgrade
+    const currentTier = statusTiers[artistStatus];
+    const nextStatus = Object.keys(statusTiers).find(key => {
+        const tier = statusTiers[key as ArtistStatus];
+        return updatedFollowers >= tier.nextFollowerGoal;
+    });
+
+    const nextStatusIndex = Object.keys(statusTiers).indexOf(artistStatus) + 1;
+    if (nextStatusIndex < Object.keys(statusTiers).length) {
+        const nextStatusName = Object.keys(statusTiers)[nextStatusIndex] as ArtistStatus;
+        const nextTier = statusTiers[nextStatusName];
+        if (updatedFollowers >= currentTier.nextFollowerGoal) {
+            setArtistStatus(nextStatusName);
+            toast({
+                title: "Status Upgrade!",
+                description: `Congratulations! You are now a ${nextStatusName}!`,
+                className: "bg-accent text-accent-foreground border-accent",
+            });
+        }
+    }
+    
     setReleasedSongs(prevSongs => 
         prevSongs.map(song => {
             const dailyStreams = Math.floor(Math.random() * multiplier.streams * 0.1) + (multiplier.streams * 0.05);
@@ -113,7 +138,6 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
         })
     );
     
-    // 50% chance of a new event
     if (Math.random() > 0.5) {
         const randomEventDescription = potentialEvents[Math.floor(Math.random() * potentialEvents.length)];
         const newEvent: GameEvent = {
@@ -140,9 +164,10 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
     if (!event) return;
 
     let eventToastDescription = `You've ${response} the event.`;
+    const multiplier = statusTiers[artistStatus];
 
     if (response === 'accepted') {
-      const earnings = Math.floor(Math.random() * 5000) + 1000;
+      const earnings = Math.floor(Math.random() * multiplier.earnings * 2) + multiplier.earnings;
       setMoney(prevMoney => prevMoney + earnings);
       eventToastDescription += ` You earned $${earnings.toLocaleString()}.`;
     }
@@ -316,7 +341,7 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
         </Card>
       </TabsContent>
       <TabsContent value="tour" forceMount hidden={activeTab !== 'tour'}>
-        <TourManager persona={persona} />
+        <TourManager persona={persona} artistStatus={artistStatus} />
       </TabsContent>
        <TabsContent value="properties" forceMount hidden={activeTab !== 'properties'}>
         <PropertyMarket money={money} ownedProperties={ownedProperties} onBuyProperty={handleBuyProperty} />
@@ -384,7 +409,6 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
   const [isSheetOpen, setIsSheetOpen] = useState(false);
 
   useEffect(() => {
-    // Reset to home screen when switching to the phone tab
     if (activeTab === 'phone') {
       setCurrentApp('home');
     }
@@ -396,7 +420,7 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
         <aside className="hidden md:flex flex-col gap-4 py-4 md:py-6">
           <header className="px-2">
             <h2 className="text-2xl font-bold tracking-tight text-primary font-headline">{persona.name}</h2>
-            <p className="text-muted-foreground">{persona.genre} | {persona.popularity}</p>
+            <p className="text-muted-foreground">{persona.genre} | {artistStatus}</p>
           </header>
           <nav className="flex flex-col gap-4">
             {navLinks()}
@@ -417,7 +441,7 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
                   <SheetHeader className="p-4 border-b">
                     <SheetTitle className="text-2xl font-bold tracking-tight text-primary font-headline text-left">{persona.name}</SheetTitle>
                     <SheetDescription className="text-left">
-                      {persona.genre} | {persona.popularity}
+                      {persona.genre} | {artistStatus}
                     </SheetDescription>
                   </SheetHeader>
                   <nav className="flex flex-col gap-1 p-2">
@@ -445,5 +469,3 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
     </Tabs>
   );
 }
-
-    

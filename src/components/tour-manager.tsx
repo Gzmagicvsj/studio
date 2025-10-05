@@ -6,11 +6,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Plane } from 'lucide-react';
-import type { ArtistPersona } from '@/lib/types';
+import type { ArtistPersona, ArtistStatus } from '@/lib/types';
 import { handleGenerateTourEvents } from '@/app/actions';
 
 interface TourManagerProps {
   persona: ArtistPersona;
+  artistStatus: ArtistStatus;
 }
 
 type TourEvent = {
@@ -19,7 +20,7 @@ type TourEvent = {
   fanEngagementOpportunities: string[];
 }
 
-export default function TourManager({ persona }: TourManagerProps) {
+export default function TourManager({ persona, artistStatus }: TourManagerProps) {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [tourEvents, setTourEvents] = useState<TourEvent[]>([]);
@@ -30,7 +31,7 @@ export default function TourManager({ persona }: TourManagerProps) {
     const result = await handleGenerateTourEvents({
       artistName: persona.name,
       artistGenre: persona.genre,
-      artistPopularity: persona.popularity,
+      artistPopularity: artistStatus,
     });
 
     if (result.error || !result.tourEvents) {

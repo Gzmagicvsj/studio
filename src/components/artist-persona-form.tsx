@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { Mic, User, Music, Star } from "lucide-react";
+import { Mic, User, Music } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -34,13 +34,11 @@ import type { ArtistPersona } from "@/lib/types";
 const personaFormSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters."),
   genre: z.string().min(1, "Please select a genre."),
-  popularity: z.string().min(1, "Please select a popularity level."),
 });
 
 type PersonaFormValues = z.infer<typeof personaFormSchema>;
 
 const genres = ['Pop', 'Rock', 'Hip-Hop', 'R&B', 'Electronic', 'Country', 'Indie'];
-const popularityLevels = ['Rising Star', 'Established Act', 'Global Superstar'];
 
 interface ArtistPersonaFormProps {
   onPersonaCreated: (persona: ArtistPersona) => void;
@@ -52,7 +50,6 @@ export default function ArtistPersonaForm({ onPersonaCreated }: ArtistPersonaFor
     defaultValues: {
       name: "",
       genre: "",
-      popularity: "",
     },
   });
 
@@ -73,12 +70,12 @@ export default function ArtistPersonaForm({ onPersonaCreated }: ArtistPersonaFor
       <CardContent>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-            <div className="grid md:grid-cols-3 gap-6">
+            <div className="grid md:grid-cols-2 gap-6">
                 <FormField
                     control={form.control}
                     name="name"
                     render={({ field }) => (
-                        <FormItem className="md:col-span-3">
+                        <FormItem>
                         <FormLabel className="flex items-center gap-2"><Mic /> Artist Name</FormLabel>
                         <FormControl>
                             <Input placeholder="e.g., The Cosmic Drifters" {...field} />
@@ -101,26 +98,6 @@ export default function ArtistPersonaForm({ onPersonaCreated }: ArtistPersonaFor
                                 </FormControl>
                                 <SelectContent>
                                     {genres.map(g => <SelectItem key={g} value={g}>{g}</SelectItem>)}
-                                </SelectContent>
-                            </Select>
-                            <FormMessage />
-                        </FormItem>
-                    )}
-                />
-                <FormField
-                    control={form.control}
-                    name="popularity"
-                    render={({ field }) => (
-                        <FormItem className="md:col-span-2">
-                            <FormLabel className="flex items-center gap-2"><Star /> Popularity</FormLabel>
-                             <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                <FormControl>
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Select a starting popularity" />
-                                </SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                    {popularityLevels.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
                                 </SelectContent>
                             </Select>
                             <FormMessage />
