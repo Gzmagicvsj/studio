@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { Disc, Music, User, Wand2 } from 'lucide-react';
+import { Disc, Mic, Music, User } from 'lucide-react';
 import type { ArtistPersona, Song } from '@/lib/types';
 import { Input } from './ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
@@ -17,12 +17,20 @@ interface MusicCreationProps {
 
 const genres = ['Pop', 'Rock', 'Hip-Hop', 'R&B', 'Electronic', 'Country', 'Indie', 'Jazz', 'Classical'];
 const producers = ['Rick Rubin', 'Max Martin', 'Pharrell Williams', 'Linda Perry', 'Dr. Dre', 'Brian Eno', 'Self-produced'];
+const collaborationArtists = [
+    { id: 1, name: 'Vex', genre: 'Synthwave' },
+    { id: 2, name: 'Luna', genre: 'Dream Pop' },
+    { id: 3, name: 'Stellara', genre: 'Cosmic Funk' },
+    { id: 4, name: 'DJ Riff', genre: 'Hip-Hop' },
+];
+
 
 export default function MusicCreation({ persona, onSongSaved }: MusicCreationProps) {
   const { toast } = useToast();
   const [songTitle, setSongTitle] = useState('');
   const [songGenre, setSongGenre] = useState('');
   const [songProducer, setSongProducer] = useState('');
+  const [featuredArtist, setFeaturedArtist] = useState('');
 
   const handleSaveSong = () => {
     if (!songTitle || !songGenre || !songProducer) {
@@ -38,6 +46,7 @@ export default function MusicCreation({ persona, onSongSaved }: MusicCreationPro
       title: songTitle,
       genre: songGenre,
       producer: songProducer,
+      featuredArtist: featuredArtist || undefined,
     };
     
     onSongSaved(newSong);
@@ -51,6 +60,7 @@ export default function MusicCreation({ persona, onSongSaved }: MusicCreationPro
     setSongTitle('');
     setSongGenre('');
     setSongProducer('');
+    setFeaturedArtist('');
   };
 
   return (
@@ -93,6 +103,20 @@ export default function MusicCreation({ persona, onSongSaved }: MusicCreationPro
                 </Select>
             </div>
         </div>
+        
+        <div className="space-y-2">
+            <Label className="flex items-center gap-2"><Mic /> Featured Artist (Optional)</Label>
+            <Select onValueChange={setFeaturedArtist} value={featuredArtist}>
+                <SelectTrigger>
+                    <SelectValue placeholder="Select a featured artist" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="">None</SelectItem>
+                    {collaborationArtists.map(a => <SelectItem key={a.id} value={a.name}>{a.name} ({a.genre})</SelectItem>)}
+                </SelectContent>
+            </Select>
+        </div>
+
 
         <div className="flex justify-end pt-4">
             <Button onClick={handleSaveSong} className="bg-primary text-primary-foreground hover:bg-primary/90">

@@ -360,9 +360,15 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 <CardContent>
                   {songs.length > 0 ? (
                     <Table>
-                      <TableHeader><TableRow><TableHead>Title</TableHead><TableHead>Genre</TableHead></TableRow></TableHeader>
+                      <TableHeader><TableRow><TableHead>Title</TableHead><TableHead>Genre</TableHead><TableHead>Featured Artist</TableHead></TableRow></TableHeader>
                       <TableBody>
-                        {songs.map((song, index) => (<TableRow key={index}><TableCell>{song.title}</TableCell><TableCell>{song.genre}</TableCell></TableRow>))}
+                        {songs.map((song, index) => (
+                          <TableRow key={index}>
+                            <TableCell>{song.title}</TableCell>
+                            <TableCell>{song.genre}</TableCell>
+                            <TableCell>{song.featuredArtist || 'None'}</TableCell>
+                          </TableRow>
+                        ))}
                       </TableBody>
                     </Table>
                   ) : <p>No unreleased songs.</p>}
