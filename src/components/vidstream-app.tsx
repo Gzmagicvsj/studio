@@ -2,7 +2,7 @@
 "use client";
 
 import Image from 'next/image';
-import { ThumbsUp, ThumbsDown, Share, Download, MessageCircle, ChevronDown, User, Search, Home, Video } from 'lucide-react';
+import { ThumbsUp, ThumbsDown, Share, Download, MessageCircle, ChevronDown, User, Search, Home, Video, Music } from 'lucide-react';
 import { Button } from './ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { Input } from './ui/input';
@@ -37,6 +37,12 @@ export default function VidStreamApp({ persona }: { persona: ArtistPersona }) {
         likes: 156_000,
         subscribers: 1_200_000,
         description: "The official music video for 'Cybernetic Dreams' from the album Neon Dystopia. Directed by Visionary Films. Listen to the full album: amplify.music/vex/neon-dystopia",
+        music: {
+            song: 'Cybernetic Dreams',
+            artist: 'Vex',
+            licensedTo: 'Amplify Music (on behalf of Vex); UMG Publishing, and 2 Music Rights Societies',
+            licenseId: 'HRA987213012'
+        }
     };
 
     return (
@@ -86,8 +92,18 @@ export default function VidStreamApp({ persona }: { persona: ArtistPersona }) {
                     </div>
 
                     {/* Description */}
-                    <div className="bg-[#272727] p-3 rounded-lg text-sm">
+                    <div className="bg-[#272727] p-3 rounded-lg text-sm space-y-3">
                         <p>{video.description}</p>
+                        <Separator className="bg-zinc-600" />
+                        <div>
+                            <h3 className="font-bold flex items-center gap-2"><Music className="w-4 h-4" /> Music in this video</h3>
+                            <div className="text-xs text-zinc-400 pl-6 pt-1">
+                                <p><span className="font-semibold text-zinc-300">Song:</span> {video.music.song}</p>
+                                <p><span className="font-semibold text-zinc-300">Artist:</span> {video.music.artist}</p>
+                                <p><span className="font-semibold text-zinc-300">Licensed to:</span> {video.music.licensedTo}</p>
+                                <p><span className="font-semibold text-zinc-300">VidStream song ID:</span> {video.music.licenseId}</p>
+                            </div>
+                        </div>
                     </div>
 
                     {/* Comments */}
@@ -141,5 +157,3 @@ export default function VidStreamApp({ persona }: { persona: ArtistPersona }) {
         </div>
     );
 }
-
-    

@@ -2,7 +2,7 @@
 
 "use client";
 
-import { Guitar, Map, BarChart4, Users, ListMusic, Rocket, CalendarDays, CalendarCheck, Check, X, Menu, Building, Smartphone, Wifi, BatteryFull, Instagram, UploadCloud, Music, Radio, Podcast, Play } from 'lucide-react';
+import { Guitar, Map, BarChart4, Users, ListMusic, Rocket, CalendarDays, CalendarCheck, Check, X, Menu, Building, Smartphone, Wifi, BatteryFull, Instagram, UploadCloud, Music, Radio, Podcast, Play, Video as VideoIcon } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { ArtistPersona, Song, GameEvent, Property, ArtistStatus, ScheduledSong, GameState } from '@/lib/types';
@@ -298,7 +298,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
           <div className="grid grid-cols-4 gap-4">
               <AppIcon name="StageGram" icon={<Instagram className="w-10 h-10 text-white" />} bgColor="bg-gradient-to-br from-yellow-400 via-red-500 to-purple-600" onClick={() => onOpenApp('stagegram')} />
               <AppIcon name="Amplify" icon={<Music className="w-10 h-10 text-white" />} bgColor="bg-green-500" onClick={() => onOpenApp('amplify')} />
-              <AppIcon name="VidStream" icon={<Play className="w-10 h-10 text-white" />} bgColor="bg-red-600" onClick={() => onOpenApp('vidstream')} />
+              <AppIcon name="VidStream" icon={<VideoIcon className="w-10 h-10 text-white" />} bgColor="bg-red-600" onClick={() => onOpenApp('vidstream')} />
               <AppIcon name="Beatwave" icon={<Radio className="w-10 h-10 text-white" />} bgColor="bg-blue-500" />
               <AppIcon name="SoundScape" icon={<Podcast className="w-10 h-10 text-white" />} bgColor="bg-orange-500" />
           </div>
@@ -460,15 +460,11 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
     </>
   );
 
-  const NavLink = ({ value, icon, children, badgeCount }: { value: string, icon: React.ReactNode, children: React.ReactNode, badgeCount?: number, closeSheet?: () => void }) => {
-    const handleCloseSheet = (closeSheet?: () => void) => {
-      if (closeSheet) closeSheet();
-    };
-
+  const NavLink = ({ value, icon, children, badgeCount, closeSheet }: { value: string, icon: React.ReactNode, children: React.ReactNode, badgeCount?: number, closeSheet?: () => void }) => {
     return (
       <TabsTrigger value={value} className="w-full justify-start gap-2" onClick={() => {
         setActiveTab(value);
-        handleCloseSheet();
+        if (closeSheet) closeSheet();
       }}>
         {icon}
         <span>{children}</span>
