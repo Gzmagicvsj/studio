@@ -1,6 +1,6 @@
 "use client";
 
-import { Guitar, Map, BarChart4, Users, ListMusic, Rocket, CalendarDays, CalendarCheck, Check, X, Menu, Building, Smartphone, Wifi, BatteryFull, Instagram, UploadCloud } from 'lucide-react';
+import { Guitar, Map, BarChart4, Users, ListMusic, Rocket, CalendarDays, CalendarCheck, Check, X, Menu, Building, Smartphone, Wifi, BatteryFull, Instagram, UploadCloud, Music, Radio, Podcast } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { ArtistPersona, Song, GameEvent, Property } from '@/lib/types';
@@ -146,6 +146,18 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
     setIsClient(true);
   }, []);
 
+  const AppIcon = ({ name, icon, bgColor, onClick }: { name: string, icon: React.ReactNode, bgColor: string, onClick?: () => void }) => (
+    <div 
+        onClick={onClick}
+        className="flex flex-col items-center gap-1 cursor-pointer group"
+    >
+        <div className={`w-16 h-16 rounded-xl ${bgColor} flex items-center justify-center transition-transform group-hover:scale-110`}>
+            {icon}
+        </div>
+        <span className="text-white text-xs font-semibold shadow-black [text-shadow:_0_1px_2px_var(--tw-shadow-color)]">{name}</span>
+    </div>
+  );
+
   const PhoneHomeScreen = ({ onOpenApp }: { onOpenApp: (app: 'stagegram') => void }) => (
     <div className="bg-black w-full max-w-md mx-auto rounded-3xl border-8 border-zinc-800 shadow-2xl overflow-hidden">
       <div className="p-2 bg-black flex justify-between items-center text-white text-xs">
@@ -158,15 +170,10 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
       </div>
       <div className="h-[700px] bg-cover bg-center p-4 flex flex-col justify-between" style={{backgroundImage: "url('https://picsum.photos/seed/phonebg/400/700')"}}>
           <div className="grid grid-cols-4 gap-4">
-              <div 
-                  onClick={() => onOpenApp('stagegram')}
-                  className="flex flex-col items-center gap-1 cursor-pointer"
-              >
-                  <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-yellow-400 via-red-500 to-purple-600 flex items-center justify-center">
-                      <Instagram className="w-10 h-10 text-white" />
-                  </div>
-                  <span className="text-white text-xs font-semibold shadow-black [text-shadow:_0_1px_2px_var(--tw-shadow-color)]">StageGram</span>
-              </div>
+              <AppIcon name="StageGram" icon={<Instagram className="w-10 h-10 text-white" />} bgColor="bg-gradient-to-br from-yellow-400 via-red-500 to-purple-600" onClick={() => onOpenApp('stagegram')} />
+              <AppIcon name="Amplify" icon={<Music className="w-10 h-10 text-white" />} bgColor="bg-green-500" />
+              <AppIcon name="Beatwave" icon={<Radio className="w-10 h-10 text-white" />} bgColor="bg-blue-500" />
+              <AppIcon name="SoundScape" icon={<Podcast className="w-10 h-10 text-white" />} bgColor="bg-orange-500" />
           </div>
           <div className="bg-white/20 backdrop-blur-md p-2 rounded-2xl grid grid-cols-4 gap-2">
               {/* Dock Icons */}
