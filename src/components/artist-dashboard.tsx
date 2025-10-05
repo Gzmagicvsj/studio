@@ -310,7 +310,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
         <div className="w-full flex flex-col items-center gap-3">
           <Button className="w-4/5 bg-primary hover:bg-primary/80 rounded-full font-bold text-lg shadow-lg" onClick={() => setActiveTab('events')}>ACTIONS <Badge className="ml-2 bg-background text-foreground">{newEventCount}</Badge></Button>
           <Button className="w-4/5 bg-secondary hover:bg-secondary/80 rounded-full font-bold text-lg shadow-lg" onClick={() => setActiveTab('fans')}>ARTISTS</Button>
-          <Button className="w-4/5 bg-secondary hover:bg-secondary/80 rounded-full font-bold text-lg shadow-lg" onClick={() => setActiveTab('unreleased')}>ANALYSIS</Button>
+          <Button className="w-4/5 bg-secondary hover:bg-secondary/80 rounded-full font-bold text-lg shadow-lg" onClick={() => setActiveTab('unreleased')}>UNRELEASED</Button>
           <Button onClick={handleNextDay} className="w-4/5 bg-yellow-500 hover:bg-yellow-600 text-black rounded-full font-bold text-lg shadow-lg mt-2">NEXT DAY</Button>
         </div>
       </div>
