@@ -23,34 +23,33 @@ const getPlaceholderImage = (id: string) => {
 const posts = [
     {
         id: 1,
-        user: { name: 'Fan123', avatar: 'https://i.pravatar.cc/150?u=fan123' },
+        user: { name: 'Vex', avatar: 'https://i.pravatar.cc/150?u=vex' },
         image: getPlaceholderImage('studio-session'),
-        caption: "Can't wait for the new album! 🔥",
+        caption: "In the lab, cooking up something special. New album 'Cybernetic Dreams' is gonna be a game-changer. 🤖",
         likes: 1204,
         comments: [
-            { id: 1, user: { name: 'MusicLover', avatar: 'https://i.pravatar.cc/150?u=musiclover' }, text: "Yesss! Take my money!" },
-            { id: 2, user: { name: 'SuperFan', avatar: 'https://i.pravatar.cc/150?u=superfan' }, text: "I was at this show! It was epic!" },
+            { id: 1, user: { name: 'SynthwaveFan', avatar: 'https://i.pravatar.cc/150?u=musiclover' }, text: "Let's gooo! The world is ready." },
+            { id: 2, user: { name: 'ProducerPro', avatar: 'https://i.pravatar.cc/150?u=superfan' }, text: "That mixing board looks insane. 🔥" },
         ],
     },
     {
         id: 2,
-        user: { name: 'TourLife', avatar: 'https://i.pravatar.cc/150?u=tourlife' },
+        user: { name: 'Luna', avatar: 'https://i.pravatar.cc/150?u=luna' },
         image: getPlaceholderImage('on-the-road'),
-        caption: "On the road again! See you tonight, NYC!",
+        caption: "Tour bus views. ✨ So grateful for every single one of you who comes out to sing with me. Next stop: The Garden!",
         likes: 3456,
         comments: [
-            { id: 1, user: { name: 'NYCFan', avatar: 'https://i.pravatar.cc/150?u=nycfan' }, text: "See you there! Front row!" },
+            { id: 1, user: { name: 'StarlightDreamer', avatar: 'https://i.pravatar.cc/150?u=nycfan' }, text: "You were amazing last night! Cried during 'Starlight'." },
         ],
     },
     {
         id: 3,
-        user: { name: 'ArtistCentral', avatar: 'https://i.pravatar.cc/150?u=artistcentral' },
+        user: { name: 'DJ Riff', avatar: 'https://i.pravatar.cc/150?u=djriff' },
         image: getPlaceholderImage('new-merch'),
-        caption: "New merch just dropped! Link in bio.",
+        caption: "Fresh threads just dropped. Rock the look. Link in bio.",
         likes: 893,
         comments: [
             { id: 1, user: { name: 'MerchCollector', avatar: 'https://i.pravatar.cc/150?u=merchcollector' }, text: "Just ordered the hoodie! So sick." },
-            { id: 2, user: { name: 'FashionFan', avatar: 'https://i.pravatar.cc/150?u=fashionfan' }, text: "Love the new designs!" },
         ],
     },
 ]
@@ -100,38 +99,48 @@ export default function SocialFeed({ persona }: SocialFeedProps) {
                     <Button className="flex-1" variant="secondary" size="sm">Share Profile</Button>
                 </div>
             </div>
-
-            <Separator />
             
             {/* Feed */}
-            <Tabs defaultValue="posts" className="w-full">
-                <TabsList className="grid w-full grid-cols-2">
-                    <TabsTrigger value="posts"><Grid3x3 className="w-4 h-4 mr-2" /> Posts</TabsTrigger>
-                    <TabsTrigger value="stories"><UserPlus className="w-4 h-4 mr-2" /> Fan Activity</TabsTrigger>
-                </TabsList>
-                <TabsContent value="posts">
-                     <div className="grid grid-cols-3 gap-1 p-1">
-                        {posts.map(post => (
-                           post.image && (
+            <div className="border-t">
+                <h3 className="p-3 text-center font-bold text-muted-foreground tracking-wider">The Feed</h3>
+                <div className="space-y-4">
+                    {posts.map(post => (
+                       post.image && (
+                         <Card key={post.id} className="rounded-none border-x-0">
+                            <CardHeader className="flex-row items-center gap-3 p-3">
+                                <Avatar>
+                                    <AvatarImage src={post.user.avatar} alt={post.user.name} />
+                                    <AvatarFallback>{post.user.name.charAt(0)}</AvatarFallback>
+                                </Avatar>
+                                <h4 className="font-bold">{post.user.name}</h4>
+                            </CardHeader>
+                            <CardContent className="p-0">
                                 <Image 
-                                    key={post.id}
                                     src={post.image.imageUrl}
                                     alt={post.image.description}
                                     data-ai-hint={post.image.imageHint}
-                                    width={200}
-                                    height={200}
+                                    width={600}
+                                    height={600}
                                     className="w-full aspect-square object-cover"
                                 />
-                            )
-                        ))}
-                    </div>
-                </TabsContent>
-                <TabsContent value="stories">
-                    <div className="p-4 text-center">
-                        <p className="text-muted-foreground">Fan activity feed coming soon!</p>
-                    </div>
-                </TabsContent>
-            </Tabs>
+                            </CardContent>
+                            <CardFooter className="flex-col items-start p-3 gap-2">
+                                <div className="flex gap-3">
+                                    <Button variant="ghost" size="icon"><Heart className="w-6 h-6" /></Button>
+                                    <Button variant="ghost" size="icon"><MessageCircle className="w-6 h-6" /></Button>
+                                    <Button variant="ghost" size="icon"><Send className="w-6 h-6" /></Button>
+                                </div>
+                                <p className="font-bold text-sm">{post.likes.toLocaleString()} likes</p>
+                                <p className="text-sm">
+                                    <span className="font-bold">{post.user.name}</span> {post.caption}
+                                </p>
+                                <p className="text-xs text-muted-foreground">View all {post.comments.length} comments</p>
+                            </CardFooter>
+                         </Card>
+                        )
+                    ))}
+                </div>
+            </div>
         </div>
     )
 }
