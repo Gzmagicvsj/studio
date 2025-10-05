@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { useState } from 'react';
@@ -15,7 +14,7 @@ import type { Song, ScheduledSong } from '@/lib/types';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { Calendar } from './ui/calendar';
-import { addDays, format } from 'date-fns';
+import { addDays, format, differenceInCalendarDays } from 'date-fns';
 import { cn } from '@/lib/utils';
 
 const distributors = [
@@ -70,6 +69,7 @@ const DistributionDashboard = ({ partnerName, unreleasedSongs, scheduledSongs, c
     const { toast } = useToast();
     const [runningCampaigns, setRunningCampaigns] = useState<string[]>([]);
     const [releaseDate, setReleaseDate] = useState<Date | undefined>();
+    const [selectedSongForScheduling, setSelectedSongForScheduling] = useState<string | null>(null);
 
     const handleRunCampaign = (campaignId: string) => {
         setRunningCampaigns(prev => [...prev, campaignId]);
@@ -95,12 +95,14 @@ const DistributionDashboard = ({ partnerName, unreleasedSongs, scheduledSongs, c
             return;
         }
 
-        const today = new Date();
+        const today = addDays(new Date(2022, 6, 1), currentDay - 1);
         today.setHours(0,0,0,0);
-        const diffDays = Math.ceil((releaseDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
         
+        const diffDays = differenceInCalendarDays(releaseDate, today);
+
         onScheduleSong(songTitle, currentDay + diffDays);
         setReleaseDate(undefined);
+        setSelectedSongForScheduling(null);
     };
     
     return (
@@ -139,7 +141,7 @@ const DistributionDashboard = ({ partnerName, unreleasedSongs, scheduledSongs, c
                                                         <TableCell className="font-medium">{song.title}</TableCell>
                                                         <TableCell>{song.genre}</TableCell>
                                                         <TableCell className="text-right">
-                                                            <Popover>
+                                                            <Popover open={selectedSongForScheduling === song.title} onOpenChange={(isOpen) => setSelectedSongForScheduling(isOpen ? song.title : null)}>
                                                                 <PopoverTrigger asChild>
                                                                     <Button variant="ghost" size="sm">
                                                                         <CalendarIcon className="w-4 h-4 mr-2" />
@@ -151,7 +153,11 @@ const DistributionDashboard = ({ partnerName, unreleasedSongs, scheduledSongs, c
                                                                         mode="single"
                                                                         selected={releaseDate}
                                                                         onSelect={setReleaseDate}
-                                                                        disabled={(date) => date < new Date() || date > addDays(new Date(), 90)}
+                                                                        disabled={(date) => {
+                                                                            const today = addDays(new Date(2022, 6, 1), currentDay - 1);
+                                                                            today.setHours(0,0,0,0);
+                                                                            return date < today || date > addDays(today, 90);
+                                                                        }}
                                                                         initialFocus
                                                                     />
                                                                     <div className="p-2 border-t">
@@ -221,7 +227,7 @@ const DistributionDashboard = ({ partnerName, unreleasedSongs, scheduledSongs, c
                                 <Card key={campaign.id}>
                                     <CardHeader>
                                         <CardTitle className="text-lg">{campaign.name}</CardTitle>
-                                        <CardDescription>{campaign.description}</CardDescription>
+                                        <CardDescription>{campaign.description}</CardHeader>
                                     </CardHeader>
                                     <CardContent className="flex flex-col justify-between h-full">
                                         <p className="font-bold text-primary">${campaign.cost.toLocaleString()}</p>
@@ -309,3 +315,5 @@ export default function MusicDistribution({ unreleasedSongs, scheduledSongs, onS
     </Card>
   );
 }
+
+    
