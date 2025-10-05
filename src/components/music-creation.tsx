@@ -116,7 +116,7 @@ export default function MusicCreation({ persona, onSongSaved }: MusicCreationPro
             <Select onValueChange={setFeaturedArtist} value={featuredArtist}>
                 <SelectTrigger>
                     <SelectValue placeholder="Select a featured artist" />
-                </Trigger>
+                </SelectTrigger>
                 <SelectContent>
                     <SelectItem value="none">None</SelectItem>
                     {collaborationArtists.map(a => <SelectItem key={a.id} value={a.name}>{a.name} ({a.genre})</SelectItem>)}
