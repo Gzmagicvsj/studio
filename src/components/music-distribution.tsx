@@ -65,7 +65,7 @@ interface DistributionDashboardProps {
   onScheduleSong: (songTitle: string, releaseDay: number) => void;
 }
 
-const DistributionDashboard = ({ partnerName, unreleasedSongs, scheduledSongs, currentDay, onScheduleSong }: DistributionDashboardProps) => {
+const DistributionDashboard: React.FC<DistributionDashboardProps> = ({ partnerName, unreleasedSongs, scheduledSongs, currentDay, onScheduleSong }) => {
     const { toast } = useToast();
     const [runningCampaigns, setRunningCampaigns] = useState<string[]>([]);
     const [releaseDate, setReleaseDate] = useState<Date | undefined>();
