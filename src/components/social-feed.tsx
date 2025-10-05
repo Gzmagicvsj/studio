@@ -1,7 +1,7 @@
 
 "use client";
 
-import { Grid3x3, Heart, MessageCircle, Send, UserPlus } from 'lucide-react';
+import { Grid3x3, Heart, List, MessageCircle, Send, UserPlus } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { Card, CardContent, CardFooter, CardHeader } from './ui/card';
 import { Button } from './ui/button';
@@ -52,12 +52,105 @@ const posts = [
             { id: 1, user: { name: 'MerchCollector', avatar: 'https://i.pravatar.cc/150?u=merchcollector' }, text: "Just ordered the hoodie! So sick." },
         ],
     },
-]
+];
+
+const ArtistProfile = ({ persona }: { persona: ArtistPersona }) => {
+    const artistImage = getPlaceholderImage('persona');
+    return (
+        <div className="p-4 space-y-4">
+            <div className="flex items-center gap-4 md:gap-8">
+                <Avatar className="w-20 h-20 md:w-24 md:h-24 border-4 border-primary">
+                     {artistImage && <AvatarImage src={artistImage.imageUrl} alt={persona.name} />}
+                    <AvatarFallback className="text-3xl">{persona.name.charAt(0)}</AvatarFallback>
+                </Avatar>
+                <div className="flex gap-4 md:gap-8 text-center text-sm md:text-base">
+                    <div>
+                        <p className="font-bold text-lg">12</p>
+                        <p className="text-muted-foreground">Posts</p>
+                    </div>
+                    <div>
+                        <p className="font-bold text-lg">1.2M</p>
+                        <p className="text-muted-foreground">Followers</p>
+                    </div>
+                    <div>
+                        <p className="font-bold text-lg">150</p>
+                        <p className="text-muted-foreground">Following</p>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <h3 className="font-bold">{persona.name}</h3>
+                <p className="text-sm text-muted-foreground">{persona.genre} Artist</p>
+                <p className="text-sm pt-1">Building a dream, one song at a time. New single 'Midnight Drive' out now! 🚀</p>
+            </div>
+            <div className="flex gap-2">
+                <Button className="flex-1" size="sm">Edit Profile</Button>
+                <Button className="flex-1" variant="secondary" size="sm">Share Profile</Button>
+            </div>
+            <div className="grid grid-cols-3 gap-1 pt-4">
+                {posts.map(post => (
+                    post.image && (
+                         <Image 
+                            key={post.id}
+                            src={post.image.imageUrl}
+                            alt={post.image.description}
+                            data-ai-hint={post.image.imageHint}
+                            width={200}
+                            height={200}
+                            className="w-full aspect-square object-cover"
+                        />
+                    )
+                ))}
+            </div>
+        </div>
+    );
+};
+
+const NpcFeed = () => (
+    <div className="space-y-4">
+        {posts.map(post => (
+           post.image && (
+             <Card key={post.id} className="rounded-none border-x-0">
+                <CardHeader className="flex-row items-center gap-3 p-3">
+                    <Avatar>
+                        <AvatarImage src={post.user.avatar} alt={post.user.name} />
+                        <AvatarFallback>{post.user.name.charAt(0)}</AvatarFallback>
+                    </Avatar>
+                    <h4 className="font-bold">{post.user.name}</h4>
+                </CardHeader>
+                <CardContent className="p-0">
+                    <Image 
+                        src={post.image.imageUrl}
+                        alt={post.image.description}
+                        data-ai-hint={post.image.imageHint}
+                        width={600}
+                        height={600}
+                        className="w-full aspect-square object-cover"
+                    />
+                </CardContent>
+                <CardFooter className="flex-col items-start p-3 gap-2">
+                    <div className="flex gap-3">
+                        <Button variant="ghost" size="icon"><Heart className="w-6 h-6" /></Button>
+                        <Button variant="ghost" size="icon"><MessageCircle className="w-6 h-6" /></Button>
+                        <Button variant="ghost" size="icon"><Send className="w-6 h-6" /></Button>
+                    </div>
+                    <p className="font-bold text-sm">{post.likes.toLocaleString()} likes</p>
+                    <p className="text-sm">
+                        <span className="font-bold">{post.user.name}</span> {post.caption}
+                    </p>
+                    <p className="text-xs text-muted-foreground">View all {post.comments.length} comments</p>
+                </CardFooter>
+             </Card>
+            )
+        ))}
+    </div>
+);
+
 
 export default function SocialFeed({ persona }: SocialFeedProps) {
     const artistImage = getPlaceholderImage('persona');
     return (
-        <div className="max-w-2xl mx-auto space-y-4 bg-card rounded-lg">
+        <div className="max-w-2xl mx-auto bg-card rounded-lg">
             {/* App Header */}
             <div className="bg-card p-3 rounded-t-lg flex items-center justify-between border-b">
                  <h2 className="text-lg font-bold font-headline">StageGram</h2>
@@ -66,81 +159,20 @@ export default function SocialFeed({ persona }: SocialFeedProps) {
                     <AvatarFallback>{persona.name.charAt(0)}</AvatarFallback>
                 </Avatar>
             </div>
-        
-             {/* Profile Section */}
-            <div className="p-4 space-y-4">
-                <div className="flex items-center gap-4 md:gap-8">
-                    <Avatar className="w-20 h-20 md:w-24 md:h-24 border-4 border-primary">
-                         {artistImage && <AvatarImage src={artistImage.imageUrl} alt={persona.name} />}
-                        <AvatarFallback className="text-3xl">{persona.name.charAt(0)}</AvatarFallback>
-                    </Avatar>
-                    <div className="flex gap-4 md:gap-8 text-center text-sm md:text-base">
-                        <div>
-                            <p className="font-bold text-lg">12</p>
-                            <p className="text-muted-foreground">Posts</p>
-                        </div>
-                        <div>
-                            <p className="font-bold text-lg">1.2M</p>
-                            <p className="text-muted-foreground">Followers</p>
-                        </div>
-                        <div>
-                            <p className="font-bold text-lg">150</p>
-                            <p className="text-muted-foreground">Following</p>
-                        </div>
-                    </div>
-                </div>
-                <div>
-                    <h3 className="font-bold">{persona.name}</h3>
-                    <p className="text-sm text-muted-foreground">{persona.genre} Artist</p>
-                    <p className="text-sm pt-1">Building a dream, one song at a time. New single 'Midnight Drive' out now! 🚀</p>
-                </div>
-                <div className="flex gap-2">
-                    <Button className="flex-1" size="sm">Edit Profile</Button>
-                    <Button className="flex-1" variant="secondary" size="sm">Share Profile</Button>
-                </div>
-            </div>
             
-            {/* Feed */}
-            <div className="border-t">
-                <h3 className="p-3 text-center font-bold text-muted-foreground tracking-wider">The Feed</h3>
-                <div className="space-y-4">
-                    {posts.map(post => (
-                       post.image && (
-                         <Card key={post.id} className="rounded-none border-x-0">
-                            <CardHeader className="flex-row items-center gap-3 p-3">
-                                <Avatar>
-                                    <AvatarImage src={post.user.avatar} alt={post.user.name} />
-                                    <AvatarFallback>{post.user.name.charAt(0)}</AvatarFallback>
-                                </Avatar>
-                                <h4 className="font-bold">{post.user.name}</h4>
-                            </CardHeader>
-                            <CardContent className="p-0">
-                                <Image 
-                                    src={post.image.imageUrl}
-                                    alt={post.image.description}
-                                    data-ai-hint={post.image.imageHint}
-                                    width={600}
-                                    height={600}
-                                    className="w-full aspect-square object-cover"
-                                />
-                            </CardContent>
-                            <CardFooter className="flex-col items-start p-3 gap-2">
-                                <div className="flex gap-3">
-                                    <Button variant="ghost" size="icon"><Heart className="w-6 h-6" /></Button>
-                                    <Button variant="ghost" size="icon"><MessageCircle className="w-6 h-6" /></Button>
-                                    <Button variant="ghost" size="icon"><Send className="w-6 h-6" /></Button>
-                                </div>
-                                <p className="font-bold text-sm">{post.likes.toLocaleString()} likes</p>
-                                <p className="text-sm">
-                                    <span className="font-bold">{post.user.name}</span> {post.caption}
-                                </p>
-                                <p className="text-xs text-muted-foreground">View all {post.comments.length} comments</p>
-                            </CardFooter>
-                         </Card>
-                        )
-                    ))}
-                </div>
-            </div>
+            <Tabs defaultValue="profile" className="w-full">
+              <TabsList className="grid w-full grid-cols-2 rounded-none">
+                <TabsTrigger value="profile"><Grid3x3 className="w-4 h-4 mr-2" />Profile</TabsTrigger>
+                <TabsTrigger value="feed"><List className="w-4 h-4 mr-2" />Feed</TabsTrigger>
+              </TabsList>
+              <TabsContent value="profile">
+                <ArtistProfile persona={persona} />
+              </TabsContent>
+              <TabsContent value="feed">
+                <NpcFeed />
+              </TabsContent>
+            </Tabs>
+
         </div>
     )
 }
