@@ -11,7 +11,7 @@ import type { ArtistPersona, Song, CollaborationArtist } from '@/lib/types';
 import { Input } from './ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Label } from './ui/label';
-import { Combobox } from './ui/combobox';
+import { Combobox } from '@/components/ui/combobox';
 
 interface MusicCreationProps {
   persona: ArtistPersona;
