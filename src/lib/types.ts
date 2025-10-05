@@ -9,3 +9,10 @@ export type Song = {
   genre: string;
   producer: string;
 };
+
+export type GameEvent = {
+  id: number;
+  day: number;
+  description: string;
+  status: 'new' | 'accepted' | 'declined';
+};
