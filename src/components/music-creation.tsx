@@ -11,6 +11,7 @@ import type { ArtistPersona, Song, CollaborationArtist } from '@/lib/types';
 import { Input } from './ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Label } from './ui/label';
+import { Combobox } from './ui/combobox';
 
 interface MusicCreationProps {
   persona: ArtistPersona;
@@ -59,6 +60,11 @@ export default function MusicCreation({ persona, onSongSaved, collaborationArtis
     setFeaturedArtist('');
   };
 
+  const artistOptions = [
+    { value: 'none', label: 'None' },
+    ...collaborationArtists.map(a => ({ value: a.name, label: `${a.name} (${a.genre})` }))
+  ];
+
   return (
     <Card>
       <CardHeader>
@@ -102,15 +108,13 @@ export default function MusicCreation({ persona, onSongSaved, collaborationArtis
         
         <div className="space-y-2">
             <Label className="flex items-center gap-2"><Mic /> Featured Artist (Optional)</Label>
-            <Select onValueChange={setFeaturedArtist} value={featuredArtist}>
-                <SelectTrigger>
-                    <SelectValue placeholder="Select a featured artist" />
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectItem value="none">None</SelectItem>
-                    {collaborationArtists.map(a => <SelectItem key={a.id} value={a.name}>{a.name} ({a.genre})</SelectItem>)}
-                </SelectContent>
-            </Select>
+            <Combobox
+                options={artistOptions}
+                selectedValue={featuredArtist}
+                onSelectValue={setFeaturedArtist}
+                placeholder="Select a featured artist"
+                searchPlaceholder="Search artists..."
+            />
         </div>
 
 
