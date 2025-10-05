@@ -1,20 +1,21 @@
 
 "use client";
 
-import { Home, Library, Search, User } from 'lucide-react';
+import { Home, Library, Music, Search, User } from 'lucide-react';
 import { Card, CardContent } from './ui/card';
 import Image from 'next/image';
-import type { ArtistPersona, Song } from '@/lib/types';
+import type { ArtistPersona, Song, ScheduledSong } from '@/lib/types';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Progress } from './ui/progress';
 import { useState } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { Button } from './ui/button';
-import { MoreHorizontal } from 'lucide-react';
+import { MoreHorizontal, Radio } from 'lucide-react';
 
 interface AmplifyAppProps {
   persona: ArtistPersona;
   releasedSongs: Song[];
+  scheduledSongs: ScheduledSong[];
   monthlyListeners: number;
 }
 
@@ -35,7 +36,7 @@ const madeForYou = [
   { name: 'Discover Weekly', description: 'Your weekly mixtape of fresh music.', image: { imageUrl: 'https://picsum.photos/seed/discover/300/300' } },
 ];
 
-const AmplifyArtistProfile = ({ persona, songs, monthlyListeners }: { persona: ArtistPersona, songs: Song[], monthlyListeners: number }) => {
+const AmplifyArtistProfile = ({ persona, songs, monthlyListeners, scheduledSongs }: { persona: ArtistPersona, songs: Song[], monthlyListeners: number, scheduledSongs: ScheduledSong[] }) => {
     const artistImage = getPlaceholderImage('persona');
 
     const formatNumber = (num: number) => {
@@ -63,6 +64,29 @@ const AmplifyArtistProfile = ({ persona, songs, monthlyListeners }: { persona: A
                 </div>
             </div>
             
+            {scheduledSongs.length > 0 && (
+                <div className="space-y-4">
+                    <h2 className="text-xl font-bold">Upcoming Release</h2>
+                    {scheduledSongs.map((item, index) => (
+                        <Card key={index} className="bg-[#2a2a2a] border-0 p-4 flex items-center gap-4">
+                             <Image 
+                                src={getPlaceholderImage('playlist-cover')?.imageUrl || ''} 
+                                alt={item.song.title} 
+                                width={64} 
+                                height={64} 
+                                className="w-16 h-16 object-cover rounded-md" 
+                            />
+                            <div className="flex-grow">
+                                <p className="font-semibold">{item.song.title}</p>
+                                <p className="text-xs text-muted-foreground">Releasing on Day {item.releaseDay}</p>
+                                <a href={`https://${item.preOrderLink}`} target="_blank" rel="noopener noreferrer" className="text-xs text-accent-foreground/80 hover:underline">{item.preOrderLink}</a>
+                            </div>
+                            <Button size="sm" variant="outline" className="bg-transparent text-white border-white">Pre-Save</Button>
+                        </Card>
+                    ))}
+                </div>
+            )}
+
             <div className="space-y-4">
                 <h2 className="text-xl font-bold">Popular</h2>
                 {songs.length > 0 ? (
@@ -89,13 +113,31 @@ const AmplifyArtistProfile = ({ persona, songs, monthlyListeners }: { persona: A
 };
 
 
-const AmplifyHome = ({ persona, onNavigateToProfile }: { persona: ArtistPersona, onNavigateToProfile: () => void }) => {
+const AmplifyHome = ({ persona, onNavigateToProfile, scheduledSongs }: { persona: ArtistPersona, onNavigateToProfile: () => void, scheduledSongs: ScheduledSong[] }) => {
     const thisIsArtistPlaylist = { name: `This is ${persona.name}`, image: getPlaceholderImage('persona') };
     const allPlaylists = [...playlists, thisIsArtistPlaylist];
 
     return (
         <div className="space-y-8">
             <h1 className="text-3xl font-bold">Listen Now</h1>
+            
+            {scheduledSongs.length > 0 && (
+                 <Card className="bg-gradient-to-r from-purple-500 to-indigo-600 border-0 p-4 flex items-center gap-4">
+                    <Image 
+                        src={getPlaceholderImage('playlist-cover')?.imageUrl || ''}
+                        alt={scheduledSongs[0].song.title} 
+                        width={64} 
+                        height={64} 
+                        className="w-16 h-16 object-cover rounded-md"
+                    />
+                    <div className="flex-grow">
+                        <p className="text-xs font-semibold">NEW SINGLE PRE-SAVE</p>
+                        <p className="font-bold text-lg">{scheduledSongs[0].song.title}</p>
+                        <p className="text-sm">Coming Day {scheduledSongs[0].releaseDay}</p>
+                    </div>
+                    <Button size="sm" variant="outline" className="bg-transparent text-white border-white">Pre-Save</Button>
+                </Card>
+            )}
 
             <div>
                 <h2 className="text-xl font-bold mb-4">Good afternoon</h2>
@@ -131,15 +173,15 @@ const AmplifyHome = ({ persona, onNavigateToProfile }: { persona: ArtistPersona,
     );
 }
 
-export default function AmplifyApp({ persona, releasedSongs, monthlyListeners }: AmplifyAppProps) {
+export default function AmplifyApp({ persona, releasedSongs, scheduledSongs, monthlyListeners }: AmplifyAppProps) {
   const [currentView, setCurrentView] = useState<'home' | 'profile'>('home');
 
   return (
     <div className="w-full max-w-md mx-auto bg-[#121212] text-white rounded-2xl shadow-2xl overflow-hidden flex flex-col h-[700px]">
       {/* Main Content */}
       <div className="flex-grow overflow-y-auto p-4">
-        {currentView === 'home' && <AmplifyHome persona={persona} onNavigateToProfile={() => setCurrentView('profile')} />}
-        {currentView === 'profile' && <AmplifyArtistProfile persona={persona} songs={releasedSongs} monthlyListeners={monthlyListeners} />}
+        {currentView === 'home' && <AmplifyHome persona={persona} onNavigateToProfile={() => setCurrentView('profile')} scheduledSongs={scheduledSongs} />}
+        {currentView === 'profile' && <AmplifyArtistProfile persona={persona} songs={releasedSongs} monthlyListeners={monthlyListeners} scheduledSongs={scheduledSongs} />}
       </div>
 
       {/* Now Playing Bar */}
@@ -185,5 +227,3 @@ export default function AmplifyApp({ persona, releasedSongs, monthlyListeners }:
     </div>
   );
 }
-
-    

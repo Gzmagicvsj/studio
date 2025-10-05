@@ -16,7 +16,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Badge } from './ui/badge';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetTrigger } from './ui/sheet';
 import PropertyMarket from './property-market';
-import SocialFeed from './social-feed';
+import SocialFeed, { type SocialPost } from './social-feed';
 import MusicDistribution from './music-distribution';
 import AmplifyApp from './amplify-app';
 
@@ -61,6 +61,7 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
   const [artistStatus, setArtistStatus] = useState<ArtistStatus>('Unknown Artist');
   const [accumulatedRoyalties, setAccumulatedRoyalties] = useState(0);
   const [scheduledSongs, setScheduledSongs] = useState<ScheduledSong[]>([]);
+  const [socialPosts, setSocialPosts] = useState<SocialPost[]>([]);
 
 
   useEffect(() => {
@@ -93,17 +94,32 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
     setReleasedSongs(prevSongs => [...prevSongs, songWithStreams]);
   }
 
+  const slugify = (text: string) => text.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]+/g, '');
+
   const handleScheduleSong = (songTitle: string, releaseDay: number) => {
     const songToSchedule = songs.find(s => s.title === songTitle);
     if (!songToSchedule) return;
 
-    setScheduledSongs(prev => [...prev, { song: songToSchedule, releaseDay }]);
+    const preOrderLink = `${slugify(persona.name)}.ink/${slugify(songTitle)}`;
+
+    setScheduledSongs(prev => [...prev, { song: songToSchedule, releaseDay, preOrderLink }]);
     setSongs(prev => prev.filter(s => s.title !== songTitle));
 
     toast({
       title: 'Song Scheduled!',
-      description: `"${songTitle}" is scheduled for release on Day ${releaseDay}.`,
+      description: `"${songTitle}" is scheduled for release on Day ${releaseDay}. Pre-order link is live!`,
     });
+    
+    // Create a social media post for the pre-order
+    const newPost: SocialPost = {
+        id: Date.now(),
+        user: { name: persona.name, avatar: 'persona' }, // 'persona' to use placeholder
+        caption: `BIG NEWS! My new single "${songToSchedule.title}" is coming out on Day ${releaseDay}. Pre-save it now! Let's get this to #1! ${preOrderLink}`,
+        likes: 0,
+        comments: [],
+    };
+    setSocialPosts(prev => [newPost, ...prev]);
+
   };
 
   const handleNextDay = () => {
@@ -381,7 +397,7 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
             <Button onClick={() => setCurrentApp('home')} variant="ghost" className="mb-2">
               &larr; Back to Home Screen
             </Button>
-            <SocialFeed persona={persona} followers={followers} />
+            <SocialFeed persona={persona} followers={followers} initialPosts={socialPosts} />
           </div>
         )}
         {currentApp === 'amplify' && (
@@ -389,7 +405,12 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
             <Button onClick={() => setCurrentApp('home')} variant="ghost" className="mb-2">
               &larr; Back to Home Screen
             </Button>
-            <AmplifyApp persona={persona} releasedSongs={releasedSongs} monthlyListeners={monthlyListeners} />
+            <AmplifyApp 
+              persona={persona} 
+              releasedSongs={releasedSongs} 
+              scheduledSongs={scheduledSongs}
+              monthlyListeners={monthlyListeners} 
+            />
           </div>
         )}
       </TabsContent>

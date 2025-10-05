@@ -13,6 +13,7 @@ export type Song = {
 export type ScheduledSong = {
   song: Song;
   releaseDay: number;
+  preOrderLink: string;
 }
 
 export type GameEvent = {

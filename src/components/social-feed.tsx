@@ -11,17 +11,34 @@ import type { ArtistPersona } from '@/lib/types';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import Image from 'next/image';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
+import { useState } from 'react';
+
+export type SocialPost = {
+  id: number;
+  user: { name: string; avatar: string; };
+  image?: {
+    id: string;
+    description: string;
+    imageUrl: string;
+    imageHint: string;
+  } | undefined;
+  caption: string;
+  likes: number;
+  comments: { id: number; user: { name: string; avatar: string; }; text: string; }[];
+};
+
 
 interface SocialFeedProps {
   persona: ArtistPersona;
   followers: number;
+  initialPosts?: SocialPost[];
 }
 
 const getPlaceholderImage = (id: string) => {
     return PlaceHolderImages.find(p => p.id === id);
 }
 
-const posts = [
+const npcPosts: SocialPost[] = [
     {
         id: 1,
         user: { name: 'Vex', avatar: 'https://i.pravatar.cc/150?u=vex' },
@@ -55,7 +72,7 @@ const posts = [
     },
 ];
 
-const ArtistProfile = ({ persona, followers }: { persona: ArtistPersona, followers: number }) => {
+const ArtistProfile = ({ persona, followers, posts }: { persona: ArtistPersona, followers: number, posts: SocialPost[] }) => {
     const artistImage = getPlaceholderImage('persona');
 
     const formatFollowers = (num: number) => {
@@ -63,6 +80,8 @@ const ArtistProfile = ({ persona, followers }: { persona: ArtistPersona, followe
         if (num >= 1000) return `${(num / 1000).toFixed(1)}K`;
         return num.toLocaleString();
     };
+    
+    const userPosts = posts.filter(p => p.user.name === persona.name);
 
     return (
         <div className="p-4 space-y-4">
@@ -73,7 +92,7 @@ const ArtistProfile = ({ persona, followers }: { persona: ArtistPersona, followe
                 </Avatar>
                 <div className="flex gap-4 md:gap-8 text-center text-sm md:text-base">
                     <div>
-                        <p className="font-bold text-lg">12</p>
+                        <p className="font-bold text-lg">{userPosts.length}</p>
                         <p className="text-muted-foreground">Posts</p>
                     </div>
                     <div>
@@ -96,13 +115,13 @@ const ArtistProfile = ({ persona, followers }: { persona: ArtistPersona, followe
                 <Button className="flex-1" variant="secondary" size="sm">Share Profile</Button>
             </div>
             <div className="grid grid-cols-3 gap-1 pt-4">
-                {posts.map(post => (
-                    post.image && (
+                {userPosts.map(post => (
+                    (post.image || getPlaceholderImage('playlist-cover')) && (
                          <Image 
                             key={post.id}
-                            src={post.image.imageUrl}
-                            alt={post.image.description}
-                            data-ai-hint={post.image.imageHint}
+                            src={post.image?.imageUrl || getPlaceholderImage('playlist-cover')?.imageUrl || ''}
+                            alt={post.image?.description || 'Post image'}
+                            data-ai-hint={post.image?.imageHint}
                             width={200}
                             height={200}
                             className="w-full aspect-square object-cover"
@@ -114,27 +133,36 @@ const ArtistProfile = ({ persona, followers }: { persona: ArtistPersona, followe
     );
 };
 
-const NpcFeed = () => (
+const Feed = ({ posts, persona }: { posts: SocialPost[], persona: ArtistPersona }) => (
     <div className="space-y-4">
-        {posts.map(post => (
-           post.image && (
+        {posts.map(post => {
+           const postImage = post.user.name === persona.name 
+                ? (post.image || getPlaceholderImage('playlist-cover'))
+                : post.image;
+           const userAvatar = post.user.name === persona.name
+                ? getPlaceholderImage('persona')
+                : { imageUrl: post.user.avatar };
+           
+           return (
              <Card key={post.id} className="rounded-none border-x-0">
                 <CardHeader className="flex-row items-center gap-3 p-3">
                     <Avatar>
-                        <AvatarImage src={post.user.avatar} alt={post.user.name} />
+                        {userAvatar && <AvatarImage src={userAvatar.imageUrl} alt={post.user.name} />}
                         <AvatarFallback>{post.user.name.charAt(0)}</AvatarFallback>
                     </Avatar>
                     <h4 className="font-bold">{post.user.name}</h4>
                 </CardHeader>
                 <CardContent className="p-0">
-                    <Image 
-                        src={post.image.imageUrl}
-                        alt={post.image.description}
-                        data-ai-hint={post.image.imageHint}
-                        width={600}
-                        height={600}
-                        className="w-full aspect-square object-cover"
-                    />
+                    {postImage && (
+                        <Image 
+                            src={postImage.imageUrl}
+                            alt={postImage.description}
+                            data-ai-hint={postImage.imageHint}
+                            width={600}
+                            height={600}
+                            className="w-full aspect-square object-cover"
+                        />
+                    )}
                 </CardContent>
                 <CardFooter className="flex-col items-start p-3 gap-2">
                     <div className="flex gap-3">
@@ -146,17 +174,19 @@ const NpcFeed = () => (
                     <p className="text-sm">
                         <span className="font-bold">{post.user.name}</span> {post.caption}
                     </p>
-                    <p className="text-xs text-muted-foreground">View all {post.comments.length} comments</p>
+                    {post.comments.length > 0 && <p className="text-xs text-muted-foreground">View all {post.comments.length} comments</p>}
                 </CardFooter>
              </Card>
             )
-        ))}
+        })}
     </div>
 );
 
 
-export default function SocialFeed({ persona, followers }: SocialFeedProps) {
+export default function SocialFeed({ persona, followers, initialPosts = [] }: SocialFeedProps) {
     const artistImage = getPlaceholderImage('persona');
+    const [posts, setPosts] = useState<SocialPost[]>([...initialPosts, ...npcPosts]);
+
     return (
         <div className="max-w-2xl mx-auto bg-card rounded-lg">
             {/* App Header */}
@@ -168,21 +198,19 @@ export default function SocialFeed({ persona, followers }: SocialFeedProps) {
                 </Avatar>
             </div>
             
-            <Tabs defaultValue="profile" className="w-full">
+            <Tabs defaultValue="feed" className="w-full">
               <TabsList className="grid w-full grid-cols-2 rounded-none">
                 <TabsTrigger value="profile"><Grid3x3 className="w-4 h-4 mr-2" />Profile</TabsTrigger>
                 <TabsTrigger value="feed"><List className="w-4 h-4 mr-2" />Feed</TabsTrigger>
               </TabsList>
               <TabsContent value="profile">
-                <ArtistProfile persona={persona} followers={followers} />
+                <ArtistProfile persona={persona} followers={followers} posts={posts} />
               </TabsContent>
               <TabsContent value="feed">
-                <NpcFeed />
+                <Feed posts={posts.sort((a,b) => b.id - a.id)} persona={persona} />
               </TabsContent>
             </Tabs>
 
         </div>
     )
 }
-
-    
