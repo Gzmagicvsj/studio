@@ -41,7 +41,7 @@ export function Combobox({ options, selectedValue, onSelectValue, placeholder, s
           className="w-full justify-between"
         >
           {selectedValue
-            ? options.find((option) => option.value === selectedValue)?.label
+            ? options.find((option) => option.value.toLowerCase() === selectedValue.toLowerCase())?.label
             : placeholder}
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
@@ -57,14 +57,14 @@ export function Combobox({ options, selectedValue, onSelectValue, placeholder, s
                   key={option.value}
                   value={option.value}
                   onSelect={(currentValue) => {
-                    onSelectValue(currentValue === selectedValue ? "" : currentValue)
+                    onSelectValue(currentValue.toLowerCase() === selectedValue.toLowerCase() ? "" : option.value)
                     setOpen(false)
                   }}
                 >
                   <Check
                     className={cn(
                       "mr-2 h-4 w-4",
-                      selectedValue === option.value ? "opacity-100" : "opacity-0"
+                      selectedValue.toLowerCase() === option.value.toLowerCase() ? "opacity-100" : "opacity-0"
                     )}
                   />
                   {option.label}
