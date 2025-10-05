@@ -58,6 +58,27 @@ const npcChirps: Chirp[] = [
         content: "BREAKING: Luna announces world tour! Tickets go on sale Friday. Who's going? #luna #tour",
         likes: 5432, retweets: 2345, replies: 678,
         timestamp: new Date(Date.now() - 1000 * 60 * 55).toISOString()
+    },
+    {
+        id: "npc3",
+        user: { name: 'StageLeaker', handle: '@stageleaker', avatar: 'https://i.pravatar.cc/150?u=tmz' },
+        content: "SPOTTED: DJ Riff and a mystery artist leaving a recording studio late last night. New collab on the way? 👀 #musicgossip",
+        likes: 789, retweets: 102, replies: 45,
+        timestamp: new Date(Date.now() - 1000 * 60 * 120).toISOString()
+    },
+    {
+        id: "npc4",
+        user: { name: 'ChartTrack', handle: '@charttrack', avatar: 'https://i.pravatar.cc/150?u=chart' },
+        content: "This week's Top 10 on the Amplify 100: M83's 'Midnight City' holds strong at #1. Full chart updated on our site. #chartdata #music",
+        likes: 3210, retweets: 1543, replies: 210,
+        timestamp: new Date(Date.now() - 1000 * 60 * 180).toISOString()
+    },
+    {
+        id: "npc5",
+        user: { name: 'MusicNewsDaily', handle: '@musicnews', avatar: 'https://i.pravatar.cc/150?u=news' },
+        content: "Industry sources suggest a major label is looking to sign a new indie act. Could it be you? #recorddeal #unsignedartist",
+        likes: 1500, retweets: 300, replies: 120,
+        timestamp: new Date(Date.now() - 1000 * 60 * 240).toISOString()
     }
 ];
 
