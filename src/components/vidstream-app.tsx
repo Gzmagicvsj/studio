@@ -60,7 +60,7 @@ const VideoPlayerView = memo(function VideoPlayerView({ video, channelName, subs
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                         <Avatar>
-                            <AvatarImage src={getPlaceholderImage('persona')?.imageUrl} />
+                            <AvatarImage src={getPlaceholderImage('persona')?.imageUrl} alt={channelName} />
                             <AvatarFallback>{channelName.charAt(0)}</AvatarFallback>
                         </Avatar>
                         <div>
@@ -153,7 +153,7 @@ const HomeView = memo(function HomeView({ onVideoSelect, onChannelSelect }: { on
                         <Image src={item.thumbnail} width={400} height={225} alt={item.songTitle} className="w-full h-auto rounded-lg" />
                         <div className="flex gap-3 mt-2">
                             <Avatar className="w-9 h-9">
-                                <AvatarImage src={`https://i.pravatar.cc/150?u=${item.channel}`} />
+                                <AvatarImage src={`https://i.pravatar.cc/150?u=${item.channel}`} alt={item.channel} />
                                 <AvatarFallback>{item.channel.charAt(0)}</AvatarFallback>
                             </Avatar>
                             <div>
@@ -218,7 +218,7 @@ export default function VidStreamApp({ persona, videos }: { persona: ArtistPerso
                 </button>
                  <button onClick={handleChannelSelect} className="flex flex-col items-center text-zinc-400 gap-1">
                     <Avatar className="w-6 h-6">
-                        <AvatarImage src={getPlaceholderImage('persona')?.imageUrl} />
+                        <AvatarImage src={getPlaceholderImage('persona')?.imageUrl} alt={persona.name} />
                         <AvatarFallback>{persona.name.charAt(0)}</AvatarFallback>
                     </Avatar>
                     <span className="text-xs">You</span>
