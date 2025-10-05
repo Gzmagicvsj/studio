@@ -7,7 +7,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Wand2, MusicNote } from 'lucide-react';
+import { Loader2, Wand2, Music } from 'lucide-react';
 import type { ArtistPersona } from '@/lib/types';
 import { handleGenerateSongTitles, handleGenerateLyrics } from '@/app/actions';
 
@@ -107,7 +107,7 @@ export default function MusicCreation({ persona }: MusicCreationProps) {
         <div className="space-y-4">
             <h3 className="font-semibold text-lg">2. Write Lyrics</h3>
              <Button onClick={generateLyrics} disabled={!selectedTitle || isLoadingLyrics}>
-                {isLoadingLyrics ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <MusicNote className="mr-2 h-4 w-4" />}
+                {isLoadingLyrics ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Music className="mr-2 h-4 w-4" />}
                 Generate Lyrics
             </Button>
             {lyrics && (
