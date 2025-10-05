@@ -1,7 +1,7 @@
 
 "use client";
 
-import { Home, Library, Play, Pause, Search, SkipBack, SkipForward, Maximize2, MoreHorizontal, Clock, Music, ListMusic, User } from 'lucide-react';
+import { Home, Library, Search, User } from 'lucide-react';
 import { Card, CardContent } from './ui/card';
 import Image from 'next/image';
 import type { ArtistPersona, Song } from '@/lib/types';
@@ -10,6 +10,7 @@ import { Progress } from './ui/progress';
 import { useState } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { Button } from './ui/button';
+import { MoreHorizontal } from 'lucide-react';
 
 interface AmplifyAppProps {
   persona: ArtistPersona;
@@ -145,13 +146,7 @@ export default function AmplifyApp({ persona, releasedSongs }: AmplifyAppProps) 
             </div>
           </div>
           <div className="flex items-center gap-4">
-            <Pause className="w-8 h-8" />
           </div>
-        </div>
-         <div className="flex items-center gap-2 mt-1">
-            <span className="text-xs text-zinc-400">1:24</span>
-            <Progress value={40} className="h-1 bg-zinc-600 [&>div]:bg-white" />
-            <span className="text-xs text-zinc-400">3:30</span>
         </div>
       </div>
 
@@ -171,6 +166,13 @@ export default function AmplifyApp({ persona, releasedSongs }: AmplifyAppProps) 
         <button className="flex flex-col items-center text-zinc-400 gap-1">
           <Library className="w-6 h-6" />
           <span className="text-xs">Your Library</span>
+        </button>
+        <button 
+          onClick={() => setCurrentView('profile')}
+          className={`flex flex-col items-center gap-1 ${currentView === 'profile' ? 'text-white' : 'text-zinc-400'}`}
+        >
+          <User className="w-6 h-6" />
+          <span className="text-xs">Profile</span>
         </button>
       </div>
     </div>
