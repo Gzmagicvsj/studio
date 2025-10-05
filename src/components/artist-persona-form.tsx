@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { Mic, User, Music, Star, Pen, Palette } from "lucide-react";
+import { Mic, User, Music, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -15,7 +15,6 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Card,
   CardContent,
@@ -36,8 +35,6 @@ const personaFormSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters."),
   genre: z.string().min(1, "Please select a genre."),
   popularity: z.string().min(1, "Please select a popularity level."),
-  backstory: z.string().min(10, "Backstory must be at least 10 characters."),
-  style: z.string().min(10, "Style description must be at least 10 characters."),
 });
 
 type PersonaFormValues = z.infer<typeof personaFormSchema>;
@@ -56,8 +53,6 @@ export default function ArtistPersonaForm({ onPersonaCreated }: ArtistPersonaFor
       name: "",
       genre: "",
       popularity: "",
-      backstory: "",
-      style: "",
     },
   });
 
@@ -134,43 +129,9 @@ export default function ArtistPersonaForm({ onPersonaCreated }: ArtistPersonaFor
                 />
             </div>
             
-            <FormField
-              control={form.control}
-              name="backstory"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="flex items-center gap-2"><Pen /> Artist Backstory</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      placeholder="Tell us about your artist's journey, their motivations, and where they come from..."
-                      className="resize-y min-h-[100px]"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="style"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="flex items-center gap-2"><Palette /> Visual Style</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      placeholder="Describe your artist's fashion, album art aesthetic, and stage presence..."
-                      className="resize-y min-h-[100px]"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
             <div className="flex justify-end">
                 <Button type="submit" size="lg" className="bg-accent text-accent-foreground hover:bg-accent/90">
-                Begin Career
+                Create Artist
                 </Button>
             </div>
           </form>

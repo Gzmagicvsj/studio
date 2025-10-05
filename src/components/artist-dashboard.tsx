@@ -1,6 +1,6 @@
 "use client";
 
-import { Guitar, Map, BarChart4, Users, ListMusic } from 'lucide-react';
+import { Guitar, Map, BarChart4, Users, ListMusic, Rocket } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { ArtistPersona, Song } from '@/lib/types';
@@ -10,6 +10,8 @@ import PerformanceSim from './performance-sim';
 import FanManagement from './fan-management';
 import { useState } from 'react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
+import { Button } from './ui/button';
+import { useToast } from '@/hooks/use-toast';
 
 interface ArtistDashboardProps {
   persona: ArtistPersona;
@@ -17,10 +19,23 @@ interface ArtistDashboardProps {
 
 export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
   const [songs, setSongs] = useState<Song[]>([]);
+  const { toast } = useToast();
 
   const handleSongSaved = (song: Song) => {
     setSongs(prevSongs => [...prevSongs, song]);
   };
+
+  const handleReleaseSong = (songTitle: string) => {
+    // Here you would add logic to handle releasing a song, 
+    // for example, moving it to a "released" list, calculating chart position, etc.
+    toast({
+        title: "Song Released!",
+        description: `"${songTitle}" is now available to the world!`,
+    });
+
+    // For now, we'll just remove it from the unreleased list
+    setSongs(prevSongs => prevSongs.filter(s => s.title !== songTitle));
+  }
 
   return (
     <div className="space-y-8">
@@ -29,9 +44,6 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
           <CardTitle className="font-headline text-4xl text-primary">{persona.name}</CardTitle>
           <CardDescription className="text-lg">{persona.genre} | {persona.popularity}</CardDescription>
         </CardHeader>
-        <CardContent>
-            <p className="text-muted-foreground">{persona.backstory}</p>
-        </CardContent>
       </Card>
 
       <Tabs defaultValue="music" className="w-full">
@@ -60,6 +72,7 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
                                     <TableHead>Title</TableHead>
                                     <TableHead>Genre</TableHead>
                                     <TableHead>Producer</TableHead>
+                                    <TableHead className="text-right">Action</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
@@ -68,6 +81,12 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
                                             <TableCell className="font-medium">{song.title}</TableCell>
                                             <TableCell>{song.genre}</TableCell>
                                             <TableCell>{song.producer}</TableCell>
+                                            <TableCell className="text-right">
+                                                <Button variant="ghost" size="sm" onClick={() => handleReleaseSong(song.title)}>
+                                                    <Rocket className="w-4 h-4 mr-2" />
+                                                    Release Song
+                                                </Button>
+                                            </TableCell>
                                         </TableRow>
                                     ))}
                                 </TableBody>
