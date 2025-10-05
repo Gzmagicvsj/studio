@@ -16,3 +16,11 @@ export type GameEvent = {
   description: string;
   status: 'new' | 'accepted' | 'declined';
 };
+
+export type Property = {
+  id: string;
+  name: string;
+  type: 'Studio' | 'Apartment' | 'Loft' | 'Penthouse' | 'Mansion';
+  price: number;
+  description: string;
+};

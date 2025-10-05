@@ -1,20 +1,21 @@
 "use client";
 
-import { Guitar, Map, BarChart4, Users, ListMusic, Rocket, CalendarDays, CalendarCheck, Check, X, Menu } from 'lucide-react';
+import { Guitar, Map, BarChart4, Users, ListMusic, Rocket, CalendarDays, CalendarCheck, Check, X, Menu, Building } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import type { ArtistPersona, Song, GameEvent } from '@/lib/types';
+import type { ArtistPersona, Song, GameEvent, Property } from '@/lib/types';
 import MusicCreation from './music-creation';
 import TourManager from './tour-manager';
 import PerformanceSim from './performance-sim';
 import FanManagement from './fan-management';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { Button } from './ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from './ui/badge';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from './ui/sheet';
-import { cn } from '@/lib/utils';
+import PropertyMarket from './property-market';
+
 
 interface ArtistDashboardProps {
   persona: ArtistPersona;
@@ -34,16 +35,25 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
   const { toast } = useToast();
   const [currentDay, setCurrentDay] = useState(1);
   const [events, setEvents] = useState<GameEvent[]>([]);
+  const [money, setMoney] = useState(50000);
+  const [ownedProperties, setOwnedProperties] = useState<Property[]>([]);
 
   const handleSongSaved = (song: Song) => {
     setSongs(prevSongs => [...prevSongs, song]);
   };
 
   const handleReleaseSong = (songTitle: string) => {
+    const songToRelease = songs.find(s => s.title === songTitle);
+    if (!songToRelease) return;
+
+    const earnings = Math.floor(Math.random() * 10000) + 5000;
+    setMoney(prevMoney => prevMoney + earnings);
+
     toast({
         title: "Song Released!",
-        description: `"${songTitle}" is now available to the world!`,
+        description: `"${songTitle}" is out! You earned $${earnings.toLocaleString()}.`,
     });
+
     setSongs(prevSongs => prevSongs.filter(s => s.title !== songTitle));
   }
 
@@ -74,31 +84,67 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
   };
 
   const handleEventResponse = (eventId: number, response: 'accepted' | 'declined') => {
-    setEvents(prevEvents => prevEvents.map(event => 
-        event.id === eventId ? { ...event, status: response } : event
+    const event = events.find(e => e.id === eventId);
+    if (!event) return;
+
+    let eventToastDescription = `You've ${response} the event.`;
+
+    if (response === 'accepted') {
+      const earnings = Math.floor(Math.random() * 5000) + 1000;
+      setMoney(prevMoney => prevMoney + earnings);
+      eventToastDescription += ` You earned $${earnings.toLocaleString()}.`;
+    }
+
+    setEvents(prevEvents => prevEvents.map(e => 
+        e.id === eventId ? { ...e, status: response } : e
     ));
+
     toast({
         title: `Event ${response.charAt(0).toUpperCase() + response.slice(1)}`,
-        description: `You've ${response} the event.`,
+        description: eventToastDescription,
     });
   };
 
+  const handleBuyProperty = (property: Property) => {
+    if (money >= property.price) {
+        setMoney(m => m - property.price);
+        setOwnedProperties(p => [...p, property]);
+        toast({
+            title: "Property Purchased!",
+            description: `Congratulations on your new ${property.name}!`,
+        });
+    } else {
+        toast({
+            variant: "destructive",
+            title: "Insufficient Funds",
+            description: `You can't afford the ${property.name}.`,
+        });
+    }
+  };
+
+
   const newEventCount = events.filter(e => e.status === 'new').length;
+  const [activeTab, setActiveTab] = useState('music');
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
 
   const NavLink = ({ value, icon, children, badgeCount }: { value: string, icon: React.ReactNode, children: React.ReactNode, badgeCount?: number }) => (
-    <TabsTrigger value={value} className="w-full justify-start gap-2">
+    <TabsTrigger value={value} className="w-full justify-start gap-2" onClick={() => setActiveTab(value)}>
       {icon}
       <span>{children}</span>
       {badgeCount > 0 && <Badge variant="destructive" className="ml-auto">{badgeCount}</Badge>}
     </TabsTrigger>
   );
 
-  const DashboardContent = ({ currentTab }: { currentTab: string }) => (
+  const DashboardContent = () => (
     <>
-      <TabsContent value="music" forceMount hidden={currentTab !== 'music'}>
+      <TabsContent value="music" forceMount hidden={activeTab !== 'music'}>
         <MusicCreation persona={persona} onSongSaved={handleSongSaved} />
       </TabsContent>
-      <TabsContent value="unreleased" forceMount hidden={currentTab !== 'unreleased'}>
+      <TabsContent value="unreleased" forceMount hidden={activeTab !== 'unreleased'}>
         <Card>
           <CardHeader>
             <CardTitle>Unreleased Songs</CardTitle>
@@ -141,7 +187,7 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
           </CardContent>
         </Card>
       </TabsContent>
-      <TabsContent value="events" forceMount hidden={currentTab !== 'events'}>
+      <TabsContent value="events" forceMount hidden={activeTab !== 'events'}>
         <Card>
           <CardHeader>
             <CardTitle>Career Events</CardTitle>
@@ -196,21 +242,22 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
           </CardContent>
         </Card>
       </TabsContent>
-      <TabsContent value="tour" forceMount hidden={currentTab !== 'tour'}>
+      <TabsContent value="tour" forceMount hidden={activeTab !== 'tour'}>
         <TourManager persona={persona} />
       </TabsContent>
-      <TabsContent value="performance" forceMount hidden={currentTab !== 'performance'}>
+       <TabsContent value="properties" forceMount hidden={activeTab !== 'properties'}>
+        <PropertyMarket money={money} ownedProperties={ownedProperties} onBuyProperty={handleBuyProperty} />
+      </TabsContent>
+      <TabsContent value="performance" forceMount hidden={activeTab !== 'performance'}>
         <PerformanceSim />
       </TabsContent>
-      <TabsContent value="fans" forceMount hidden={currentTab !== 'fans'}>
+      <TabsContent value="fans" forceMount hidden={activeTab !== 'fans'}>
         <FanManagement />
       </TabsContent>
     </>
   );
 
-  const [activeTab, setActiveTab] = useState('music');
-
-  const navLinks = (
+  const navLinks = (closeSheet?: () => void) => (
     <TabsList
       orientation="vertical"
       className="bg-transparent border-none p-0 h-auto w-full flex flex-col items-start gap-1"
@@ -220,10 +267,13 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
       <NavLink value="unreleased" icon={<ListMusic />}>Unreleased</NavLink>
       <NavLink value="events" icon={<CalendarCheck />} badgeCount={newEventCount}>Events</NavLink>
       <NavLink value="tour" icon={<Map />}>Tour</NavLink>
+      <NavLink value="properties" icon={<Building />}>Properties</NavLink>
       <NavLink value="performance" icon={<BarChart4 />}>Performance</NavLink>
       <NavLink value="fans" icon={<Users />}>Fans</NavLink>
     </TabsList>
   );
+  
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
 
   return (
     <Tabs defaultValue="music" value={activeTab} onValueChange={setActiveTab} className="w-full">
@@ -234,14 +284,14 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
             <p className="text-muted-foreground">{persona.genre} | {persona.popularity}</p>
           </header>
           <nav className="flex flex-col gap-4">
-            {navLinks}
+            {navLinks()}
           </nav>
         </aside>
 
         <main className="py-4 md:py-6 space-y-6">
           <div className="flex items-center justify-between gap-4 md:border-b md:pb-4">
             <div className="md:hidden">
-              <Sheet>
+              <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
                 <SheetTrigger asChild>
                   <Button variant="outline" size="icon">
                     <Menu className="h-5 w-5" />
@@ -256,12 +306,17 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
                     </SheetDescription>
                   </SheetHeader>
                   <nav className="flex flex-col gap-1 p-2">
-                    {navLinks}
+                    {navLinks(() => setIsSheetOpen(false))}
                   </nav>
                 </SheetContent>
               </Sheet>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-4">
+                {isClient && (
+                    <div className="font-bold text-lg bg-card px-4 py-2 rounded-lg">
+                        ${money.toLocaleString()}
+                    </div>
+                )}
               <div className="font-bold text-lg hidden md:block">Day {currentDay}</div>
                <Button onClick={handleNextDay} size="sm">
                 <CalendarDays className="w-4 h-4 mr-2" />
@@ -269,7 +324,7 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
               </Button>
             </div>
           </div>
-          <DashboardContent currentTab={activeTab} />
+          <DashboardContent />
         </main>
       </div>
     </Tabs>
