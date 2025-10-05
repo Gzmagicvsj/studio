@@ -14,7 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 import { Button } from './ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from './ui/badge';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from './ui/sheet';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetDescription } from './ui/sheet';
 import PropertyMarket from './property-market';
 import SocialFeed from './social-feed';
 import MusicDistribution from './music-distribution';
