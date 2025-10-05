@@ -315,5 +315,3 @@ export default function MusicDistribution({ unreleasedSongs, scheduledSongs, onS
     </Card>
   );
 }
-
-    
