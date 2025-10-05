@@ -36,6 +36,7 @@ const potentialEvents = [
 
 export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
   const [songs, setSongs] = useState<Song[]>([]);
+  const [releasedSongs, setReleasedSongs] = useState<Song[]>([]);
   const { toast } = useToast();
   const [currentDay, setCurrentDay] = useState(1);
   const [events, setEvents] = useState<GameEvent[]>([]);
@@ -68,9 +69,10 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
 
     toast({
         title: "Song Released!",
-        description: `"${songTitle}" is out! You earned $${earnings.toLocaleString()}.`,
+        description: `"${songTitle}" is out! You earned $${earnings.toLocaleString()}. It's now live on Amplify.`,
     });
 
+    setReleasedSongs(prevSongs => [...prevSongs, songToRelease]);
     setSongs(prevSongs => prevSongs.filter(s => s.title !== songTitle));
   }
 
@@ -308,7 +310,7 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
             <Button onClick={() => setCurrentApp('home')} variant="ghost" className="mb-2">
               &larr; Back to Home Screen
             </Button>
-            <AmplifyApp persona={persona} />
+            <AmplifyApp persona={persona} releasedSongs={releasedSongs} />
           </div>
         )}
       </TabsContent>
@@ -417,5 +419,3 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
     </Tabs>
   );
 }
-
-    
