@@ -1,7 +1,8 @@
 
+
 "use client";
 
-import { Guitar, Map, BarChart4, Users, ListMusic, Rocket, CalendarDays, CalendarCheck, Check, X, Menu, Building, Smartphone, Wifi, BatteryFull, Instagram, UploadCloud, Music, Radio, Podcast } from 'lucide-react';
+import { Guitar, Map, BarChart4, Users, ListMusic, Rocket, CalendarDays, CalendarCheck, Check, X, Menu, Building, Smartphone, Wifi, BatteryFull, Instagram, UploadCloud, Music, Radio, Podcast, Play } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { ArtistPersona, Song, GameEvent, Property, ArtistStatus, ScheduledSong, GameState } from '@/lib/types';
@@ -19,6 +20,7 @@ import PropertyMarket from './property-market';
 import SocialFeed, { type SocialPost } from './social-feed';
 import MusicDistribution from './music-distribution';
 import AmplifyApp from './amplify-app';
+import VidStreamApp from './vidstream-app';
 
 
 interface ArtistDashboardProps {
@@ -51,7 +53,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
   const [gameState, setGameState] = useState<GameState>(initialState);
   const { toast } = useToast();
   const [currentTime, setCurrentTime] = useState('');
-  const [currentApp, setCurrentApp] = useState<'home' | 'stagegram' | 'amplify'>('home');
+  const [currentApp, setCurrentApp] = useState<'home' | 'stagegram' | 'amplify' | 'vidstream'>('home');
   
   useEffect(() => {
     onStateChange(gameState);
@@ -95,7 +97,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
     const songToSchedule = gameState.songs.find(s => s.title === songTitle);
     if (!songToSchedule) return;
 
-    const preOrderLink = `${slugify(persona.name)}.ink/${slugify(songTitle)}`;
+    const preOrderLink = `${slugify(persona.name)}.ink/${slugify(songToSchedule.title)}`;
     
     const newScheduledSong = { song: songToSchedule, releaseDay, preOrderLink };
     
@@ -282,7 +284,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
     </div>
   );
 
-  const PhoneHomeScreen = ({ onOpenApp }: { onOpenApp: (app: 'stagegram' | 'amplify') => void }) => (
+  const PhoneHomeScreen = ({ onOpenApp }: { onOpenApp: (app: 'stagegram' | 'amplify' | 'vidstream') => void }) => (
     <div className="bg-black w-full max-w-md mx-auto rounded-3xl border-8 border-zinc-800 shadow-2xl overflow-hidden">
       <div className="p-2 bg-black flex justify-between items-center text-white text-xs">
           <span className="font-bold">{currentTime}</span>
@@ -296,6 +298,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
           <div className="grid grid-cols-4 gap-4">
               <AppIcon name="StageGram" icon={<Instagram className="w-10 h-10 text-white" />} bgColor="bg-gradient-to-br from-yellow-400 via-red-500 to-purple-600" onClick={() => onOpenApp('stagegram')} />
               <AppIcon name="Amplify" icon={<Music className="w-10 h-10 text-white" />} bgColor="bg-green-500" onClick={() => onOpenApp('amplify')} />
+              <AppIcon name="VidStream" icon={<Play className="w-10 h-10 text-white" />} bgColor="bg-red-600" onClick={() => onOpenApp('vidstream')} />
               <AppIcon name="Beatwave" icon={<Radio className="w-10 h-10 text-white" />} bgColor="bg-blue-500" />
               <AppIcon name="SoundScape" icon={<Podcast className="w-10 h-10 text-white" />} bgColor="bg-orange-500" />
           </div>
@@ -431,6 +434,14 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
             />
           </div>
         )}
+         {currentApp === 'vidstream' && (
+          <div>
+            <Button onClick={() => setCurrentApp('home')} variant="ghost" className="mb-2">
+              &larr; Back to Home Screen
+            </Button>
+            <VidStreamApp persona={persona} />
+          </div>
+        )}
       </TabsContent>
       <TabsContent value="distribution" forceMount hidden={activeTab !== 'distribution'}>
         <MusicDistribution 
@@ -449,16 +460,23 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
     </>
   );
 
-  const NavLink = ({ value, icon, children, badgeCount, closeSheet }: { value: string, icon: React.ReactNode, children: React.ReactNode, badgeCount?: number, closeSheet?: () => void }) => (
-    <TabsTrigger value={value} className="w-full justify-start gap-2" onClick={() => {
-      setActiveTab(value);
+  const NavLink = ({ value, icon, children, badgeCount }: { value: string, icon: React.ReactNode, children: React.ReactNode, badgeCount?: number, closeSheet?: () => void }) => {
+    const handleCloseSheet = (closeSheet?: () => void) => {
       if (closeSheet) closeSheet();
-    }}>
-      {icon}
-      <span>{children}</span>
-      {badgeCount > 0 && <Badge variant="destructive" className="ml-auto">{badgeCount}</Badge>}
-    </TabsTrigger>
-  );
+    };
+
+    return (
+      <TabsTrigger value={value} className="w-full justify-start gap-2" onClick={() => {
+        setActiveTab(value);
+        handleCloseSheet();
+      }}>
+        {icon}
+        <span>{children}</span>
+        {badgeCount !== undefined && badgeCount > 0 && <Badge variant="destructive" className="ml-auto">{badgeCount}</Badge>}
+      </TabsTrigger>
+    );
+  };
+  
 
   const navLinks = (closeSheet?: () => void) => (
     <TabsList
@@ -547,3 +565,5 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
   );
 });
 export default ArtistDashboard;
+
+    
