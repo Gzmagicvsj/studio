@@ -1,3 +1,22 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "hero",
+      "description": "A music artist performing on stage to a large crowd.",
+      "imageUrl": "https://images.unsplash.com/photo-1576514129883-2f1d47a65da6?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxjb25jZXJ0JTIwc3RhZ2V8ZW58MHx8fHwxNzU5NjQ0NDAxfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "concert stage"
+    },
+    {
+      "id": "persona",
+      "description": "A cool portrait of a musician.",
+      "imageUrl": "https://images.unsplash.com/photo-1675859427928-fe41277572b4?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxtdXNpY2lhbiUyMHBvcnRyYWl0fGVufDB8fHx8MTc1OTU2ODM1MXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "musician portrait"
+    },
+    {
+      "id": "lyrics",
+      "description": "A notebook open to a page with handwritten song lyrics.",
+      "imageUrl": "https://images.unsplash.com/photo-1712229462167-8e3e81398bae?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxoYW5kd3JpdHRlbiUyMGx5cmljc3xlbnwwfHx8fDE3NTk2NTA4MDd8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "handwritten lyrics"
+    }
+  ]
 }
