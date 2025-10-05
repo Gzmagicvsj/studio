@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Guitar, Map, BarChart4, Users, ListMusic, Rocket, CalendarDays, CalendarCheck, Check, X, Menu, Building, Smartphone, Wifi, BatteryFull, Instagram, UploadCloud, Music, Radio, Podcast } from 'lucide-react';
@@ -42,6 +43,8 @@ const statusTiers = {
     'Global Superstar':  { followers: 100000, streams: 500000, earnings: 100000, nextFollowerGoal: Infinity },
 };
 
+const daysOfWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
 
 export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
   const [songs, setSongs] = useState<Song[]>([]);
@@ -56,6 +59,7 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
   const [followers, setFollowers] = useState(100);
   const [monthlyListeners, setMonthlyListeners] = useState(250);
   const [artistStatus, setArtistStatus] = useState<ArtistStatus>('Unknown Artist');
+  const [accumulatedRoyalties, setAccumulatedRoyalties] = useState(0);
 
 
   useEffect(() => {
@@ -78,11 +82,11 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
 
     const multiplier = statusTiers[artistStatus];
     const earnings = Math.floor(Math.random() * multiplier.earnings) + (multiplier.earnings / 2);
-    setMoney(prevMoney => prevMoney + earnings);
+    setAccumulatedRoyalties(prev => prev + earnings);
 
     toast({
         title: "Song Released!",
-        description: `"${songTitle}" is out! You earned $${earnings.toLocaleString()}. It's now live on Amplify.`,
+        description: `"${songTitle}" is out! Royalties of $${earnings.toLocaleString()} will be paid out at the end of the month.`,
     });
 
     const newStreamCount = Math.floor(Math.random() * multiplier.streams * 50) + (multiplier.streams * 10);
@@ -107,17 +111,22 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
     setFollowers(updatedFollowers);
     setMonthlyListeners(updatedListeners);
 
+    // Month-end payout (every 4 weeks / 28 days)
+    if (newDay % 28 === 0) {
+        setMoney(m => m + accumulatedRoyalties);
+        toast({
+            title: "Payday!",
+            description: `You received $${accumulatedRoyalties.toLocaleString()} in royalties for the month.`,
+            className: "bg-accent text-accent-foreground border-accent",
+        });
+        setAccumulatedRoyalties(0);
+    }
+
     // Check for status upgrade
     const currentTier = statusTiers[artistStatus];
-    const nextStatus = Object.keys(statusTiers).find(key => {
-        const tier = statusTiers[key as ArtistStatus];
-        return updatedFollowers >= tier.nextFollowerGoal;
-    });
-
     const nextStatusIndex = Object.keys(statusTiers).indexOf(artistStatus) + 1;
     if (nextStatusIndex < Object.keys(statusTiers).length) {
         const nextStatusName = Object.keys(statusTiers)[nextStatusIndex] as ArtistStatus;
-        const nextTier = statusTiers[nextStatusName];
         if (updatedFollowers >= currentTier.nextFollowerGoal) {
             setArtistStatus(nextStatusName);
             toast({
@@ -131,6 +140,8 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
     setReleasedSongs(prevSongs => 
         prevSongs.map(song => {
             const dailyStreams = Math.floor(Math.random() * multiplier.streams * 0.1) + (multiplier.streams * 0.05);
+            const royaltyShare = dailyStreams * 0.005; // Example royalty rate
+            setAccumulatedRoyalties(prev => prev + royaltyShare);
             return {
                 ...song,
                 streams: (song.streams || 0) + dailyStreams,
@@ -154,7 +165,7 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
     } else {
         toast({
             title: `Day ${newDay}`,
-            description: `Gained ${newFollowers.toLocaleString()} followers and ${newListeners.toLocaleString()} listeners.`,
+            description: `Gained ${newFollowers.toLocaleString()} followers and ${newListeners.toLocaleString()} new listeners.`,
         });
     }
   };
@@ -414,6 +425,9 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
     }
   }, [activeTab]);
 
+  const weekNumber = Math.floor((currentDay - 1) / 7) + 1;
+  const dayName = daysOfWeek[(currentDay - 1) % 7];
+
   return (
     <Tabs defaultValue="music" value={activeTab} onValueChange={setActiveTab} className="w-full">
       <div className="md:grid md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr] gap-6 md:gap-8">
@@ -456,7 +470,9 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
                         ${money.toLocaleString()}
                     </div>
                 )}
-              <div className="font-bold text-lg hidden md:block">Day {currentDay}</div>
+                <div className="font-bold text-lg hidden md:block">
+                    {dayName}, Week {weekNumber}
+                </div>
                <Button onClick={handleNextDay} size="sm">
                 <CalendarDays className="w-4 h-4 mr-2" />
                 Next Day
@@ -469,3 +485,5 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
     </Tabs>
   );
 }
+
+    
