@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from 'react';
@@ -31,7 +30,6 @@ const collaborationArtists = [
     { id: 10, name: 'Tems', genre: 'Alt-R&B' },
     { id: 11, name: 'Dave', genre: 'UK Hip-Hop' }
 ];
-
 
 export default function MusicCreation({ persona, onSongSaved }: MusicCreationProps) {
   const { toast } = useToast();
