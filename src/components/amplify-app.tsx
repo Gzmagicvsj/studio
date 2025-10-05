@@ -1,7 +1,7 @@
 
 "use client";
 
-import { Home, Library, Music, Search, User } from 'lucide-react';
+import { Home, Library, Music, Search, User, ArrowLeft, Play, Clock } from 'lucide-react';
 import { Card, CardContent } from './ui/card';
 import Image from 'next/image';
 import type { ArtistPersona, Song, ScheduledSong } from '@/lib/types';
@@ -11,6 +11,8 @@ import { useState } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { Button } from './ui/button';
 import { MoreHorizontal, Radio } from 'lucide-react';
+import { cn } from '@/lib/utils';
+
 
 interface AmplifyAppProps {
   persona: ArtistPersona;
@@ -23,31 +25,101 @@ const getPlaceholderImage = (id: string) => {
     return PlaceHolderImages.find(p => p.id === id);
 }
 
-const playlists = [
-    { name: 'Top 100: Global', image: { imageUrl: 'https://picsum.photos/seed/top100/300/300' } },
-    { name: 'Top Albums: USA', image: { imageUrl: 'https://picsum.photos/seed/topalbums/300/300' } },
-    { name: 'New Music Friday', image: { imageUrl: 'https://picsum.photos/seed/newmusic/300/300' } },
-    { name: 'Cybernetic Dreams', image: getPlaceholderImage('studio-session') },
-    { name: 'Indie Drive', image: getPlaceholderImage('on-the-road') },
-    { name: 'Chill Vibes', image: { imageUrl: 'https://picsum.photos/seed/chill/300/300' } },
+const formatNumber = (num: number) => {
+    if (num >= 1000000) return `${(num / 1000000).toFixed(1)}M`;
+    if (num >= 1000) return `${(num / 1000).toFixed(1)}K`;
+    return num.toLocaleString();
+}
+
+const npcSongs = [
+  { title: 'Cybernetic Dreams', artist: 'Vex', album: 'Neon Dystopia', streams: 15_234_567, duration: '3:45' },
+  { title: 'Starlight', artist: 'Luna', album: 'Celestial Echoes', streams: 25_876_123, duration: '4:10' },
+  { title: 'Neon Pulse', artist: 'Vex', album: 'Neon Dystopia', streams: 8_765_432, duration: '3:15' },
+  { title: 'Ocean Deep', artist: 'Luna', album: 'Celestial Echoes', streams: 18_098_765, duration: '5:02' },
+  { title: 'Rogue AI', artist: 'Vex', album: 'Neon Dystopia', streams: 5_123_456, duration: '2:55' },
+  { title: 'Galactic Tide', artist: 'Stellara', album: 'Starfall', streams: 12_345_678, duration: '3:30' },
+  { title: 'Sunset Drive', artist: 'Sunset Cruise', album: 'Coastlines', streams: 22_987_654, duration: '4:05' },
+  { title: 'Midnight City', artist: 'M83', album: 'Hurry Up, We\'re Dreaming', streams: 987_654_321, duration: '5:25'},
 ];
 
-const madeForYou = [
-  { name: 'Daily Mix 1', description: 'Vex, Luna, and more', image: { imageUrl: 'https://picsum.photos/seed/mix1/300/300' } },
-  { name: 'Daily Mix 2', description: 'Synthwave and more', image: { imageUrl: 'https://picsum.photos/seed/mix2/300/300' } },
-  { name: 'Discover Weekly', description: 'Your weekly mixtape of fresh music.', image: { imageUrl: 'https://picsum.photos/seed/discover/300/300' } },
-  { name: 'Release Radar', description: 'Catch all the latest music from artists you follow.', image: { imageUrl: 'https://picsum.photos/seed/radar/300/300' } },
-  { name: 'On Repeat', description: 'Songs you can\'t get enough of right now.', image: { imageUrl: 'https://picsum.photos/seed/repeat/300/300' } },
+type Playlist = {
+    name: string;
+    description?: string;
+    image: { imageUrl: string } | undefined;
+    songs: typeof npcSongs;
+}
+
+const playlists: Playlist[] = [
+    { name: 'Top 100: Global', image: { imageUrl: 'https://picsum.photos/seed/top100/300/300' }, songs: [...npcSongs].sort((a,b) => b.streams - a.streams) },
+    { name: 'Top Albums: USA', image: { imageUrl: 'https://picsum.photos/seed/topalbums/300/300' }, songs: [...npcSongs] },
+    { name: 'New Music Friday', image: { imageUrl: 'https://picsum.photos/seed/newmusic/300/300' }, songs: npcSongs.slice(0,5) },
+    { name: 'Cybernetic Dreams', image: getPlaceholderImage('studio-session'), songs: npcSongs.filter(s => s.artist === 'Vex') },
+    { name: 'Indie Drive', image: getPlaceholderImage('on-the-road'), songs: npcSongs.slice(2,6) },
+    { name: 'Chill Vibes', image: { imageUrl: 'https://picsum.photos/seed/chill/300/300' }, songs: npcSongs.filter(s => s.artist === 'Luna') },
 ];
+
+const madeForYou: Playlist[] = [
+  { name: 'Daily Mix 1', description: 'Vex, Luna, and more', image: { imageUrl: 'https://picsum.photos/seed/mix1/300/300' }, songs: npcSongs.slice(0,4) },
+  { name: 'Daily Mix 2', description: 'Synthwave and more', image: { imageUrl: 'https://picsum.photos/seed/mix2/300/300' }, songs: npcSongs.slice(4,8) },
+  { name: 'Discover Weekly', description: 'Your weekly mixtape of fresh music.', image: { imageUrl: 'https://picsum.photos/seed/discover/300/300' }, songs: [...npcSongs].reverse() },
+  { name: 'Release Radar', description: 'Catch all the latest music from artists you follow.', image: { imageUrl: 'https://picsum.photos/seed/radar/300/300' }, songs: npcSongs.slice(1,5) },
+  { name: 'On Repeat', description: 'Songs you can\'t get enough of right now.', image: { imageUrl: 'https://picsum.photos/seed/repeat/300/300' }, songs: npcSongs.slice(3,7) },
+];
+
+
+const AmplifyPlaylistView = ({ playlist, onBack }: { playlist: Playlist, onBack: () => void }) => {
+    return (
+        <div className="p-4 space-y-6">
+            <div className="relative h-60 w-full flex flex-col justify-end p-4 bg-gradient-to-b from-purple-800 to-black/80">
+                <Button onClick={onBack} variant="ghost" size="icon" className="absolute top-2 left-2 bg-black/30 hover:bg-black/50">
+                    <ArrowLeft className="w-5 h-5" />
+                </Button>
+                 {playlist.image && (
+                    <Image
+                        src={playlist.image.imageUrl}
+                        alt={playlist.name}
+                        className="object-cover w-full h-full absolute inset-0 -z-10"
+                        fill
+                    />
+                )}
+                <div className="space-y-2">
+                    <h1 className="text-4xl font-bold text-white">{playlist.name}</h1>
+                    {playlist.description && <p className="text-sm text-white/80">{playlist.description}</p>}
+                     <p className="text-xs text-white/60">{playlist.songs.length} songs</p>
+                </div>
+            </div>
+
+             <div className="flex items-center">
+                <Button size="icon" className="w-14 h-14 bg-green-500 hover:bg-green-600 rounded-full shadow-lg">
+                    <Play className="w-7 h-7 text-black fill-black" />
+                </Button>
+            </div>
+
+            <div className="space-y-2">
+                 <div className="grid grid-cols-[2rem_1fr_2fr_5rem] items-center gap-4 px-2 text-xs text-muted-foreground border-b border-zinc-700 pb-2">
+                    <span className="text-center">#</span>
+                    <span>Title</span>
+                    <span>Album</span>
+                    <Clock className="w-4 h-4" />
+                </div>
+                {playlist.songs.map((song, index) => (
+                    <div key={index} className="grid grid-cols-[2rem_1fr_2fr_5rem] items-center gap-4 hover:bg-[#2a2a2a] p-2 rounded-md cursor-pointer text-sm">
+                        <span className="w-6 text-center text-muted-foreground">{index + 1}</span>
+                        <div className="flex-grow truncate">
+                            <p className="font-semibold truncate">{song.title}</p>
+                            <p className="text-xs text-muted-foreground truncate">{song.artist}</p>
+                        </div>
+                         <p className="text-xs text-muted-foreground truncate">{song.album}</p>
+                        <span className="text-sm text-muted-foreground">{song.duration}</span>
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
+};
 
 const AmplifyArtistProfile = ({ persona, songs, monthlyListeners, scheduledSongs }: { persona: ArtistPersona, songs: Song[], monthlyListeners: number, scheduledSongs: ScheduledSong[] }) => {
     const artistImage = getPlaceholderImage('persona');
-
-    const formatNumber = (num: number) => {
-        if (num >= 1000000) return `${(num / 1000000).toFixed(1)}M`;
-        if (num >= 1000) return `${(num / 1000).toFixed(1)}K`;
-        return num.toLocaleString();
-    }
 
     return (
         <div className="p-4 space-y-6">
@@ -117,9 +189,9 @@ const AmplifyArtistProfile = ({ persona, songs, monthlyListeners, scheduledSongs
 };
 
 
-const AmplifyHome = ({ persona, onNavigateToProfile, scheduledSongs }: { persona: ArtistPersona, onNavigateToProfile: () => void, scheduledSongs: ScheduledSong[] }) => {
-    const thisIsArtistPlaylist = { name: `This is ${persona.name}`, image: getPlaceholderImage('persona') };
-    const allPlaylists = [thisIsArtistPlaylist, ...playlists];
+const AmplifyHome = ({ persona, onNavigateToProfile, onNavigateToPlaylist, scheduledSongs }: { persona: ArtistPersona, onNavigateToProfile: () => void, onNavigateToPlaylist: (playlist: Playlist) => void, scheduledSongs: ScheduledSong[] }) => {
+    const thisIsArtistPlaylist = { name: `This is ${persona.name}`, image: getPlaceholderImage('persona'), songs: [] };
+    const allPlaylists: (Playlist | typeof thisIsArtistPlaylist)[] = [thisIsArtistPlaylist, ...playlists];
 
     return (
         <div className="space-y-8">
@@ -151,7 +223,13 @@ const AmplifyHome = ({ persona, onNavigateToProfile, scheduledSongs }: { persona
                             <Card 
                                 key={index} 
                                 className="bg-[#2a2a2a] border-0 flex items-center gap-2 overflow-hidden cursor-pointer hover:bg-[#3a3a3a] transition-colors"
-                                onClick={playlist.name === thisIsArtistPlaylist.name ? onNavigateToProfile : undefined}
+                                onClick={() => {
+                                    if (playlist.name === thisIsArtistPlaylist.name) {
+                                        onNavigateToProfile();
+                                    } else {
+                                        onNavigateToPlaylist(playlist as Playlist);
+                                    }
+                                }}
                             >
                                 <Image src={playlist.image.imageUrl} alt={playlist.name} width={64} height={64} className="w-16 h-16 object-cover" />
                                 <p className="font-semibold text-sm flex-1 pr-2">{playlist.name}</p>
@@ -165,8 +243,8 @@ const AmplifyHome = ({ persona, onNavigateToProfile, scheduledSongs }: { persona
                 <h2 className="text-xl font-bold mb-4">Made for {persona.name}</h2>
                 <div className="flex gap-4 overflow-x-auto pb-2">
                     {madeForYou.map((item, index) => (
-                        <div key={index} className="w-40 shrink-0 cursor-pointer">
-                            <Image src={item.image.imageUrl} alt={item.name} width={160} height={160} className="w-40 h-40 object-cover rounded-md" />
+                        <div key={index} className="w-40 shrink-0 cursor-pointer" onClick={() => onNavigateToPlaylist(item)}>
+                            {item.image && <Image src={item.image.imageUrl} alt={item.name} width={160} height={160} className="w-40 h-40 object-cover rounded-md" />}
                             <h3 className="font-bold mt-2 truncate">{item.name}</h3>
                             <p className="text-xs text-zinc-400 truncate">{item.description}</p>
                         </div>
@@ -179,7 +257,7 @@ const AmplifyHome = ({ persona, onNavigateToProfile, scheduledSongs }: { persona
                 <div className="flex gap-4 overflow-x-auto pb-2">
                     {playlists.map((item, index) => (
                          item.image && (
-                            <div key={index} className="w-40 shrink-0 cursor-pointer">
+                            <div key={index} className="w-40 shrink-0 cursor-pointer" onClick={() => onNavigateToPlaylist(item)}>
                                 <Image src={item.image.imageUrl} alt={item.name} width={160} height={160} className="w-40 h-40 object-cover rounded-md" />
                                 <h3 className="font-bold mt-2 truncate">{item.name}</h3>
                             </div>
@@ -192,14 +270,41 @@ const AmplifyHome = ({ persona, onNavigateToProfile, scheduledSongs }: { persona
 }
 
 export default function AmplifyApp({ persona, releasedSongs, scheduledSongs, monthlyListeners }: AmplifyAppProps) {
-  const [currentView, setCurrentView] = useState<'home' | 'profile'>('home');
+  const [currentView, setCurrentView] = useState<'home' | 'profile' | 'playlist'>('home');
+  const [selectedPlaylist, setSelectedPlaylist] = useState<Playlist | null>(null);
+
+  const handleNavigateToPlaylist = (playlist: Playlist) => {
+    setSelectedPlaylist(playlist);
+    setCurrentView('playlist');
+  };
+
+  const resetView = () => {
+    setCurrentView('home');
+    setSelectedPlaylist(null);
+  };
+
+  const renderContent = () => {
+    switch (currentView) {
+      case 'profile':
+        return <AmplifyArtistProfile persona={persona} songs={releasedSongs} monthlyListeners={monthlyListeners} scheduledSongs={scheduledSongs} />;
+      case 'playlist':
+        return selectedPlaylist && <AmplifyPlaylistView playlist={selectedPlaylist} onBack={resetView} />;
+      case 'home':
+      default:
+        return <AmplifyHome persona={persona} onNavigateToProfile={() => setCurrentView('profile')} onNavigateToPlaylist={handleNavigateToPlaylist} scheduledSongs={scheduledSongs} />;
+    }
+  };
 
   return (
     <div className="w-full max-w-md mx-auto bg-[#121212] text-white rounded-2xl shadow-2xl overflow-hidden flex flex-col h-[700px]">
       {/* Main Content */}
-      <div className="flex-grow overflow-y-auto p-4">
-        {currentView === 'home' && <AmplifyHome persona={persona} onNavigateToProfile={() => setCurrentView('profile')} scheduledSongs={scheduledSongs} />}
-        {currentView === 'profile' && <AmplifyArtistProfile persona={persona} songs={releasedSongs} monthlyListeners={monthlyListeners} scheduledSongs={scheduledSongs} />}
+      <div className="flex-grow overflow-y-auto">
+        {currentView !== 'home' && currentView !== 'playlist' && (
+             <Button onClick={resetView} variant="ghost" size="icon" className="absolute top-6 left-6 z-10 bg-black/30 hover:bg-black/50">
+                <ArrowLeft className="w-5 h-5" />
+            </Button>
+        )}
+        {renderContent()}
       </div>
 
       {/* Now Playing Bar */}
@@ -220,8 +325,11 @@ export default function AmplifyApp({ persona, releasedSongs, scheduledSongs, mon
       {/* Bottom Navigation */}
       <div className="bg-[#1a1a1a] p-2 flex justify-around items-center border-t border-zinc-800">
         <button 
-          onClick={() => setCurrentView('home')} 
-          className={`flex flex-col items-center gap-1 ${currentView === 'home' ? 'text-white' : 'text-zinc-400'}`}
+          onClick={resetView} 
+          className={cn(
+            'flex flex-col items-center gap-1',
+            currentView === 'home' ? 'text-white' : 'text-zinc-400'
+          )}
         >
           <Home className="w-6 h-6" />
           <span className="text-xs">Home</span>
@@ -236,7 +344,10 @@ export default function AmplifyApp({ persona, releasedSongs, scheduledSongs, mon
         </button>
         <button 
           onClick={() => setCurrentView('profile')}
-          className={`flex flex-col items-center gap-1 ${currentView === 'profile' ? 'text-white' : 'text-zinc-400'}`}
+          className={cn(
+            'flex flex-col items-center gap-1',
+            currentView === 'profile' ? 'text-white' : 'text-zinc-400'
+          )}
         >
           <User className="w-6 h-6" />
           <span className="text-xs">Profile</span>
@@ -245,3 +356,5 @@ export default function AmplifyApp({ persona, releasedSongs, scheduledSongs, mon
     </div>
   );
 }
+
+    
