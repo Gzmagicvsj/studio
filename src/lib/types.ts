@@ -10,6 +10,11 @@ export type Song = {
   streams?: number;
 };
 
+export type ScheduledSong = {
+  song: Song;
+  releaseDay: number;
+}
+
 export type GameEvent = {
   id: number;
   day: number;

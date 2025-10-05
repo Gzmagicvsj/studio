@@ -4,7 +4,7 @@
 import { Guitar, Map, BarChart4, Users, ListMusic, Rocket, CalendarDays, CalendarCheck, Check, X, Menu, Building, Smartphone, Wifi, BatteryFull, Instagram, UploadCloud, Music, Radio, Podcast } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import type { ArtistPersona, Song, GameEvent, Property, ArtistStatus } from '@/lib/types';
+import type { ArtistPersona, Song, GameEvent, Property, ArtistStatus, ScheduledSong } from '@/lib/types';
 import MusicCreation from './music-creation';
 import TourManager from './tour-manager';
 import PerformanceSim from './performance-sim';
@@ -60,6 +60,7 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
   const [monthlyListeners, setMonthlyListeners] = useState(250);
   const [artistStatus, setArtistStatus] = useState<ArtistStatus>('Unknown Artist');
   const [accumulatedRoyalties, setAccumulatedRoyalties] = useState(0);
+  const [scheduledSongs, setScheduledSongs] = useState<ScheduledSong[]>([]);
 
 
   useEffect(() => {
@@ -76,29 +77,45 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
     setSongs(prevSongs => [...prevSongs, song]);
   };
 
-  const handleReleaseSong = (songTitle: string) => {
-    const songToRelease = songs.find(s => s.title === songTitle);
-    if (!songToRelease) return;
-
+  const handleReleaseSong = (songToRelease: Song) => {
     const multiplier = statusTiers[artistStatus];
     const earnings = Math.floor(Math.random() * multiplier.earnings) + (multiplier.earnings / 2);
     setAccumulatedRoyalties(prev => prev + earnings);
 
     toast({
         title: "Song Released!",
-        description: `"${songTitle}" is out! Royalties of $${earnings.toLocaleString()} will be paid out at the end of the month.`,
+        description: `"${songToRelease.title}" is out! Royalties of $${earnings.toLocaleString()} will be paid out at the end of the month.`,
     });
 
     const newStreamCount = Math.floor(Math.random() * multiplier.streams * 50) + (multiplier.streams * 10);
     const songWithStreams = { ...songToRelease, streams: newStreamCount };
 
     setReleasedSongs(prevSongs => [...prevSongs, songWithStreams]);
-    setSongs(prevSongs => prevSongs.filter(s => s.title !== songTitle));
   }
+
+  const handleScheduleSong = (songTitle: string, releaseDay: number) => {
+    const songToSchedule = songs.find(s => s.title === songTitle);
+    if (!songToSchedule) return;
+
+    setScheduledSongs(prev => [...prev, { song: songToSchedule, releaseDay }]);
+    setSongs(prev => prev.filter(s => s.title !== songTitle));
+
+    toast({
+      title: 'Song Scheduled!',
+      description: `"${songTitle}" is scheduled for release on Day ${releaseDay}.`,
+    });
+  };
 
   const handleNextDay = () => {
     const newDay = currentDay + 1;
     setCurrentDay(newDay);
+
+    // Check for and release scheduled songs
+    const songsToReleaseToday = scheduledSongs.filter(s => s.releaseDay === newDay);
+    songsToReleaseToday.forEach(scheduledSong => {
+      handleReleaseSong(scheduledSong.song);
+    });
+    setScheduledSongs(prev => prev.filter(s => s.releaseDay !== newDay));
 
     const multiplier = statusTiers[artistStatus];
     
@@ -377,7 +394,12 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
         )}
       </TabsContent>
       <TabsContent value="distribution" forceMount hidden={activeTab !== 'distribution'}>
-        <MusicDistribution unreleasedSongs={songs} onReleaseSong={handleReleaseSong} />
+        <MusicDistribution 
+            unreleasedSongs={songs} 
+            scheduledSongs={scheduledSongs}
+            onScheduleSong={handleScheduleSong}
+            currentDay={currentDay}
+        />
       </TabsContent>
       <TabsContent value="performance" forceMount hidden={activeTab !== 'performance'}>
         <PerformanceSim />
@@ -485,5 +507,3 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
     </Tabs>
   );
 }
-
-    

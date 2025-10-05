@@ -5,14 +5,18 @@
 import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from './ui/button';
-import { CheckCircle, Megaphone, DollarSign, Music, BarChart, Loader2, Rocket } from 'lucide-react';
+import { CheckCircle, Megaphone, DollarSign, Music, BarChart, Loader2, Rocket, Calendar as CalendarIcon } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartConfig } from '@/components/ui/chart';
 import { Bar } from 'recharts';
 import { BarChart as RechartsBarChart } from 'recharts';
 import { useToast } from '@/hooks/use-toast';
-import type { Song } from '@/lib/types';
+import type { Song, ScheduledSong } from '@/lib/types';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
+import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
+import { Calendar } from './ui/calendar';
+import { addDays, format } from 'date-fns';
+import { cn } from '@/lib/utils';
 
 const distributors = [
     {
@@ -57,12 +61,15 @@ const marketingCampaigns = [
 interface DistributionDashboardProps {
   partnerName: string;
   unreleasedSongs: Song[];
-  onReleaseSong: (songTitle: string) => void;
+  scheduledSongs: ScheduledSong[];
+  currentDay: number;
+  onScheduleSong: (songTitle: string, releaseDay: number) => void;
 }
 
-const DistributionDashboard = ({ partnerName, unreleasedSongs, onReleaseSong }: DistributionDashboardProps) => {
+const DistributionDashboard = ({ partnerName, unreleasedSongs, scheduledSongs, currentDay, onScheduleSong }: DistributionDashboardProps) => {
     const { toast } = useToast();
     const [runningCampaigns, setRunningCampaigns] = useState<string[]>([]);
+    const [releaseDate, setReleaseDate] = useState<Date | undefined>();
 
     const handleRunCampaign = (campaignId: string) => {
         setRunningCampaigns(prev => [...prev, campaignId]);
@@ -77,6 +84,24 @@ const DistributionDashboard = ({ partnerName, unreleasedSongs, onReleaseSong }: 
              setRunningCampaigns(prev => prev.filter(id => id !== campaignId));
         }, 5000);
     }
+
+    const handleScheduleRelease = (songTitle: string) => {
+        if (!releaseDate) {
+            toast({
+                variant: 'destructive',
+                title: 'Select a Date',
+                description: 'Please select a release date for your song.'
+            });
+            return;
+        }
+
+        const today = new Date();
+        today.setHours(0,0,0,0);
+        const diffDays = Math.ceil((releaseDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+        
+        onScheduleSong(songTitle, currentDay + diffDays);
+        setReleaseDate(undefined);
+    };
     
     return (
         <Card className="bg-background/50">
@@ -91,10 +116,10 @@ const DistributionDashboard = ({ partnerName, unreleasedSongs, onReleaseSong }: 
                         <TabsTrigger value="marketing"><Megaphone className="w-4 h-4 mr-2" />Marketing</TabsTrigger>
                         <TabsTrigger value="royalties"><DollarSign className="w-4 h-4 mr-2" />Royalties</TabsTrigger>
                     </TabsList>
-                    <TabsContent value="releases" className="mt-4">
+                    <TabsContent value="releases" className="mt-4 space-y-6">
                         <Card>
                             <CardHeader>
-                                <CardTitle>Release Your Music</CardTitle>
+                                <CardTitle>Schedule a Release</CardTitle>
                                 <CardDescription>Select a song to distribute to streaming platforms.</CardDescription>
                             </CardHeader>
                             <CardContent>
@@ -103,23 +128,46 @@ const DistributionDashboard = ({ partnerName, unreleasedSongs, onReleaseSong }: 
                                         <Table>
                                             <TableHeader>
                                                 <TableRow>
-                                                <TableHead>Title</TableHead>
-                                                <TableHead>Genre</TableHead>
-                                                <TableHead className="text-right">Action</TableHead>
+                                                    <TableHead>Title</TableHead>
+                                                    <TableHead>Genre</TableHead>
+                                                    <TableHead className="text-right">Action</TableHead>
                                                 </TableRow>
                                             </TableHeader>
                                             <TableBody>
                                                 {unreleasedSongs.map((song) => (
-                                                <TableRow key={song.title}>
-                                                    <TableCell className="font-medium">{song.title}</TableCell>
-                                                    <TableCell>{song.genre}</TableCell>
-                                                    <TableCell className="text-right">
-                                                        <Button variant="ghost" size="sm" onClick={() => onReleaseSong(song.title)}>
-                                                            <Rocket className="w-4 h-4 mr-2" />
-                                                            Distribute
-                                                        </Button>
-                                                    </TableCell>
-                                                </TableRow>
+                                                    <TableRow key={song.title}>
+                                                        <TableCell className="font-medium">{song.title}</TableCell>
+                                                        <TableCell>{song.genre}</TableCell>
+                                                        <TableCell className="text-right">
+                                                            <Popover>
+                                                                <PopoverTrigger asChild>
+                                                                    <Button variant="ghost" size="sm">
+                                                                        <CalendarIcon className="w-4 h-4 mr-2" />
+                                                                        Schedule Release
+                                                                    </Button>
+                                                                </PopoverTrigger>
+                                                                <PopoverContent className="w-auto p-0">
+                                                                    <Calendar
+                                                                        mode="single"
+                                                                        selected={releaseDate}
+                                                                        onSelect={setReleaseDate}
+                                                                        disabled={(date) => date < new Date() || date > addDays(new Date(), 90)}
+                                                                        initialFocus
+                                                                    />
+                                                                    <div className="p-2 border-t">
+                                                                        <Button 
+                                                                            disabled={!releaseDate} 
+                                                                            onClick={() => handleScheduleRelease(song.title)}
+                                                                            size="sm"
+                                                                            className="w-full"
+                                                                        >
+                                                                            Confirm Release for {releaseDate ? format(releaseDate, 'PPP') : ''}
+                                                                        </Button>
+                                                                    </div>
+                                                                </PopoverContent>
+                                                            </Popover>
+                                                        </TableCell>
+                                                    </TableRow>
                                                 ))}
                                             </TableBody>
                                         </Table>
@@ -128,6 +176,40 @@ const DistributionDashboard = ({ partnerName, unreleasedSongs, onReleaseSong }: 
                                     <div className="text-center py-8">
                                         <p className="text-muted-foreground">You have no unreleased songs to distribute.</p>
                                         <p className="text-xs">Go to the "Create" tab to write some music!</p>
+                                    </div>
+                                )}
+                            </CardContent>
+                        </Card>
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Scheduled Releases</CardTitle>
+                                <CardDescription>Your upcoming releases.</CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                {scheduledSongs.length > 0 ? (
+                                    <div className="border rounded-lg">
+                                        <Table>
+                                            <TableHeader>
+                                                <TableRow>
+                                                    <TableHead>Release Day</TableHead>
+                                                    <TableHead>Title</TableHead>
+                                                    <TableHead>Genre</TableHead>
+                                                </TableRow>
+                                            </TableHeader>
+                                            <TableBody>
+                                                {scheduledSongs.sort((a,b) => a.releaseDay - b.releaseDay).map((item) => (
+                                                    <TableRow key={item.song.title}>
+                                                        <TableCell>Day {item.releaseDay}</TableCell>
+                                                        <TableCell className="font-medium">{item.song.title}</TableCell>
+                                                        <TableCell>{item.song.genre}</TableCell>
+                                                    </TableRow>
+                                                ))}
+                                            </TableBody>
+                                        </Table>
+                                    </div>
+                                ) : (
+                                    <div className="text-center py-8">
+                                        <p className="text-muted-foreground">No songs scheduled for release.</p>
                                     </div>
                                 )}
                             </CardContent>
@@ -187,14 +269,16 @@ const DistributionDashboard = ({ partnerName, unreleasedSongs, onReleaseSong }: 
 
 interface MusicDistributionProps {
     unreleasedSongs: Song[];
-    onReleaseSong: (songTitle: string) => void;
+    scheduledSongs: ScheduledSong[];
+    onScheduleSong: (songTitle: string, releaseDay: number) => void;
+    currentDay: number;
 }
 
-export default function MusicDistribution({ unreleasedSongs, onReleaseSong }: MusicDistributionProps) {
+export default function MusicDistribution({ unreleasedSongs, scheduledSongs, onScheduleSong, currentDay }: MusicDistributionProps) {
   const [selectedDistributor, setSelectedDistributor] = useState<string | null>(null);
 
   if (selectedDistributor) {
-    return <DistributionDashboard partnerName={selectedDistributor} unreleasedSongs={unreleasedSongs} onReleaseSong={onReleaseSong} />;
+    return <DistributionDashboard partnerName={selectedDistributor} unreleasedSongs={unreleasedSongs} scheduledSongs={scheduledSongs} onScheduleSong={onScheduleSong} currentDay={currentDay} />;
   }
 
   return (
