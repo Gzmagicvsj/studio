@@ -1,6 +1,7 @@
+
 "use client";
 
-import { Heart, MessageCircle, Send } from 'lucide-react';
+import { Grid3x3, Heart, MessageCircle, Send, UserPlus } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { Card, CardContent, CardFooter, CardHeader } from './ui/card';
 import { Button } from './ui/button';
@@ -9,6 +10,7 @@ import { Separator } from './ui/separator';
 import type { ArtistPersona } from '@/lib/types';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import Image from 'next/image';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 
 interface SocialFeedProps {
   persona: ArtistPersona;
@@ -56,7 +58,7 @@ const posts = [
 export default function SocialFeed({ persona }: SocialFeedProps) {
     const artistImage = getPlaceholderImage('persona');
     return (
-        <div className="max-w-2xl mx-auto space-y-4">
+        <div className="max-w-2xl mx-auto space-y-4 bg-card rounded-lg">
             {/* App Header */}
             <div className="bg-card p-3 rounded-t-lg flex items-center justify-between border-b">
                  <h2 className="text-lg font-bold font-headline">StageGram</h2>
@@ -66,85 +68,70 @@ export default function SocialFeed({ persona }: SocialFeedProps) {
                 </Avatar>
             </div>
         
-            {/* Stories */}
-            <div className="px-3">
-                <div className="flex space-x-4 overflow-x-auto pb-3">
-                    {['You', 'Fan1', 'ProducerX', 'Influencer', 'LabelExec'].map(story => (
-                        <div key={story} className="flex flex-col items-center space-y-1">
-                             <Avatar className="h-16 w-16 border-2 border-primary">
-                                <AvatarImage src={`https://i.pravatar.cc/150?u=${story}`} alt={story} />
-                                <AvatarFallback>{story.charAt(0)}</AvatarFallback>
-                            </Avatar>
-                            <span className="text-xs">{story}</span>
+             {/* Profile Section */}
+            <div className="p-4 space-y-4">
+                <div className="flex items-center gap-4 md:gap-8">
+                    <Avatar className="w-20 h-20 md:w-24 md:h-24 border-4 border-primary">
+                         {artistImage && <AvatarImage src={artistImage.imageUrl} alt={persona.name} />}
+                        <AvatarFallback className="text-3xl">{persona.name.charAt(0)}</AvatarFallback>
+                    </Avatar>
+                    <div className="flex gap-4 md:gap-8 text-center text-sm md:text-base">
+                        <div>
+                            <p className="font-bold text-lg">12</p>
+                            <p className="text-muted-foreground">Posts</p>
                         </div>
-                    ))}
+                        <div>
+                            <p className="font-bold text-lg">1.2M</p>
+                            <p className="text-muted-foreground">Followers</p>
+                        </div>
+                        <div>
+                            <p className="font-bold text-lg">150</p>
+                            <p className="text-muted-foreground">Following</p>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <h3 className="font-bold">{persona.name}</h3>
+                    <p className="text-sm text-muted-foreground">{persona.genre} Artist</p>
+                    <p className="text-sm pt-1">Building a dream, one song at a time. New single 'Midnight Drive' out now! 🚀</p>
+                </div>
+                <div className="flex gap-2">
+                    <Button className="flex-1" size="sm">Edit Profile</Button>
+                    <Button className="flex-1" variant="secondary" size="sm">Share Profile</Button>
                 </div>
             </div>
 
             <Separator />
             
             {/* Feed */}
-            <div className="space-y-6 p-1 md:p-0">
-                {posts.map(post => (
-                    <Card key={post.id} className="rounded-lg overflow-hidden">
-                        <CardHeader className="flex flex-row items-center gap-3 p-3">
-                            <Avatar>
-                                <AvatarImage src={post.user.avatar} alt={post.user.name} />
-                                <AvatarFallback>{post.user.name.charAt(0)}</AvatarFallback>
-                            </Avatar>
-                            <div className="font-semibold">{post.user.name}</div>
-                        </CardHeader>
-                        
-                        {post.image && (
-                            <Image 
-                                src={post.image.imageUrl}
-                                alt={post.image.description}
-                                data-ai-hint={post.image.imageHint}
-                                width={600}
-                                height={600}
-                                className="w-full h-auto object-cover"
-                            />
-                        )}
-
-                        <CardContent className="p-3 space-y-2">
-                             <div className="flex items-center gap-3">
-                                <Button variant="ghost" size="icon"><Heart className="w-6 h-6" /></Button>
-                                <Button variant="ghost" size="icon"><MessageCircle className="w-6 h-6" /></Button>
-                                <Button variant="ghost" size="icon"><Send className="w-6 h-6" /></Button>
-                            </div>
-                            <p className="font-semibold text-sm">{post.likes.toLocaleString()} likes</p>
-                            <p className="text-sm">
-                                <span className="font-semibold mr-2">{post.user.name}</span>
-                                {post.caption}
-                            </p>
-                             <div className="space-y-1 pt-2">
-                                {post.comments.map(comment => (
-                                    <div key={comment.id} className="text-sm flex gap-2">
-                                        <p>
-                                            <span className="font-semibold mr-2">{comment.user.name}</span>
-                                            {comment.text}
-                                        </p>
-                                    </div>
-                                ))}
-                            </div>
-                            <p className="text-muted-foreground text-xs uppercase pt-2">View all comments</p>
-                        </CardContent>
-
-                        <CardFooter className="p-3 border-t">
-                            <div className="flex items-center gap-2 w-full">
-                                <Avatar className="h-8 w-8">
-                                     {artistImage && <AvatarImage src={artistImage.imageUrl} alt={persona.name} />}
-                                    <AvatarFallback>{persona.name.charAt(0)}</AvatarFallback>
-                                </Avatar>
-                                <Input placeholder="Add a comment..." className="bg-transparent border-none text-sm focus-visible:ring-0 focus-visible:ring-offset-0"/>
-                                <Button variant="ghost" size="sm">Post</Button>
-                            </div>
-                        </CardFooter>
-                    </Card>
-                ))}
-            </div>
+            <Tabs defaultValue="posts" className="w-full">
+                <TabsList className="grid w-full grid-cols-2">
+                    <TabsTrigger value="posts"><Grid3x3 className="w-4 h-4 mr-2" /> Posts</TabsTrigger>
+                    <TabsTrigger value="stories"><UserPlus className="w-4 h-4 mr-2" /> Fan Activity</TabsTrigger>
+                </TabsList>
+                <TabsContent value="posts">
+                     <div className="grid grid-cols-3 gap-1 p-1">
+                        {posts.map(post => (
+                           post.image && (
+                                <Image 
+                                    key={post.id}
+                                    src={post.image.imageUrl}
+                                    alt={post.image.description}
+                                    data-ai-hint={post.image.imageHint}
+                                    width={200}
+                                    height={200}
+                                    className="w-full aspect-square object-cover"
+                                />
+                            )
+                        ))}
+                    </div>
+                </TabsContent>
+                <TabsContent value="stories">
+                    <div className="p-4 text-center">
+                        <p className="text-muted-foreground">Fan activity feed coming soon!</p>
+                    </div>
+                </TabsContent>
+            </Tabs>
         </div>
     )
 }
-
-    
