@@ -1,3 +1,4 @@
+
 export type ArtistPersona = {
   name: string;
   genre: string;
@@ -28,6 +29,14 @@ export type GameEvent = {
   id: number;
   day: number;
   description: string;
+  status: 'new' | 'accepted' | 'declined';
+};
+
+export type FeatureRequest = {
+  id: number;
+  artist: Omit<CollaborationArtist, 'id' | 'cost' | 'avatar'>;
+  offer: number;
+  message: string;
   status: 'new' | 'accepted' | 'declined';
 };
 
@@ -66,6 +75,7 @@ export interface GameState {
     videos: Video[];
     currentDay: number;
     events: GameEvent[];
+    featureRequests: FeatureRequest[];
     money: number;
     ownedProperties: Property[];
     followers: number;

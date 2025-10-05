@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { useState } from 'react';
@@ -13,21 +12,18 @@ import { useToast } from '@/hooks/use-toast';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
-import type { ArtistStatus, CollaborationArtist } from '@/lib/types';
+import type { ArtistStatus, CollaborationArtist, FeatureRequest } from '@/lib/types';
 
 interface FanManagementProps {
     collaborationArtists: CollaborationArtist[];
+    featureRequests: FeatureRequest[];
     onAddArtist: (artist: Omit<CollaborationArtist, 'id'>) => void;
+    onFeatureRequestResponse: (requestId: number, response: 'accepted' | 'declined') => void;
 }
-
-const featureRequests = [
-    { id: 1, artist: 'MC Flow', genre: 'Lo-Fi Beats', offer: 750, message: "Hey, love your sound! I've got this chill track that I think your vocals would be perfect on. Let me know what you think." },
-    { id: 2, artist: 'Indie Darling', genre: 'Indie Rock', offer: 1200, message: "Big fan of your work. I'm working on my debut album and would be honored to have you feature on a track." }
-];
 
 const artistStatuses: ArtistStatus[] = ['Unknown Artist', 'Local Act', 'Rising Star', 'Established Act', 'Mainstream Artist', 'Global Superstar'];
 
-export default function FanManagement({ collaborationArtists, onAddArtist }: FanManagementProps) {
+export default function FanManagement({ collaborationArtists, featureRequests, onAddArtist, onFeatureRequestResponse }: FanManagementProps) {
   const { toast } = useToast();
 
   // State for the sandbox form
@@ -42,15 +38,6 @@ export default function FanManagement({ collaborationArtists, onAddArtist }: Fan
         title: 'Feature Requested!',
         description: `Your request to feature ${artistName} has been sent.`,
     });
-  }
-
-  const handleAcceptRequest = (artistName: string, offer: number) => {
-    toast({
-        title: 'Feature Accepted!',
-        description: `You've agreed to feature on ${artistName}'s track. You'll receive $${offer.toLocaleString()}.`,
-        className: "bg-green-500 text-white border-green-500",
-    });
-    // Here you would typically update game state, remove the request, and add money.
   }
 
   const handleAddArtistClick = () => {
@@ -87,6 +74,8 @@ export default function FanManagement({ collaborationArtists, onAddArtist }: Fan
     setNewOrigin('');
   }
 
+  const newFeatureRequests = featureRequests.filter(r => r.status === 'new');
+
   return (
     <div className="space-y-4">
       <Card>
@@ -98,7 +87,7 @@ export default function FanManagement({ collaborationArtists, onAddArtist }: Fan
           <Tabs defaultValue="find">
               <TabsList className="grid w-full grid-cols-2">
                   <TabsTrigger value="find"><UserPlus className="w-4 h-4 mr-2"/>Find Artists</TabsTrigger>
-                  <TabsTrigger value="requests"><Mail className="w-4 h-4 mr-2"/>Feature Requests <Badge className="ml-2">{featureRequests.length}</Badge></TabsTrigger>
+                  <TabsTrigger value="requests"><Mail className="w-4 h-4 mr-2"/>Feature Requests <Badge className="ml-2">{newFeatureRequests.length}</Badge></TabsTrigger>
               </TabsList>
               <TabsContent value="find" className="mt-4">
                   <div className="space-y-4">
@@ -125,16 +114,16 @@ export default function FanManagement({ collaborationArtists, onAddArtist }: Fan
               </TabsContent>
               <TabsContent value="requests" className="mt-4">
                   <div className="space-y-4">
-                      {featureRequests.length > 0 ? featureRequests.map(request => (
+                      {newFeatureRequests.length > 0 ? newFeatureRequests.map(request => (
                           <Card key={request.id} className="p-4">
                               <div className="flex items-start gap-4">
                                   <Avatar className="w-12 h-12">
-                                      <AvatarImage src={`https://i.pravatar.cc/150?u=${request.artist.replace(' ','')}`} alt={request.artist} />
-                                      <AvatarFallback>{request.artist.charAt(0)}</AvatarFallback>
+                                      <AvatarImage src={`https://i.pravatar.cc/150?u=${request.artist.name.replace(' ','')}`} alt={request.artist.name} />
+                                      <AvatarFallback>{request.artist.name.charAt(0)}</AvatarFallback>
                                   </Avatar>
                                   <div className="flex-grow">
-                                      <h3 className="font-bold">{request.artist}</h3>
-                                      <p className="text-sm text-muted-foreground">{request.genre}</p>
+                                      <h3 className="font-bold">{request.artist.name}</h3>
+                                      <p className="text-sm text-muted-foreground">{request.artist.genre}</p>
                                       <p className="text-sm my-2 p-2 bg-muted/50 rounded-md">"{request.message}"</p>
                                   </div>
                                   <div className="text-right flex-shrink-0">
@@ -143,8 +132,8 @@ export default function FanManagement({ collaborationArtists, onAddArtist }: Fan
                                   </div>
                               </div>
                               <div className="flex justify-end gap-2 mt-2">
-                                  <Button size="sm" variant="outline">Decline</Button>
-                                  <Button size="sm" onClick={() => handleAcceptRequest(request.artist, request.offer)}>Accept</Button>
+                                  <Button size="sm" variant="outline" onClick={() => onFeatureRequestResponse(request.id, 'declined')}>Decline</Button>
+                                  <Button size="sm" onClick={() => onFeatureRequestResponse(request.id, 'accepted')}>Accept</Button>
                               </div>
                           </Card>
                       )) : (

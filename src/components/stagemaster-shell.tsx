@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -12,6 +13,7 @@ const defaultGameState: GameState = {
   videos: [],
   currentDay: 1,
   events: [],
+  featureRequests: [],
   money: 1000,
   ownedProperties: [],
   followers: 100,

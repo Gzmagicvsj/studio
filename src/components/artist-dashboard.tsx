@@ -1,10 +1,10 @@
 
 "use client";
 
-import { Guitar, Map, Users, ListMusic, CalendarCheck, Building, Smartphone, Film, Home as HomeIcon, AppWindow, Video as VideoIcon, Twitter } from 'lucide-react';
+import { Guitar, Map, Users, ListMusic, CalendarCheck, Building, Smartphone, Film, Home as HomeIcon, AppWindow, Video as VideoIcon, Twitter, Handshake } from 'lucide-react';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import type { ArtistPersona, GameEvent, Property, ArtistStatus, ScheduledSong, GameState, Video, Song, CollaborationArtist, Chirp } from '@/lib/types';
+import type { ArtistPersona, GameEvent, Property, ArtistStatus, ScheduledSong, GameState, Video, Song, CollaborationArtist, Chirp, FeatureRequest } from '@/lib/types';
 import MusicCreation from './music-creation';
 import TourManager from './tour-manager';
 import FanManagement from './fan-management';
@@ -137,104 +137,123 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
 
   useEffect(() => {
     if (isProcessingDay) {
-        setGameState(prev => {
-            let newGameState = {...prev};
-            const newDay = newGameState.currentDay + 1;
-            newGameState.currentDay = newDay;
+        const processDay = () => {
+            setGameState(prev => {
+                let newGameState = {...prev};
+                const newDay = newGameState.currentDay + 1;
+                newGameState.currentDay = newDay;
 
-            // Check for and release scheduled songs
-            const songsToReleaseToday = newGameState.scheduledSongs.filter(s => s.releaseDay === newDay);
-            if (songsToReleaseToday.length > 0) {
-                songsToReleaseToday.forEach(scheduledSong => {
-                    const multiplier = statusTiers[newGameState.artistStatus];
-                    const earnings = Math.floor(Math.random() * multiplier.earnings) + (multiplier.earnings / 2);
-                    newGameState.accumulatedRoyalties += earnings;
+                // Check for and release scheduled songs
+                const songsToReleaseToday = newGameState.scheduledSongs.filter(s => s.releaseDay === newDay);
+                if (songsToReleaseToday.length > 0) {
+                    songsToReleaseToday.forEach(scheduledSong => {
+                        const multiplier = statusTiers[newGameState.artistStatus];
+                        const earnings = Math.floor(Math.random() * multiplier.earnings) + (multiplier.earnings / 2);
+                        newGameState.accumulatedRoyalties += earnings;
 
-                    toast({
-                        title: "Song Released!",
-                        description: `"${scheduledSong.song.title}" is out! Royalties of $${earnings.toLocaleString()} will be paid out at the end of the month.`,
+                        toast({
+                            title: "Song Released!",
+                            description: `"${scheduledSong.song.title}" is out! Royalties of $${earnings.toLocaleString()} will be paid out at the end of the month.`,
+                        });
+
+                        const newStreamCount = Math.floor(Math.random() * multiplier.streams * 50) + (multiplier.streams * 10);
+                        const songWithStreams = { ...scheduledSong.song, streams: newStreamCount };
+                        newGameState.releasedSongs = [...newGameState.releasedSongs, songWithStreams];
                     });
+                    newGameState.scheduledSongs = newGameState.scheduledSongs.filter(s => s.releaseDay !== newDay);
+                }
 
-                    const newStreamCount = Math.floor(Math.random() * multiplier.streams * 50) + (multiplier.streams * 10);
-                    const songWithStreams = { ...scheduledSong.song, streams: newStreamCount };
-                    newGameState.releasedSongs = [...newGameState.releasedSongs, songWithStreams];
-                });
-                newGameState.scheduledSongs = newGameState.scheduledSongs.filter(s => s.releaseDay !== newDay);
-            }
+                const multiplier = statusTiers[newGameState.artistStatus];
+                
+                const newFollowers = Math.floor(Math.random() * multiplier.followers) + Math.floor(multiplier.followers / 5);
+                const newListeners = Math.floor(Math.random() * multiplier.streams) + Math.floor(multiplier.streams / 5);
+                
+                newGameState.followers += newFollowers;
+                newGameState.monthlyListeners += newListeners;
 
-            const multiplier = statusTiers[newGameState.artistStatus];
-            
-            const newFollowers = Math.floor(Math.random() * multiplier.followers) + Math.floor(multiplier.followers / 5);
-            const newListeners = Math.floor(Math.random() * multiplier.streams) + Math.floor(multiplier.streams / 5);
-            
-            newGameState.followers += newFollowers;
-            newGameState.monthlyListeners += newListeners;
-
-            // Month-end payout (every 4 weeks / 28 days)
-            if (newDay % 28 === 0) {
-                newGameState.money += newGameState.accumulatedRoyalties;
-                toast({
-                    title: "Payday!",
-                    description: `You received $${newGameState.accumulatedRoyalties.toLocaleString()} in royalties for the month.`,
-                    className: "bg-green-500 text-white border-green-500",
-                });
-                newGameState.accumulatedRoyalties = 0;
-            }
-
-            // Check for status upgrade
-            const currentTier = statusTiers[newGameState.artistStatus];
-            const nextStatusIndex = Object.keys(statusTiers).indexOf(newGameState.artistStatus) + 1;
-            if (nextStatusIndex < Object.keys(statusTiers).length) {
-                const nextStatusName = Object.keys(statusTiers)[nextStatusIndex] as ArtistStatus;
-                if (newGameState.followers >= currentTier.nextFollowerGoal) {
-                    newGameState.artistStatus = nextStatusName;
+                // Month-end payout (every 4 weeks / 28 days)
+                if (newDay % 28 === 0) {
+                    newGameState.money += newGameState.accumulatedRoyalties;
                     toast({
-                        title: "Status Upgrade!",
-                        description: `Congratulations! You are now a ${nextStatusName}!`,
+                        title: "Payday!",
+                        description: `You received $${newGameState.accumulatedRoyalties.toLocaleString()} in royalties for the month.`,
                         className: "bg-green-500 text-white border-green-500",
                     });
+                    newGameState.accumulatedRoyalties = 0;
                 }
-            }
-            
-            newGameState.releasedSongs = newGameState.releasedSongs.map(song => {
-                const dailyStreams = Math.floor(Math.random() * multiplier.streams * 0.1) + (multiplier.streams * 0.05);
-                const royaltyShare = dailyStreams * 0.005; // Example royalty rate
-                newGameState.accumulatedRoyalties += royaltyShare;
-                return {
-                    ...song,
-                    streams: (song.streams || 0) + dailyStreams,
-                };
+
+                // Check for status upgrade
+                const currentTier = statusTiers[newGameState.artistStatus];
+                const nextStatusIndex = Object.keys(statusTiers).indexOf(newGameState.artistStatus) + 1;
+                if (nextStatusIndex < Object.keys(statusTiers).length) {
+                    const nextStatusName = Object.keys(statusTiers)[nextStatusIndex] as ArtistStatus;
+                    if (newGameState.followers >= currentTier.nextFollowerGoal) {
+                        newGameState.artistStatus = nextStatusName;
+                        toast({
+                            title: "Status Upgrade!",
+                            description: `Congratulations! You are now a ${nextStatusName}!`,
+                            className: "bg-green-500 text-white border-green-500",
+                        });
+                    }
+                }
+                
+                newGameState.releasedSongs = newGameState.releasedSongs.map(song => {
+                    const dailyStreams = Math.floor(Math.random() * multiplier.streams * 0.1) + (multiplier.streams * 0.05);
+                    const royaltyShare = dailyStreams * 0.005; // Example royalty rate
+                    newGameState.accumulatedRoyalties += royaltyShare;
+                    return {
+                        ...song,
+                        streams: (song.streams || 0) + dailyStreams,
+                    };
+                });
+
+                // Daily video views increase
+                newGameState.videos = newGameState.videos.map(video => {
+                    const dailyViews = Math.floor(Math.random() * multiplier.streams * 0.2) + (multiplier.streams * 0.1);
+                    return {
+                        ...video,
+                        views: video.views + dailyViews,
+                    }
+                });
+                
+                // Generate random event
+                if (Math.random() > 0.7) {
+                    const randomEventDescription = potentialEvents[Math.floor(Math.random() * potentialEvents.length)];
+                    const newEvent: GameEvent = {
+                        id: Date.now(),
+                        day: newDay,
+                        description: randomEventDescription,
+                        status: 'new'
+                    };
+                    newGameState.events = [newEvent, ...newGameState.events];
+                }
+
+                // Generate random feature request
+                if (Math.random() > 0.8 && collaborationArtists.length > 0) {
+                    const randomArtist = collaborationArtists[Math.floor(Math.random() * collaborationArtists.length)];
+                    const offer = Math.floor(Math.random() * statusTiers[randomArtist.status].earnings) + 500;
+                    const newRequest: FeatureRequest = {
+                        id: Date.now() + Math.random(),
+                        artist: { name: randomArtist.name, genre: randomArtist.genre, status: randomArtist.status, origin: randomArtist.origin },
+                        offer,
+                        message: "Hey, love your sound! Got a track that would be perfect with you on it.",
+                        status: 'new',
+                    };
+                    newGameState.featureRequests = [newRequest, ...newGameState.featureRequests];
+                }
+
+
+                const buzzMultiplier = statusTiers[newGameState.artistStatus].buzzModifier;
+                const buzzChange = (Math.random() > 0.5 ? 1 : -1) * (Math.floor(Math.random() * 3) + 1) * buzzMultiplier;
+                newGameState.buzz = Math.min(100, Math.max(0, newGameState.buzz + buzzChange));
+
+                return newGameState;
             });
-
-            // Daily video views increase
-            newGameState.videos = newGameState.videos.map(video => {
-                const dailyViews = Math.floor(Math.random() * multiplier.streams * 0.2) + (multiplier.streams * 0.1);
-                 return {
-                    ...video,
-                    views: video.views + dailyViews,
-                 }
-            });
-            
-            if (Math.random() > 0.5) {
-                const randomEventDescription = potentialEvents[Math.floor(Math.random() * potentialEvents.length)];
-                const newEvent: GameEvent = {
-                    id: Date.now(),
-                    day: newDay,
-                    description: randomEventDescription,
-                    status: 'new'
-                };
-                newGameState.events = [newEvent, ...newGameState.events];
-            }
-
-            const buzzMultiplier = statusTiers[newGameState.artistStatus].buzzModifier;
-            const buzzChange = (Math.random() > 0.5 ? 1 : -1) * (Math.floor(Math.random() * 3) + 1) * buzzMultiplier;
-            newGameState.buzz = Math.min(100, Math.max(0, newGameState.buzz + buzzChange));
-
-            return newGameState;
-        });
+        }
+        processDay();
         setIsProcessingDay(false);
     }
-  }, [isProcessingDay, toast]);
+  }, [isProcessingDay, toast, collaborationArtists]);
 
   const handleEventResponse = useCallback((eventId: number, response: 'accepted' | 'declined') => {
     const event = gameState.events.find(e => e.id === eventId);
@@ -252,6 +271,27 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
         money: prev.money + moneyGained,
     }));
   }, [gameState.events, gameState.artistStatus]);
+
+  const handleFeatureRequestResponse = useCallback((requestId: number, response: 'accepted' | 'declined') => {
+    const request = gameState.featureRequests.find(r => r.id === requestId);
+    if (!request) return;
+
+    let moneyGained = 0;
+    if (response === 'accepted') {
+        moneyGained = request.offer;
+        toast({
+            title: 'Feature Accepted!',
+            description: `You've agreed to feature on ${request.artist.name}'s track. You'll receive $${moneyGained.toLocaleString()}.`,
+            className: "bg-green-500 text-white border-green-500",
+        });
+    }
+
+    setGameState(prev => ({
+        ...prev,
+        featureRequests: prev.featureRequests.map(r => r.id === requestId ? { ...r, status: response } : r),
+        money: prev.money + moneyGained
+    }));
+  }, [gameState.featureRequests, toast]);
 
   const handleBuyProperty = useCallback((property: Property) => {
     if (gameState.money >= property.price) {
@@ -328,8 +368,9 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
     }));
   };
 
-  const { songs, releasedSongs, videos, currentDay, events, money, ownedProperties, followers, monthlyListeners, artistStatus, scheduledSongs, socialPosts, chirps, buzz } = gameState;
+  const { songs, releasedSongs, videos, currentDay, events, money, ownedProperties, followers, monthlyListeners, artistStatus, scheduledSongs, socialPosts, chirps, buzz, featureRequests } = gameState;
   const newEventCount = events.filter(e => e.status === 'new').length;
+  const newFeatRequestCount = featureRequests.filter(r => r.status === 'new').length;
   const [activeTab, setActiveTab] = useState('home');
 
   useEffect(() => {
@@ -369,8 +410,11 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
           <p className="text-2xl font-bold">{formatNumber(money + ownedProperties.reduce((acc, p) => acc + p.price, 0))}</p>
           <p className="text-xs font-bold">NET WORTH</p>
         </div>
-        <div className="bg-pink-500/20 text-pink-300 p-3 rounded-2xl text-center shadow-lg border border-pink-500/50">
-          <p className="text-2xl font-bold">{newEventCount}</p>
+        <div className="bg-purple-500/20 text-purple-300 p-3 rounded-2xl text-center shadow-lg border border-purple-500/50 cursor-pointer" onClick={() => setActiveTab('artists')}>
+          <div className="relative">
+            <p className="text-2xl font-bold">{newFeatRequestCount}</p>
+            {newFeatRequestCount > 0 && <span className="absolute top-0 -right-1 flex h-3 w-3"><span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-400 opacity-75"></span><span className="relative inline-flex rounded-full h-3 w-3 bg-purple-500"></span></span>}
+          </div>
           <p className="text-xs font-bold">FEAT REQUESTS</p>
         </div>
       </div>
@@ -391,7 +435,9 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
           <Button className="w-4/5 bg-primary hover:bg-primary/80 rounded-full font-bold text-lg shadow-lg" onClick={() => setActiveTab('events')}>ACTIONS <Badge className="ml-2 bg-background text-foreground">{newEventCount}</Badge></Button>
           <Button className="w-4/5 bg-secondary hover:bg-secondary/80 rounded-full font-bold text-lg shadow-lg" onClick={() => setActiveTab('artists')}>ARTISTS</Button>
           <Button className="w-4/5 bg-secondary hover:bg-secondary/80 rounded-full font-bold text-lg shadow-lg" onClick={() => setActiveTab('unreleased')}>UNRELEASED</Button>
-          <Button onClick={handleNextDay} className="w-4/5 bg-yellow-500 hover:bg-yellow-600 text-black rounded-full font-bold text-lg shadow-lg mt-2">NEXT DAY</Button>
+          <Button onClick={handleNextDay} disabled={isProcessingDay} className="w-4/5 bg-yellow-500 hover:bg-yellow-600 text-black rounded-full font-bold text-lg shadow-lg mt-2">
+            {isProcessingDay ? 'Processing...' : 'NEXT DAY'}
+          </Button>
         </div>
       </div>
     </div>
@@ -468,17 +514,15 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
               <Card>
                 <CardHeader><CardTitle>Career Events</CardTitle></CardHeader>
                 <CardContent>
-                  {events.map((event) => (
+                  {events.filter(e => e.status === 'new').length > 0 ? events.filter(e => e.status === 'new').map((event) => (
                     <div key={event.id} className="mb-2 p-2 border rounded">
                       <p>{event.description}</p>
-                      {event.status === 'new' && (
-                        <div className="flex gap-2 mt-2">
+                      <div className="flex gap-2 mt-2">
                           <Button size="sm" onClick={() => handleEventResponse(event.id, 'accepted')}>Accept</Button>
                           <Button size="sm" variant="outline" onClick={() => handleEventResponse(event.id, 'declined')}>Decline</Button>
-                        </div>
-                      )}
+                      </div>
                     </div>
-                  ))}
+                  )) : <p className="text-muted-foreground">No new events.</p>}
                 </CardContent>
               </Card>
             );
@@ -497,7 +541,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 </div>
             );
         case 'artists':
-            return <FanManagement collaborationArtists={collaborationArtists} onAddArtist={handleAddArtist} />;
+            return <FanManagement collaborationArtists={collaborationArtists} onAddArtist={handleAddArtist} featureRequests={featureRequests} onFeatureRequestResponse={handleFeatureRequestResponse} />;
         default:
             return <MainDashboard />;
     }
