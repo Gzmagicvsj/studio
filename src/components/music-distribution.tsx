@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from './ui/button';
-import { CheckCircle, Megaphone, DollarSign, Music, BarChart, Loader2, Rocket, Calendar as CalendarIcon } from 'lucide-react';
+import { CheckCircle, Megaphone, DollarSign, Music, BarChart, Loader2, Rocket, Calendar as CalendarIcon, ChevronLeft } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartConfig } from '@/components/ui/chart';
 import { Bar } from 'recharts';
@@ -63,9 +63,10 @@ interface DistributionDashboardProps {
   scheduledSongs: ScheduledSong[];
   currentDay: number;
   onScheduleSong: (songTitle: string, releaseDay: number) => void;
+  onBack: () => void;
 }
 
-const DistributionDashboard: React.FC<DistributionDashboardProps> = ({ partnerName, unreleasedSongs, scheduledSongs, currentDay, onScheduleSong }) => {
+function DistributionDashboard({ partnerName, unreleasedSongs, scheduledSongs, currentDay, onScheduleSong, onBack }: DistributionDashboardProps) {
     const { toast } = useToast();
     const [runningCampaigns, setRunningCampaigns] = useState<string[]>([]);
     const [releaseDate, setReleaseDate] = useState<Date | undefined>();
@@ -108,8 +109,15 @@ const DistributionDashboard: React.FC<DistributionDashboardProps> = ({ partnerNa
     return (
         <Card className="bg-background/50">
             <CardHeader>
-                <CardTitle>Distribution Dashboard</CardTitle>
-                <CardDescription>Managing your releases with <span className="font-bold text-primary">{partnerName}</span>.</CardDescription>
+                <div className="flex items-center gap-2">
+                    <Button variant="ghost" size="icon" onClick={onBack}>
+                        <ChevronLeft className="w-5 h-5" />
+                    </Button>
+                    <div>
+                        <CardTitle>Distribution Dashboard</CardTitle>
+                        <CardDescription>Managing your releases with <span className="font-bold text-primary">{partnerName}</span>.</CardDescription>
+                    </div>
+                </div>
             </CardHeader>
             <CardContent>
                 <Tabs defaultValue="releases">
@@ -261,7 +269,7 @@ const DistributionDashboard: React.FC<DistributionDashboardProps> = ({ partnerNa
                                         <ChartTooltip
                                             cursor={false}
                                             content={<ChartTooltipContent hideLabel />}
-                                        </ChartTooltip>
+                                        />
                                     </RechartsBarChart>
                                 </ChartContainer>
                             </CardContent>
@@ -284,7 +292,7 @@ export default function MusicDistribution({ unreleasedSongs, scheduledSongs, onS
   const [selectedDistributor, setSelectedDistributor] = useState<string | null>(null);
 
   if (selectedDistributor) {
-    return <DistributionDashboard partnerName={selectedDistributor} unreleasedSongs={unreleasedSongs} scheduledSongs={scheduledSongs} onScheduleSong={onScheduleSong} currentDay={currentDay} />;
+    return <DistributionDashboard partnerName={selectedDistributor} unreleasedSongs={unreleasedSongs} scheduledSongs={scheduledSongs} onScheduleSong={onScheduleSong} currentDay={currentDay} onBack={() => setSelectedDistributor(null)} />;
   }
 
   return (
@@ -315,5 +323,3 @@ export default function MusicDistribution({ unreleasedSongs, scheduledSongs, onS
     </Card>
   );
 }
-
-    
