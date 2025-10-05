@@ -1,6 +1,6 @@
 "use client";
 
-import { Guitar, Map, BarChart4, Users, ListMusic, Rocket, CalendarDays, CalendarCheck, Check, X } from 'lucide-react';
+import { Guitar, Map, BarChart4, Users, ListMusic, Rocket, CalendarDays, CalendarCheck, Check, X, Menu } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { ArtistPersona, Song, GameEvent } from '@/lib/types';
@@ -13,6 +13,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 import { Button } from './ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from './ui/badge';
+import { Sheet, SheetContent, SheetTrigger } from './ui/sheet';
+import { cn } from '@/lib/utils';
 
 interface ArtistDashboardProps {
   persona: ArtistPersona;
@@ -83,150 +85,191 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
 
   const newEventCount = events.filter(e => e.status === 'new').length;
 
+  const NavLink = ({ value, icon, children, badgeCount }: { value: string, icon: React.ReactNode, children: React.ReactNode, badgeCount?: number }) => (
+    <TabsTrigger value={value} className="w-full justify-start gap-2">
+      {icon}
+      <span>{children}</span>
+      {badgeCount > 0 && <Badge variant="destructive" className="ml-auto">{badgeCount}</Badge>}
+    </TabsTrigger>
+  );
+
+  const DashboardContent = ({ currentTab }: { currentTab: string }) => (
+    <>
+      <TabsContent value="music" forceMount hidden={currentTab !== 'music'}>
+        <MusicCreation persona={persona} onSongSaved={handleSongSaved} />
+      </TabsContent>
+      <TabsContent value="unreleased" forceMount hidden={currentTab !== 'unreleased'}>
+        <Card>
+          <CardHeader>
+            <CardTitle>Unreleased Songs</CardTitle>
+            <CardDescription>Your collection of works in progress and upcoming hits.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {songs.length > 0 ? (
+              <div className="border rounded-lg">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Title</TableHead>
+                      <TableHead>Genre</TableHead>
+                      <TableHead>Producer</TableHead>
+                      <TableHead className="text-right">Action</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {songs.map((song, index) => (
+                      <TableRow key={index}>
+                        <TableCell className="font-medium">{song.title}</TableCell>
+                        <TableCell>{song.genre}</TableCell>
+                        <TableCell>{song.producer}</TableCell>
+                        <TableCell className="text-right">
+                          <Button variant="ghost" size="sm" onClick={() => handleReleaseSong(song.title)}>
+                            <Rocket className="w-4 h-4 mr-2" />
+                            Release Song
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            ) : (
+              <div className="text-center py-8">
+                <p className="text-muted-foreground">You haven't saved any songs yet. Go to the "Create" tab to get started!</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </TabsContent>
+      <TabsContent value="events" forceMount hidden={currentTab !== 'events'}>
+        <Card>
+          <CardHeader>
+            <CardTitle>Career Events</CardTitle>
+            <CardDescription>Opportunities and happenings in your music career.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {events.length > 0 ? (
+              <div className="border rounded-lg">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Day</TableHead>
+                      <TableHead>Event</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {events.map((event) => (
+                      <TableRow key={event.id}>
+                        <TableCell>{event.day}</TableCell>
+                        <TableCell className="font-medium">{event.description}</TableCell>
+                        <TableCell>
+                          <Badge variant={event.status === 'new' ? 'secondary' : event.status === 'accepted' ? 'default' : 'destructive'}>
+                            {event.status}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-right space-x-2">
+                          {event.status === 'new' ? (
+                            <>
+                              <Button size="sm" variant="outline" onClick={() => handleEventResponse(event.id, 'accepted')}>
+                                <Check className="w-4 h-4 mr-2" /> Accept
+                              </Button>
+                              <Button size="sm" variant="outline" onClick={() => handleEventResponse(event.id, 'declined')}>
+                                <X className="w-4 h-4 mr-2" /> Decline
+                              </Button>
+                            </>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">Responded</span>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            ) : (
+              <div className="text-center py-8">
+                <p className="text-muted-foreground">No new events. Keep making music to get noticed!</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </TabsContent>
+      <TabsContent value="tour" forceMount hidden={currentTab !== 'tour'}>
+        <TourManager persona={persona} />
+      </TabsContent>
+      <TabsContent value="performance" forceMount hidden={currentTab !== 'performance'}>
+        <PerformanceSim />
+      </TabsContent>
+      <TabsContent value="fans" forceMount hidden={currentTab !== 'fans'}>
+        <FanManagement />
+      </TabsContent>
+    </>
+  );
+
+  const [activeTab, setActiveTab] = useState('music');
+
+  const navLinks = (
+    <TabsList
+      orientation="vertical"
+      className="bg-transparent border-none p-0 h-auto w-full flex flex-col items-start gap-1"
+      aria-orientation="vertical"
+    >
+      <NavLink value="music" icon={<Guitar />}>Create</NavLink>
+      <NavLink value="unreleased" icon={<ListMusic />}>Unreleased</NavLink>
+      <NavLink value="events" icon={<CalendarCheck />} badgeCount={newEventCount}>Events</NavLink>
+      <NavLink value="tour" icon={<Map />}>Tour</NavLink>
+      <NavLink value="performance" icon={<BarChart4 />}>Performance</NavLink>
+      <NavLink value="fans" icon={<Users />}>Fans</NavLink>
+    </TabsList>
+  );
+
   return (
-    <div className="space-y-8">
-      <Card className="border-primary/20 shadow-lg shadow-primary/10">
-        <CardHeader>
-          <div className="flex justify-between items-start">
-            <div>
-                <CardTitle className="font-headline text-4xl text-primary">{persona.name}</CardTitle>
-                <CardDescription className="text-lg">{persona.genre} | {persona.popularity}</CardDescription>
+    <Tabs defaultValue="music" value={activeTab} onValueChange={setActiveTab} className="w-full">
+      <div className="md:grid md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr] gap-6 md:gap-8">
+        <aside className="hidden md:flex flex-col gap-4 py-4 md:py-6">
+          <header className="px-2">
+            <h2 className="text-2xl font-bold tracking-tight text-primary font-headline">{persona.name}</h2>
+            <p className="text-muted-foreground">{persona.genre} | {persona.popularity}</p>
+          </header>
+          <nav className="flex flex-col gap-4">
+            {navLinks}
+          </nav>
+        </aside>
+
+        <main className="py-4 md:py-6 space-y-6">
+          <div className="flex items-center justify-between gap-4 md:border-b md:pb-4">
+            <div className="md:hidden">
+              <Sheet>
+                <SheetTrigger asChild>
+                  <Button variant="outline" size="icon">
+                    <Menu className="h-5 w-5" />
+                    <span className="sr-only">Open Menu</span>
+                  </Button>
+                </SheetTrigger>
+                <SheetContent side="left" className="w-[280px]">
+                   <header className="px-2 py-4 border-b mb-4">
+                    <h2 className="text-2xl font-bold tracking-tight text-primary font-headline">{persona.name}</h2>
+                    <p className="text-muted-foreground">{persona.genre} | {persona.popularity}</p>
+                  </header>
+                  <nav className="flex flex-col gap-1 p-2">
+                    {navLinks}
+                  </nav>
+                </SheetContent>
+              </Sheet>
             </div>
-            <div className="text-right">
-                <div className="font-bold text-xl">Day {currentDay}</div>
-                <Button onClick={handleNextDay} size="sm" className="mt-2">
-                    <CalendarDays className="w-4 h-4 mr-2" />
-                    Next Day
-                </Button>
+            <div className="flex items-center gap-2">
+              <div className="font-bold text-lg hidden md:block">Day {currentDay}</div>
+               <Button onClick={handleNextDay} size="sm">
+                <CalendarDays className="w-4 h-4 mr-2" />
+                Next Day
+              </Button>
             </div>
           </div>
-        </CardHeader>
-      </Card>
-
-      <Tabs defaultValue="music" className="w-full">
-        <TabsList className="grid w-full grid-cols-6 bg-card border">
-          <TabsTrigger value="music"><Guitar className="w-4 h-4 mr-2" />Create</TabsTrigger>
-          <TabsTrigger value="unreleased"><ListMusic className="w-4 h-4 mr-2" />Unreleased</TabsTrigger>
-          <TabsTrigger value="events">
-            <CalendarCheck className="w-4 h-4 mr-2" />
-            Events
-            {newEventCount > 0 && <Badge variant="destructive" className="ml-2">{newEventCount}</Badge>}
-            </TabsTrigger>
-          <TabsTrigger value="tour"><Map className="w-4 h-4 mr-2" />Tour</TabsTrigger>
-          <TabsTrigger value="performance"><BarChart4 className="w-4 h-4 mr-2" />Performance</TabsTrigger>
-          <TabsTrigger value="fans"><Users className="w-4 h-4 mr-2" />Fans</TabsTrigger>
-        </TabsList>
-        <TabsContent value="music">
-          <MusicCreation persona={persona} onSongSaved={handleSongSaved} />
-        </TabsContent>
-        <TabsContent value="unreleased">
-            <Card>
-                <CardHeader>
-                    <CardTitle>Unreleased Songs</CardTitle>
-                    <CardDescription>Your collection of works in progress and upcoming hits.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    {songs.length > 0 ? (
-                         <div className="border rounded-lg">
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                    <TableHead>Title</TableHead>
-                                    <TableHead>Genre</TableHead>
-                                    <TableHead>Producer</TableHead>
-                                    <TableHead className="text-right">Action</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {songs.map((song, index) => (
-                                        <TableRow key={index}>
-                                            <TableCell className="font-medium">{song.title}</TableCell>
-                                            <TableCell>{song.genre}</TableCell>
-                                            <TableCell>{song.producer}</TableCell>
-                                            <TableCell className="text-right">
-                                                <Button variant="ghost" size="sm" onClick={() => handleReleaseSong(song.title)}>
-                                                    <Rocket className="w-4 h-4 mr-2" />
-                                                    Release Song
-                                                </Button>
-                                            </TableCell>
-                                        </TableRow>
-                                    ))}
-                                </TableBody>
-                            </Table>
-                        </div>
-                    ) : (
-                        <div className="text-center py-8">
-                            <p className="text-muted-foreground">You haven't saved any songs yet. Go to the "Create" tab to get started!</p>
-                        </div>
-                    )}
-                </CardContent>
-            </Card>
-        </TabsContent>
-         <TabsContent value="events">
-          <Card>
-            <CardHeader>
-              <CardTitle>Career Events</CardTitle>
-              <CardDescription>Opportunities and happenings in your music career.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {events.length > 0 ? (
-                <div className="border rounded-lg">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Day</TableHead>
-                        <TableHead>Event</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead className="text-right">Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {events.map((event) => (
-                        <TableRow key={event.id}>
-                          <TableCell>{event.day}</TableCell>
-                          <TableCell className="font-medium">{event.description}</TableCell>
-                          <TableCell>
-                            <Badge variant={event.status === 'new' ? 'secondary' : event.status === 'accepted' ? 'default' : 'destructive'}>
-                              {event.status}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="text-right space-x-2">
-                            {event.status === 'new' ? (
-                              <>
-                                <Button size="sm" variant="outline" onClick={() => handleEventResponse(event.id, 'accepted')}>
-                                  <Check className="w-4 h-4 mr-2" /> Accept
-                                </Button>
-                                <Button size="sm" variant="outline" onClick={() => handleEventResponse(event.id, 'declined')}>
-                                  <X className="w-4 h-4 mr-2" /> Decline
-                                </Button>
-                              </>
-                            ) : (
-                                <span className="text-xs text-muted-foreground">Responded</span>
-                            )}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              ) : (
-                <div className="text-center py-8">
-                  <p className="text-muted-foreground">No new events. Keep making music to get noticed!</p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-        <TabsContent value="tour">
-          <TourManager persona={persona} />
-        </TabsContent>
-        <TabsContent value="performance">
-          <PerformanceSim />
-        </TabsContent>
-        <TabsContent value="fans">
-            <FanManagement />
-        </TabsContent>
-      </Tabs>
-    </div>
+          <DashboardContent currentTab={activeTab} />
+        </main>
+      </div>
+    </Tabs>
   );
 }
