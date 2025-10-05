@@ -13,7 +13,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 import { Button } from './ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from './ui/badge';
-import { Sheet, SheetContent, SheetTrigger } from './ui/sheet';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from './ui/sheet';
 import { cn } from '@/lib/utils';
 
 interface ArtistDashboardProps {
@@ -248,11 +248,13 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
                     <span className="sr-only">Open Menu</span>
                   </Button>
                 </SheetTrigger>
-                <SheetContent side="left" className="w-[280px]">
-                   <header className="px-2 py-4 border-b mb-4">
-                    <h2 className="text-2xl font-bold tracking-tight text-primary font-headline">{persona.name}</h2>
-                    <p className="text-muted-foreground">{persona.genre} | {persona.popularity}</p>
-                  </header>
+                <SheetContent side="left" className="w-[280px] p-0">
+                  <SheetHeader className="p-4 border-b">
+                    <SheetTitle className="text-2xl font-bold tracking-tight text-primary font-headline text-left">{persona.name}</SheetTitle>
+                    <SheetDescription className="text-left">
+                      {persona.genre} | {persona.popularity}
+                    </SheetDescription>
+                  </SheetHeader>
                   <nav className="flex flex-col gap-1 p-2">
                     {navLinks}
                   </nav>
