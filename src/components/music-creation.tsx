@@ -8,6 +8,7 @@ import { Disc, Music, User, Wand2 } from 'lucide-react';
 import type { ArtistPersona, Song } from '@/lib/types';
 import { Input } from './ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { Label } from './ui/label';
 
 interface MusicCreationProps {
   persona: ArtistPersona;
@@ -101,9 +102,4 @@ export default function MusicCreation({ persona, onSongSaved }: MusicCreationPro
       </CardContent>
     </Card>
   );
-}
-
-// We need a Label component for the inputs. Since it's not exported from the form component, let's create a simple one here.
-const Label = ({ className, ...props }: React.ComponentProps<'label'>) => {
-    return <label className={`text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 ${className}`} {...props} />
 }
