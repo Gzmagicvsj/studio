@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState } from 'react';
@@ -12,22 +13,12 @@ import { useToast } from '@/hooks/use-toast';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
-import type { ArtistStatus } from '@/lib/types';
+import type { ArtistStatus, CollaborationArtist } from '@/lib/types';
 
-const initialCollaborationArtists = [
-    { id: 1, name: 'Vex', genre: 'Synthwave', status: 'Rising Star', avatar: 'https://i.pravatar.cc/150?u=vex', cost: 2500, origin: 'USA' },
-    { id: 2, name: 'Luna', genre: 'Dream Pop', status: 'Established Act', avatar: 'https://i.pravatar.cc/150?u=luna', cost: 10000, origin: 'USA' },
-    { id: 3, name: 'Blade', genre: 'UK Drill', status: 'Rising Star', avatar: 'https://i.pravatar.cc/150?u=blade', cost: 7000, origin: 'UK' },
-    { id: 4, name: 'Burna Boy', genre: 'Afro-Fusion', status: 'Global Superstar', avatar: 'https://i.pravatar.cc/150?u=burna', cost: 200000, origin: 'Nigeria' },
-    { id: 5, name: 'Stellara', genre: 'Cosmic Funk', status: 'Local Act', avatar: 'https://i.pravatar.cc/150?u=stellara', cost: 500, origin: 'USA' },
-    { id: 6, name: 'DJ Riff', genre: 'Hip-Hop', status: 'Global Superstar', avatar: 'https://i.pravatar.cc/150?u=djriff', cost: 100000, origin: 'USA' },
-    { id: 7, name: 'Zara Larsson', genre: 'Pop', status: 'Mainstream Artist', avatar: 'https://i.pravatar.cc/150?u=zara', cost: 50000, origin: 'Sweden' },
-    { id: 8, name: 'Jimin', genre: 'K-Pop', status: 'Global Superstar', avatar: 'https://i.pravatar.cc/150?u=jimin', cost: 250000, origin: 'South Korea' },
-    { id: 9, name: 'J Balvin', genre: 'Reggaeton', status: 'Global Superstar', avatar: 'https://i.pravatar.cc/150?u=jbalvin', cost: 180000, origin: 'Colombia' },
-    { id: 10, name: 'Tems', genre: 'Alt-R&B', status: 'Established Act', avatar: 'https://i.pravatar.cc/150?u=tems', cost: 75000, origin: 'Nigeria' },
-    { id: 11, name: 'Dave', genre: 'UK Hip-Hop', status: 'Established Act', avatar: 'https://i.pravatar.cc/150?u=dave', cost: 90000, origin: 'UK' }
-];
-
+interface FanManagementProps {
+    collaborationArtists: CollaborationArtist[];
+    onAddArtist: (artist: Omit<CollaborationArtist, 'id'>) => void;
+}
 
 const featureRequests = [
     { id: 1, artist: 'MC Flow', genre: 'Lo-Fi Beats', offer: 750, message: "Hey, love your sound! I've got this chill track that I think your vocals would be perfect on. Let me know what you think." },
@@ -36,9 +27,8 @@ const featureRequests = [
 
 const artistStatuses: ArtistStatus[] = ['Unknown Artist', 'Local Act', 'Rising Star', 'Established Act', 'Mainstream Artist', 'Global Superstar'];
 
-export default function FanManagement() {
+export default function FanManagement({ collaborationArtists, onAddArtist }: FanManagementProps) {
   const { toast } = useToast();
-  const [collaborationArtists, setCollaborationArtists] = useState(initialCollaborationArtists);
 
   // State for the sandbox form
   const [newName, setNewName] = useState('');
@@ -63,7 +53,7 @@ export default function FanManagement() {
     // Here you would typically update game state, remove the request, and add money.
   }
 
-  const handleAddArtist = () => {
+  const handleAddArtistClick = () => {
     if (!newName || !newGenre || !newStatus || !newCost) {
       toast({
         variant: 'destructive',
@@ -73,8 +63,7 @@ export default function FanManagement() {
       return;
     }
 
-    const newArtist = {
-      id: collaborationArtists.length + 10, // Create a semi-unique ID
+    const newArtist: Omit<CollaborationArtist, 'id'> = {
       name: newName,
       genre: newGenre,
       status: newStatus,
@@ -82,8 +71,8 @@ export default function FanManagement() {
       cost: parseInt(newCost, 10),
       origin: newOrigin,
     };
-
-    setCollaborationArtists(prev => [...prev, newArtist]);
+    
+    onAddArtist(newArtist);
 
     toast({
       title: 'Artist Added!',
@@ -206,7 +195,7 @@ export default function FanManagement() {
               </div>
             </div>
             <div className="flex justify-end">
-              <Button onClick={handleAddArtist}>
+              <Button onClick={handleAddArtistClick}>
                 <PlusCircle className="w-4 h-4 mr-2" />
                 Add Artist
               </Button>

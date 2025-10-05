@@ -5,7 +5,7 @@
 import { Guitar, Map, Users, ListMusic, CalendarCheck, Building, Smartphone, Film, Home as HomeIcon, AppWindow, Video as VideoIcon } from 'lucide-react';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import type { ArtistPersona, GameEvent, Property, ArtistStatus, ScheduledSong, GameState, Video, Song } from '@/lib/types';
+import type { ArtistPersona, GameEvent, Property, ArtistStatus, ScheduledSong, GameState, Video, Song, CollaborationArtist } from '@/lib/types';
 import MusicCreation from './music-creation';
 import TourManager from './tour-manager';
 import FanManagement from './fan-management';
@@ -57,8 +57,23 @@ const formatNumber = (num: number) => {
     return num.toLocaleString();
 }
 
+const initialCollaborationArtists: CollaborationArtist[] = [
+    { id: 1, name: 'Vex', genre: 'Synthwave', status: 'Rising Star', avatar: 'https://i.pravatar.cc/150?u=vex', cost: 2500, origin: 'USA' },
+    { id: 2, name: 'Luna', genre: 'Dream Pop', status: 'Established Act', avatar: 'https://i.pravatar.cc/150?u=luna', cost: 10000, origin: 'USA' },
+    { id: 3, name: 'Blade', genre: 'UK Drill', status: 'Rising Star', avatar: 'https://i.pravatar.cc/150?u=blade', cost: 7000, origin: 'UK' },
+    { id: 4, name: 'Burna Boy', genre: 'Afro-Fusion', status: 'Global Superstar', avatar: 'https://i.pravatar.cc/150?u=burna', cost: 200000, origin: 'Nigeria' },
+    { id: 5, name: 'Stellara', genre: 'Cosmic Funk', status: 'Local Act', avatar: 'https://i.pravatar.cc/150?u=stellara', cost: 500, origin: 'USA' },
+    { id: 6, name: 'DJ Riff', genre: 'Hip-Hop', status: 'Global Superstar', avatar: 'https://i.pravatar.cc/150?u=djriff', cost: 100000, origin: 'USA' },
+    { id: 7, name: 'Zara Larsson', genre: 'Pop', status: 'Mainstream Artist', avatar: 'https://i.pravatar.cc/150?u=zara', cost: 50000, origin: 'Sweden' },
+    { id: 8, name: 'Jimin', genre: 'K-Pop', status: 'Global Superstar', avatar: 'https://i.pravatar.cc/150?u=jimin', cost: 250000, origin: 'South Korea' },
+    { id: 9, name: 'J Balvin', genre: 'Reggaeton', status: 'Global Superstar', avatar: 'https://i.pravatar.cc/150?u=jbalvin', cost: 180000, origin: 'Colombia' },
+    { id: 10, name: 'Tems', genre: 'Alt-R&B', status: 'Established Act', avatar: 'https://i.pravatar.cc/150?u=tems', cost: 75000, origin: 'Nigeria' },
+    { id: 11, name: 'Dave', genre: 'UK Hip-Hop', status: 'Established Act', avatar: 'https://i.pravatar.cc/150?u=dave', cost: 90000, origin: 'UK' }
+];
+
 const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, onStateChange }: ArtistDashboardProps) {
   const [gameState, setGameState] = useState<GameState>(initialState);
+  const [collaborationArtists, setCollaborationArtists] = useState<CollaborationArtist[]>(initialCollaborationArtists);
   const { toast } = useToast();
   const [currentApp, setCurrentApp] = useState<'home' | 'stagegram' | 'amplify' | 'vidstream'>('home');
   
@@ -248,6 +263,14 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
     }
   }, [gameState.money, toast]);
 
+  const handleAddArtist = (artist: Omit<CollaborationArtist, 'id'>) => {
+    const newArtist: CollaborationArtist = {
+      ...artist,
+      id: Date.now()
+    }
+    setCollaborationArtists(prev => [...prev, newArtist]);
+  };
+
   const { songs, releasedSongs, videos, currentDay, events, money, ownedProperties, followers, monthlyListeners, artistStatus, scheduledSongs, socialPosts, buzz } = gameState;
   const newEventCount = events.filter(e => e.status === 'new').length;
   const [activeTab, setActiveTab] = useState('home');
@@ -348,7 +371,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
         case 'home':
             return <MainDashboard />;
         case 'create':
-            return <MusicCreation persona={persona} onSongSaved={handleSongSaved} />;
+            return <MusicCreation persona={persona} onSongSaved={handleSongSaved} collaborationArtists={collaborationArtists} />;
         case 'video':
             return <VideoProduction releasedSongs={releasedSongs} videos={videos} onShootVideo={handleShootVideo} />;
         case 'unreleased':
@@ -410,7 +433,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 </div>
             );
         case 'artists':
-            return <FanManagement />;
+            return <FanManagement collaborationArtists={collaborationArtists} onAddArtist={handleAddArtist} />;
         default:
             return <MainDashboard />;
     }

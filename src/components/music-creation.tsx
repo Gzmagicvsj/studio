@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState } from 'react';
@@ -6,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { Disc, Mic, Music, User } from 'lucide-react';
-import type { ArtistPersona, Song } from '@/lib/types';
+import type { ArtistPersona, Song, CollaborationArtist } from '@/lib/types';
 import { Input } from './ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Label } from './ui/label';
@@ -14,25 +15,13 @@ import { Label } from './ui/label';
 interface MusicCreationProps {
   persona: ArtistPersona;
   onSongSaved: (song: Song) => void;
+  collaborationArtists: CollaborationArtist[];
 }
 
 const genres = ['Pop', 'Rock', 'Hip-Hop', 'R&B', 'Electronic', 'Country', 'Indie', 'Jazz', 'Classical'];
 const producers = ['Rick Rubin', 'Max Martin', 'Pharrell Williams', 'Linda Perry', 'Dr. Dre', 'Brian Eno', 'Self-produced'];
-const collaborationArtists = [
-    { id: 1, name: 'Vex', genre: 'Synthwave' },
-    { id: 2, name: 'Luna', genre: 'Dream Pop' },
-    { id: 3, name: 'Blade', genre: 'UK Drill' },
-    { id: 4, name: 'Burna Boy', genre: 'Afro-Fusion' },
-    { id: 5, name: 'Stellara', genre: 'Cosmic Funk' },
-    { id: 6, name: 'DJ Riff', genre: 'Hip-Hop' },
-    { id: 7, name: 'Zara Larsson', genre: 'Pop' },
-    { id: 8, name: 'Jimin', genre: 'K-Pop' },
-    { id: 9, name: 'J Balvin', genre: 'Reggaeton' },
-    { id: 10, name: 'Tems', genre: 'Alt-R&B' },
-    { id: 11, name: 'Dave', genre: 'UK Hip-Hop' }
-];
 
-export default function MusicCreation({ persona, onSongSaved }: MusicCreationProps) {
+export default function MusicCreation({ persona, onSongSaved, collaborationArtists }: MusicCreationProps) {
   const { toast } = useToast();
   const [songTitle, setSongTitle] = useState('');
   const [songGenre, setSongGenre] = useState('');

@@ -47,6 +47,16 @@ export type ArtistStatus =
   | 'Mainstream Artist'
   | 'Global Superstar';
 
+export type CollaborationArtist = {
+  id: number;
+  name: string;
+  genre: string;
+  status: ArtistStatus;
+  avatar: string;
+  cost: number;
+  origin: string;
+};
+
 import type { SocialPost } from "@/components/social-feed";
     
 export interface GameState {
