@@ -1,7 +1,7 @@
 
 "use client";
 
-import { Grid3x3, Heart, List, MessageCircle, Send, UserPlus } from 'lucide-react';
+import { Grid3x3, Heart, List, MessageCircle, Send, UserPlus, PlusSquare } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { Card, CardContent, CardFooter, CardHeader } from './ui/card';
 import { Button } from './ui/button';
@@ -12,6 +12,8 @@ import { PlaceHolderImages } from '@/lib/placeholder-images';
 import Image from 'next/image';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { useState, memo } from 'react';
+import { Textarea } from './ui/textarea';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
 
 export type SocialPost = {
   id: number;
@@ -32,6 +34,7 @@ interface SocialFeedProps {
   persona: ArtistPersona;
   followers: number;
   initialPosts?: SocialPost[];
+  onNewPost: (caption: string) => void;
 }
 
 const getPlaceholderImage = (id: string) => {
@@ -72,6 +75,52 @@ const npcPosts: SocialPost[] = [
     },
 ];
 
+const CreatePostDialog = ({ persona, onNewPost }: { persona: ArtistPersona, onNewPost: (caption: string) => void }) => {
+    const [caption, setCaption] = useState('');
+    const [open, setOpen] = useState(false);
+    const artistImage = getPlaceholderImage('persona');
+
+    const handlePost = () => {
+        if (caption.trim()) {
+            onNewPost(caption);
+            setCaption('');
+            setOpen(false);
+        }
+    };
+    
+    return (
+        <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild>
+                <Button variant="ghost" size="icon">
+                    <PlusSquare />
+                </Button>
+            </DialogTrigger>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Create a new post</DialogTitle>
+                </DialogHeader>
+                <div className="flex items-start gap-4 py-4">
+                    <Avatar>
+                        {artistImage && <AvatarImage src={artistImage.imageUrl} alt={persona.name} />}
+                        <AvatarFallback>{persona.name.charAt(0)}</AvatarFallback>
+                    </Avatar>
+                    <div className="flex-grow space-y-2">
+                        <Textarea 
+                            placeholder="What's on your mind?"
+                            value={caption}
+                            onChange={(e) => setCaption(e.target.value)}
+                            className="h-24"
+                        />
+                        {/* In a real app, you'd add image upload functionality here */}
+                        <Button onClick={handlePost} disabled={!caption.trim()}>Post</Button>
+                    </div>
+                </div>
+            </DialogContent>
+        </Dialog>
+    );
+};
+
+
 const ArtistProfile = memo(function ArtistProfile({ persona, followers, posts }: { persona: ArtistPersona, followers: number, posts: SocialPost[] }) {
     const artistImage = getPlaceholderImage('persona');
 
@@ -109,6 +158,7 @@ const ArtistProfile = memo(function ArtistProfile({ persona, followers, posts }:
                 <h3 className="font-bold">{persona.name}</h3>
                 <p className="text-sm text-muted-foreground">{persona.genre} Artist</p>
                 <p className="text-sm pt-1">Building a dream, one song at a time. New single 'Midnight Drive' out now! 🚀</p>
+                {followers >= 10000 && <p className="text-xs text-green-400 pt-1">Monetization Active</p>}
             </div>
             <div className="flex gap-2">
                 <Button className="flex-1" size="sm">Edit Profile</Button>
@@ -184,32 +234,37 @@ const Feed = memo(function Feed({ posts, persona }: { posts: SocialPost[], perso
 )});
 
 
-const SocialFeed = memo(function SocialFeed({ persona, followers, initialPosts = [] }: SocialFeedProps) {
+const SocialFeed = memo(function SocialFeed({ persona, followers, initialPosts = [], onNewPost }: SocialFeedProps) {
     const artistImage = getPlaceholderImage('persona');
     const [posts, setPosts] = useState<SocialPost[]>([...initialPosts, ...npcPosts]);
 
     return (
-        <div className="max-w-2xl mx-auto bg-card rounded-lg">
+        <div className="max-w-2xl mx-auto bg-card rounded-lg h-full flex flex-col">
             {/* App Header */}
             <div className="bg-card p-3 rounded-t-lg flex items-center justify-between border-b">
                  <h2 className="text-lg font-bold font-headline">StageGram</h2>
-                 <Avatar className="h-9 w-9">
-                    {artistImage && <AvatarImage src={artistImage.imageUrl} alt={persona.name} />}
-                    <AvatarFallback>{persona.name.charAt(0)}</AvatarFallback>
-                </Avatar>
+                 <div className="flex items-center gap-2">
+                    <CreatePostDialog persona={persona} onNewPost={onNewPost} />
+                     <Avatar className="h-9 w-9">
+                        {artistImage && <AvatarImage src={artistImage.imageUrl} alt={persona.name} />}
+                        <AvatarFallback>{persona.name.charAt(0)}</AvatarFallback>
+                    </Avatar>
+                 </div>
             </div>
             
-            <Tabs defaultValue="feed" className="w-full">
+            <Tabs defaultValue="feed" className="w-full flex-grow flex flex-col">
               <TabsList className="grid w-full grid-cols-2 rounded-none">
-                <TabsTrigger value="profile"><Grid3x3 className="w-4 h-4 mr-2" />Profile</TabsTrigger>
                 <TabsTrigger value="feed"><List className="w-4 h-4 mr-2" />Feed</TabsTrigger>
+                <TabsTrigger value="profile"><Grid3x3 className="w-4 h-4 mr-2" />Profile</TabsTrigger>
               </TabsList>
-              <TabsContent value="profile">
-                <ArtistProfile persona={persona} followers={followers} posts={posts} />
-              </TabsContent>
-              <TabsContent value="feed">
-                <Feed posts={posts.sort((a,b) => b.id - a.id)} persona={persona} />
-              </TabsContent>
+              <div className="flex-grow overflow-y-auto">
+                <TabsContent value="feed">
+                  <Feed posts={posts.sort((a,b) => b.id - a.id)} persona={persona} />
+                </TabsContent>
+                <TabsContent value="profile">
+                  <ArtistProfile persona={persona} followers={followers} posts={posts} />
+                </TabsContent>
+              </div>
             </Tabs>
 
         </div>

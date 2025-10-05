@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Guitar, Map, Users, ListMusic, CalendarCheck, Building, Smartphone, Film, Home as HomeIcon, AppWindow, Video as VideoIcon, Twitter } from 'lucide-react';
@@ -300,6 +301,33 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
     }));
   };
 
+  const handleNewSocialPost = (caption: string) => {
+    const newPost: SocialPost = {
+        id: Date.now(),
+        user: { name: persona.name, avatar: 'persona' },
+        caption: caption,
+        likes: 0,
+        comments: [],
+    };
+
+    let moneyGained = 0;
+    if (gameState.followers >= 10000) {
+        const multiplier = statusTiers[gameState.artistStatus];
+        moneyGained = Math.floor(Math.random() * multiplier.earnings * 0.1) + 50;
+        toast({
+            title: "Post Monetized!",
+            description: `You earned $${moneyGained.toLocaleString()} from your new StageGram post!`,
+            className: "bg-green-500 text-white border-green-500",
+        });
+    }
+
+    setGameState(prev => ({
+        ...prev,
+        socialPosts: [newPost, ...prev.socialPosts],
+        money: prev.money + moneyGained,
+    }));
+  };
+
   const { songs, releasedSongs, videos, currentDay, events, money, ownedProperties, followers, monthlyListeners, artistStatus, scheduledSongs, socialPosts, chirps, buzz } = gameState;
   const newEventCount = events.filter(e => e.status === 'new').length;
   const [activeTab, setActiveTab] = useState('home');
@@ -462,7 +490,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
             return (
                 <div className="bg-black rounded-lg h-[700px] flex flex-col">
                     {currentApp === 'home' && <PhoneHomeScreen />}
-                    {currentApp === 'stagegram' && <SocialFeed persona={persona} followers={followers} initialPosts={socialPosts} />}
+                    {currentApp === 'stagegram' && <SocialFeed persona={persona} followers={followers} initialPosts={socialPosts} onNewPost={handleNewSocialPost} />}
                     {currentApp === 'amplify' && <AmplifyApp persona={persona} releasedSongs={releasedSongs} scheduledSongs={scheduledSongs} monthlyListeners={monthlyListeners} />}
                     {currentApp === 'vidstream' && <VidStreamApp persona={persona} videos={videos} />}
                     {currentApp === 'chirper' && <ChirperApp persona={persona} followers={followers} chirps={chirps} onNewChirp={handleNewChirp} />}
