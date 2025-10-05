@@ -58,6 +58,7 @@ export type CollaborationArtist = {
 };
 
 import type { SocialPost } from "@/components/social-feed";
+import type { Chirp } from "@/components/chirper-app";
     
 export interface GameState {
     songs: Song[];
@@ -73,5 +74,6 @@ export interface GameState {
     accumulatedRoyalties: number;
     scheduledSongs: ScheduledSong[];
     socialPosts: SocialPost[];
+    chirps: Chirp[];
     buzz: number;
 }

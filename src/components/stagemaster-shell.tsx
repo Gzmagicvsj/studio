@@ -20,6 +20,7 @@ const defaultGameState: GameState = {
   accumulatedRoyalties: 0,
   scheduledSongs: [],
   socialPosts: [],
+  chirps: [],
   buzz: 50,
 };
 
