@@ -320,21 +320,32 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
     </>
   );
 
+  const NavLink = ({ value, icon, children, badgeCount, closeSheet }: { value: string, icon: React.ReactNode, children: React.ReactNode, badgeCount?: number, closeSheet?: () => void }) => (
+    <TabsTrigger value={value} className="w-full justify-start gap-2" onClick={() => {
+      setActiveTab(value);
+      if (closeSheet) closeSheet();
+    }}>
+      {icon}
+      <span>{children}</span>
+      {badgeCount > 0 && <Badge variant="destructive" className="ml-auto">{badgeCount}</Badge>}
+    </TabsTrigger>
+  );
+
   const navLinks = (closeSheet?: () => void) => (
     <TabsList
       orientation="vertical"
       className="bg-transparent border-none p-0 h-auto w-full flex flex-col items-start gap-1"
       aria-orientation="vertical"
     >
-      <NavLink value="music" icon={<Guitar />}>Create</NavLink>
-      <NavLink value="unreleased" icon={<ListMusic />}>Unreleased</NavLink>
-      <NavLink value="distribution" icon={<UploadCloud />}>Distribution</NavLink>
-      <NavLink value="events" icon={<CalendarCheck />} badgeCount={newEventCount}>Events</NavLink>
-      <NavLink value="tour" icon={<Map />}>Tour</NavLink>
-      <NavLink value="properties" icon={<Building />}>Properties</NavLink>
-      <NavLink value="phone" icon={<Smartphone />}>Phone</NavLink>
-      <NavLink value="performance" icon={<BarChart4 />}>Performance</NavLink>
-      <NavLink value="fans" icon={<Users />}>Fans</NavLink>
+      <NavLink value="music" icon={<Guitar />} closeSheet={closeSheet}>Create</NavLink>
+      <NavLink value="unreleased" icon={<ListMusic />} closeSheet={closeSheet}>Unreleased</NavLink>
+      <NavLink value="distribution" icon={<UploadCloud />} closeSheet={closeSheet}>Distribution</NavLink>
+      <NavLink value="events" icon={<CalendarCheck />} badgeCount={newEventCount} closeSheet={closeSheet}>Events</NavLink>
+      <NavLink value="tour" icon={<Map />} closeSheet={closeSheet}>Tour</NavLink>
+      <NavLink value="properties" icon={<Building />} closeSheet={closeSheet}>Properties</NavLink>
+      <NavLink value="phone" icon={<Smartphone />} closeSheet={closeSheet}>Phone</NavLink>
+      <NavLink value="performance" icon={<BarChart4 />} closeSheet={closeSheet}>Performance</NavLink>
+      <NavLink value="fans" icon={<Users />} closeSheet={closeSheet}>Fans</NavLink>
     </TabsList>
   );
   
@@ -346,17 +357,6 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
       setCurrentApp('home');
     }
   }, [activeTab]);
-
-  const NavLink = ({ value, icon, children, badgeCount }: { value: string, icon: React.ReactNode, children: React.ReactNode, badgeCount?: number }) => (
-    <TabsTrigger value={value} className="w-full justify-start gap-2" onClick={() => {
-      setActiveTab(value);
-      if (closeSheet) closeSheet();
-    }}>
-      {icon}
-      <span>{children}</span>
-      {badgeCount > 0 && <Badge variant="destructive" className="ml-auto">{badgeCount}</Badge>}
-    </TabsTrigger>
-  );
 
   return (
     <Tabs defaultValue="music" value={activeTab} onValueChange={setActiveTab} className="w-full">
