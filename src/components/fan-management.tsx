@@ -15,11 +15,19 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import type { ArtistStatus } from '@/lib/types';
 
 const initialCollaborationArtists = [
-    { id: 1, name: 'Vex', genre: 'Synthwave', status: 'Rising Star', avatar: 'https://i.pravatar.cc/150?u=vex', cost: 2500 },
-    { id: 2, name: 'Luna', genre: 'Dream Pop', status: 'Established Act', avatar: 'https://i.pravatar.cc/150?u=luna', cost: 10000 },
-    { id: 3, name: 'Stellara', genre: 'Cosmic Funk', status: 'Local Act', avatar: 'https://i.pravatar.cc/150?u=stellara', cost: 500 },
-    { id: 4, name: 'DJ Riff', genre: 'Hip-Hop', status: 'Global Superstar', avatar: 'https://i.pravatar.cc/150?u=djriff', cost: 100000 },
+    { id: 1, name: 'Vex', genre: 'Synthwave', status: 'Rising Star', avatar: 'https://i.pravatar.cc/150?u=vex', cost: 2500, origin: 'USA' },
+    { id: 2, name: 'Luna', genre: 'Dream Pop', status: 'Established Act', avatar: 'https://i.pravatar.cc/150?u=luna', cost: 10000, origin: 'USA' },
+    { id: 3, name: 'Blade', genre: 'UK Drill', status: 'Rising Star', avatar: 'https://i.pravatar.cc/150?u=blade', cost: 7000, origin: 'UK' },
+    { id: 4, name: 'Burna Boy', genre: 'Afro-Fusion', status: 'Global Superstar', avatar: 'https://i.pravatar.cc/150?u=burna', cost: 200000, origin: 'Nigeria' },
+    { id: 5, name: 'Stellara', genre: 'Cosmic Funk', status: 'Local Act', avatar: 'https://i.pravatar.cc/150?u=stellara', cost: 500, origin: 'USA' },
+    { id: 6, name: 'DJ Riff', genre: 'Hip-Hop', status: 'Global Superstar', avatar: 'https://i.pravatar.cc/150?u=djriff', cost: 100000, origin: 'USA' },
+    { id: 7, name: 'Zara Larsson', genre: 'Pop', status: 'Mainstream Artist', avatar: 'https://i.pravatar.cc/150?u=zara', cost: 50000, origin: 'Sweden' },
+    { id: 8, name: 'Jimin', genre: 'K-Pop', status: 'Global Superstar', avatar: 'https://i.pravatar.cc/150?u=jimin', cost: 250000, origin: 'South Korea' },
+    { id: 9, name: 'J Balvin', genre: 'Reggaeton', status: 'Global Superstar', avatar: 'https://i.pravatar.cc/150?u=jbalvin', cost: 180000, origin: 'Colombia' },
+    { id: 10, name: 'Tems', genre: 'Alt-R&B', status: 'Established Act', avatar: 'https://i.pravatar.cc/150?u=tems', cost: 75000, origin: 'Nigeria' },
+    { id: 11, name: 'Dave', genre: 'UK Hip-Hop', status: 'Established Act', avatar: 'https://i.pravatar.cc/150?u=dave', cost: 90000, origin: 'UK' }
 ];
+
 
 const featureRequests = [
     { id: 1, artist: 'MC Flow', genre: 'Lo-Fi Beats', offer: 750, message: "Hey, love your sound! I've got this chill track that I think your vocals would be perfect on. Let me know what you think." },
@@ -37,6 +45,7 @@ export default function FanManagement() {
   const [newGenre, setNewGenre] = useState('');
   const [newStatus, setNewStatus] = useState<ArtistStatus>('Local Act');
   const [newCost, setNewCost] = useState('');
+  const [newOrigin, setNewOrigin] = useState('');
 
   const handleRequestFeature = (artistName: string) => {
     toast({
@@ -70,7 +79,8 @@ export default function FanManagement() {
       genre: newGenre,
       status: newStatus,
       avatar: `https://i.pravatar.cc/150?u=${newName.replace(/\s/g, '')}`,
-      cost: parseInt(newCost, 10)
+      cost: parseInt(newCost, 10),
+      origin: newOrigin,
     };
 
     setCollaborationArtists(prev => [...prev, newArtist]);
@@ -85,6 +95,7 @@ export default function FanManagement() {
     setNewGenre('');
     setNewStatus('Local Act');
     setNewCost('');
+    setNewOrigin('');
   }
 
   return (
@@ -110,7 +121,7 @@ export default function FanManagement() {
                               </Avatar>
                               <div className="flex-grow">
                                   <h3 className="font-bold">{artist.name} <Badge variant="secondary" className="ml-2">{artist.status}</Badge></h3>
-                                  <p className="text-sm text-muted-foreground flex items-center gap-2"><Music className="w-3 h-3" />{artist.genre}</p>
+                                  <p className="text-sm text-muted-foreground flex items-center gap-2"><Music className="w-3 h-3" />{artist.genre} • {artist.origin}</p>
                               </div>
                               <div className="text-right">
                                   <Button onClick={() => handleRequestFeature(artist.name)}>
@@ -188,6 +199,10 @@ export default function FanManagement() {
               <div className="space-y-2">
                 <Label htmlFor="artist-cost">Feature Cost</Label>
                 <Input id="artist-cost" type="number" placeholder="e.g., 1500" value={newCost} onChange={(e) => setNewCost(e.target.value)} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="artist-origin">Origin Country</Label>
+                <Input id="artist-origin" placeholder="e.g., USA" value={newOrigin} onChange={(e) => setNewOrigin(e.target.value)} />
               </div>
             </div>
             <div className="flex justify-end">

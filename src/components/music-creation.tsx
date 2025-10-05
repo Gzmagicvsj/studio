@@ -21,8 +21,15 @@ const producers = ['Rick Rubin', 'Max Martin', 'Pharrell Williams', 'Linda Perry
 const collaborationArtists = [
     { id: 1, name: 'Vex', genre: 'Synthwave' },
     { id: 2, name: 'Luna', genre: 'Dream Pop' },
-    { id: 3, name: 'Stellara', genre: 'Cosmic Funk' },
-    { id: 4, name: 'DJ Riff', genre: 'Hip-Hop' },
+    { id: 3, name: 'Blade', genre: 'UK Drill' },
+    { id: 4, name: 'Burna Boy', genre: 'Afro-Fusion' },
+    { id: 5, name: 'Stellara', genre: 'Cosmic Funk' },
+    { id: 6, name: 'DJ Riff', genre: 'Hip-Hop' },
+    { id: 7, name: 'Zara Larsson', genre: 'Pop' },
+    { id: 8, name: 'Jimin', genre: 'K-Pop' },
+    { id: 9, name: 'J Balvin', genre: 'Reggaeton' },
+    { id: 10, name: 'Tems', genre: 'Alt-R&B' },
+    { id: 11, name: 'Dave', genre: 'UK Hip-Hop' }
 ];
 
 
@@ -110,7 +117,7 @@ export default function MusicCreation({ persona, onSongSaved }: MusicCreationPro
             <Select onValueChange={setFeaturedArtist} value={featuredArtist}>
                 <SelectTrigger>
                     <SelectValue placeholder="Select a featured artist" />
-                </SelectTrigger>
+                </Trigger>
                 <SelectContent>
                     <SelectItem value="none">None</SelectItem>
                     {collaborationArtists.map(a => <SelectItem key={a.id} value={a.name}>{a.name} ({a.genre})</SelectItem>)}
