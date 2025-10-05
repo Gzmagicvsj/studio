@@ -31,25 +31,25 @@
     --radius: 0.5rem;
   }
   .dark {
-    --background: 240 3% 17%;
+    --background: 0 0% 8%;
     --foreground: 0 0% 98%;
-    --card: 240 4% 20%;
+    --card: 0 0% 12%;
     --card-foreground: 0 0% 98%;
-    --popover: 240 4% 20%;
+    --popover: 0 0% 8%;
     --popover-foreground: 0 0% 98%;
-    --primary: 276 87% 53%;
+    --primary: 142 76% 40%;
     --primary-foreground: 0 0% 98%;
-    --secondary: 240 4% 28%;
+    --secondary: 0 0% 15%;
     --secondary-foreground: 0 0% 98%;
-    --muted: 240 4% 28%;
+    --muted: 0 0% 15%;
     --muted-foreground: 0 0% 63.9%;
-    --accent: 182 99% 74%;
-    --accent-foreground: 182 99% 14%;
+    --accent: 0 0% 15%;
+    --accent-foreground: 0 0% 98%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 0 0% 98%;
-    --border: 240 4% 30%;
-    --input: 240 4% 30%;
-    --ring: 182 99% 74%;
+    --border: 0 0% 15%;
+    --input: 0 0% 15%;
+    --ring: 142 76% 40%;
     --chart-1: 220 70% 50%;
     --chart-2: 160 60% 45%;
     --chart-3: 30 80% 55%;
@@ -67,3 +67,5 @@
     font-family: sans-serif;
   }
 }
+
+    

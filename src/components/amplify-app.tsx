@@ -79,7 +79,7 @@ const AmplifyArtistProfile = ({ persona, songs, monthlyListeners, scheduledSongs
                             <div className="flex-grow">
                                 <p className="font-semibold">{item.song.title}</p>
                                 <p className="text-xs text-muted-foreground">Releasing on Day {item.releaseDay}</p>
-                                <a href={`https://${item.preOrderLink}`} target="_blank" rel="noopener noreferrer" className="text-xs text-accent-foreground/80 hover:underline">{item.preOrderLink}</a>
+                                <a href={`https://${item.preOrderLink}`} target="_blank" rel="noopener noreferrer" className="text-xs text-green-400 hover:underline">{item.preOrderLink}</a>
                             </div>
                             <Button size="sm" variant="outline" className="bg-transparent text-white border-white">Pre-Save</Button>
                         </Card>
@@ -227,3 +227,5 @@ export default function AmplifyApp({ persona, releasedSongs, scheduledSongs, mon
     </div>
   );
 }
+
+    
