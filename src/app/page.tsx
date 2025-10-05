@@ -12,9 +12,6 @@ export default function Home() {
                StageMaster
              </h1>
           </div>
-          <p className="text-lg md:text-xl text-muted-foreground font-body max-w-2xl mx-auto">
-            Forge your musical legacy. Create your artist, write hits, and conquer the stage in the ultimate music artist simulator.
-          </p>
         </header>
 
         <StageMasterShell />
