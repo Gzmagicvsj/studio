@@ -1,6 +1,6 @@
 "use client";
 
-import { Guitar, Map, BarChart4, Users, ListMusic, Rocket, CalendarDays, CalendarCheck, Check, X, Menu, Building } from 'lucide-react';
+import { Guitar, Map, BarChart4, Users, ListMusic, Rocket, CalendarDays, CalendarCheck, Check, X, Menu, Building, Smartphone } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { ArtistPersona, Song, GameEvent, Property } from '@/lib/types';
@@ -15,6 +15,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Badge } from './ui/badge';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from './ui/sheet';
 import PropertyMarket from './property-market';
+import SocialFeed from './social-feed';
 
 
 interface ArtistDashboardProps {
@@ -248,6 +249,9 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
        <TabsContent value="properties" forceMount hidden={activeTab !== 'properties'}>
         <PropertyMarket money={money} ownedProperties={ownedProperties} onBuyProperty={handleBuyProperty} />
       </TabsContent>
+       <TabsContent value="phone" forceMount hidden={activeTab !== 'phone'}>
+        <SocialFeed persona={persona} />
+      </TabsContent>
       <TabsContent value="performance" forceMount hidden={activeTab !== 'performance'}>
         <PerformanceSim />
       </TabsContent>
@@ -268,6 +272,7 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
       <NavLink value="events" icon={<CalendarCheck />} badgeCount={newEventCount}>Events</NavLink>
       <NavLink value="tour" icon={<Map />}>Tour</NavLink>
       <NavLink value="properties" icon={<Building />}>Properties</NavLink>
+      <NavLink value="phone" icon={<Smartphone />}>Phone</NavLink>
       <NavLink value="performance" icon={<BarChart4 />}>Performance</NavLink>
       <NavLink value="fans" icon={<Users />}>Fans</NavLink>
     </TabsList>
@@ -330,3 +335,5 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
     </Tabs>
   );
 }
+
+    
