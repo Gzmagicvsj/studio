@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -57,7 +56,7 @@ export function Combobox({ options, selectedValue, onSelectValue, placeholder, s
                   key={option.value}
                   value={option.value}
                   onSelect={(currentValue) => {
-                    onSelectValue(currentValue.toLowerCase() === selectedValue.toLowerCase() ? "" : option.value)
+                    onSelectValue(option.value === selectedValue ? "" : option.value)
                     setOpen(false)
                   }}
                 >
