@@ -2,12 +2,14 @@
 "use client";
 
 import Image from 'next/image';
-import { ThumbsUp, ThumbsDown, Share, Download, MessageCircle, ChevronDown, User, Search, Home, Video, Music } from 'lucide-react';
+import { ThumbsUp, ThumbsDown, Share, Download, MessageCircle, ChevronDown, User, Search, Home, Video as VideoIcon, Music, Play, Clapperboard, ChevronLeft } from 'lucide-react';
 import { Button } from './ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { Input } from './ui/input';
 import { Separator } from './ui/separator';
-import type { ArtistPersona } from '@/lib/types';
+import type { ArtistPersona, Video } from '@/lib/types';
+import { useState, memo } from 'react';
+import { PlaceHolderImages } from '@/lib/placeholder-images';
 
 const formatNumber = (num: number) => {
     if (num >= 1000000) return `${(num / 1000000).toFixed(1)}M`;
@@ -16,141 +18,209 @@ const formatNumber = (num: number) => {
 };
 
 const suggestedVideos = [
-    { id: 1, title: "How to Write a Hit Song (In 10 Minutes)", channel: "MusicTheoryPro", views: "1.2M", thumbnail: "https://picsum.photos/seed/vid1/320/180" },
-    { id: 2, title: "The Rise of Indie Pop: A Documentary", channel: "IndieVibes", views: "780K", thumbnail: "https://picsum.photos/seed/vid2/320/180" },
-    { id: 3, title: "Live at The Grand Arena - Full Concert", channel: "Vex", views: "2.5M", thumbnail: "https://picsum.photos/seed/vid3/320/180" },
-    { id: 4, title: "Studio Session: Creating 'Neon Pulse'", channel: "Vex", views: "980K", thumbnail: "https://picsum.photos/seed/vid4/320/180" },
-    { id: 5, title: "My Top 5 Tips for Aspiring Artists", channel: "Luna", views: "500K", thumbnail: "https://picsum.photos/seed/vid5/320/180" },
+    { id: 1, songTitle: "How to Write a Hit Song (In 10 Minutes)", channel: "MusicTheoryPro", views: 1200000, likes: 54000, thumbnail: "https://picsum.photos/seed/vid1/320/180", comments: [] },
+    { id: 2, songTitle: "The Rise of Indie Pop: A Documentary", channel: "IndieVibes", views: 780000, likes: 32000, thumbnail: "https://picsum.photos/seed/vid2/320/180", comments: [] },
+    { id: 3, songTitle: "Live at The Grand Arena - Full Concert", channel: "Vex", views: 2500000, likes: 180000, thumbnail: "https://picsum.photos/seed/vid3/320/180", comments: [] },
+    { id: 4, songTitle: "Studio Session: Creating 'Neon Pulse'", channel: "Vex", views: 980000, likes: 75000, thumbnail: "https://picsum.photos/seed/vid4/320/180", comments: [] },
+    { id: 5, songTitle: "My Top 5 Tips for Aspiring Artists", channel: "Luna", views: 500000, likes: 45000, thumbnail: "https://picsum.photos/seed/vid5/320/180", comments: [] },
 ];
 
-const comments = [
-    { id: 1, user: "SynthwaveFan", avatar: "https://i.pravatar.cc/150?u=musiclover", text: "This is a masterpiece! The visuals are stunning." },
-    { id: 2, user: "ProducerPro", avatar: "https://i.pravatar.cc/150?u=superfan", text: "The production quality on this is insane. What DAW are you using?" },
-    { id: 3, user: "StarlightDreamer", avatar: "https://i.pravatar.cc/150?u=nycfan", text: "Vex never misses! Every track is a banger." },
+const npcComments = [
+    { user: "SynthwaveFan", text: "This is a masterpiece! The visuals are stunning." },
+    { user: "ProducerPro", text: "The production quality on this is insane. What DAW are you using?" },
+    { user: "StarlightDreamer", text: "Vex never misses! Every track is a banger." },
 ];
 
-export default function VidStreamApp({ persona }: { persona: ArtistPersona }) {
-    const video = {
-        title: "Cybernetic Dreams - Official Music Video",
-        channel: "Vex",
-        views: 2_345_678,
-        likes: 156_000,
-        subscribers: 1_200_000,
-        description: "The official music video for 'Cybernetic Dreams' from the album Neon Dystopia. Directed by Visionary Films. Listen to the full album: amplify.music/vex/neon-dystopia",
-        music: {
-            song: 'Cybernetic Dreams',
-            artist: 'Vex',
-            licensedTo: 'Amplify Music (on behalf of Vex); UMG Publishing, and 2 Music Rights Societies',
-            licenseId: 'HRA987213012'
-        }
+const getPlaceholderImage = (id: string) => {
+    return PlaceHolderImages.find(p => p.id === id);
+}
+
+const VideoPlayerView = memo(function VideoPlayerView({ video, channelName, subscribers, onBack }: { video: Video, channelName: string, subscribers: number, onBack: () => void }) {
+    const music = {
+        song: video.songTitle,
+        artist: channelName,
+        licensedTo: 'Amplify Music (on behalf of Vex); UMG Publishing, and 2 Music Rights Societies',
+        licenseId: 'HRA987213012'
     };
-
+    
     return (
-        <div className="w-full max-w-md mx-auto bg-black text-white rounded-2xl shadow-2xl overflow-hidden flex flex-col h-[700px]">
-            {/* Main Content */}
-            <div className="flex-grow overflow-y-auto">
-                {/* Video Player */}
-                <div className="relative aspect-video bg-black flex items-center justify-center">
-                    <Image src="https://picsum.photos/seed/mainvid/400/225" layout="fill" objectFit="cover" alt="Video thumbnail" />
-                    <div className="absolute inset-0 bg-black/30" />
+        <div className="flex-grow overflow-y-auto">
+            <div className="relative aspect-video bg-black flex items-center justify-center">
+                <Image src="https://picsum.photos/seed/mainvid/400/225" layout="fill" objectFit="cover" alt="Video thumbnail" />
+                <div className="absolute inset-0 bg-black/30" />
+                 <Button onClick={onBack} variant="ghost" size="icon" className="absolute top-2 left-2 bg-black/30 hover:bg-black/50">
+                    <ChevronLeft className="w-5 h-5" />
+                </Button>
+            </div>
+
+            <div className="p-3 space-y-3">
+                <h1 className="text-xl font-bold">{video.songTitle} - Official Music Video</h1>
+                <p className="text-xs text-zinc-400">{formatNumber(video.views)} views</p>
+
+                <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                        <Avatar>
+                            <AvatarImage src={getPlaceholderImage('persona')?.imageUrl} />
+                            <AvatarFallback>{channelName.charAt(0)}</AvatarFallback>
+                        </Avatar>
+                        <div>
+                            <p className="font-semibold">{channelName}</p>
+                            <p className="text-xs text-zinc-400">{formatNumber(subscribers)} subscribers</p>
+                        </div>
+                    </div>
+                    <Button size="sm" className="bg-white text-black rounded-full px-4 hover:bg-zinc-200">Subscribe</Button>
                 </div>
 
-                <div className="p-3 space-y-3">
-                    {/* Video Info */}
-                    <h1 className="text-xl font-bold">{video.title}</h1>
-                    <p className="text-xs text-zinc-400">{formatNumber(video.views)} views</p>
+                 <div className="flex gap-2 overflow-x-auto pb-2">
+                    <Button className="bg-[#272727] rounded-full px-4 h-9 flex-shrink-0">
+                        <ThumbsUp className="w-4 h-4 mr-2" /> {formatNumber(video.likes)}
+                    </Button>
+                    <Button className="bg-[#272727] rounded-full px-4 h-9 flex-shrink-0">
+                        <ThumbsDown className="w-4 h-4" />
+                    </Button>
+                    <Button className="bg-[#272727] rounded-full px-4 h-9 flex-shrink-0">
+                        <Share className="w-4 h-4 mr-2" /> Share
+                    </Button>
+                    <Button className="bg-[#272727] rounded-full px-4 h-9 flex-shrink-0">
+                        <Download className="w-4 h-4 mr-2" /> Download
+                    </Button>
+                </div>
 
-                    {/* Channel Info */}
-                    <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                            <Avatar>
-                                <AvatarImage src="https://i.pravatar.cc/150?u=vex" />
-                                <AvatarFallback>V</AvatarFallback>
-                            </Avatar>
-                            <div>
-                                <p className="font-semibold">{video.channel}</p>
-                                <p className="text-xs text-zinc-400">{formatNumber(video.subscribers)} subscribers</p>
-                            </div>
-                        </div>
-                        <Button size="sm" className="bg-white text-black rounded-full px-4 hover:bg-zinc-200">Subscribe</Button>
-                    </div>
-
-                    {/* Action Buttons */}
-                    <div className="flex gap-2 overflow-x-auto pb-2">
-                        <Button className="bg-[#272727] rounded-full px-4 h-9 flex-shrink-0">
-                            <ThumbsUp className="w-4 h-4 mr-2" /> {formatNumber(video.likes)}
-                        </Button>
-                        <Button className="bg-[#272727] rounded-full px-4 h-9 flex-shrink-0">
-                            <ThumbsDown className="w-4 h-4" />
-                        </Button>
-                        <Button className="bg-[#272727] rounded-full px-4 h-9 flex-shrink-0">
-                            <Share className="w-4 h-4 mr-2" /> Share
-                        </Button>
-                        <Button className="bg-[#272727] rounded-full px-4 h-9 flex-shrink-0">
-                            <Download className="w-4 h-4 mr-2" /> Download
-                        </Button>
-                    </div>
-
-                    {/* Description */}
-                    <div className="bg-[#272727] p-3 rounded-lg text-sm space-y-3">
-                        <p>{video.description}</p>
-                        <Separator className="bg-zinc-600" />
+                <div className="bg-[#272727] p-3 rounded-lg text-sm space-y-3">
+                    <p>The official music video for '{video.songTitle}'.</p>
+                     <Separator className="bg-zinc-600" />
                         <div>
                             <h3 className="font-bold flex items-center gap-2"><Music className="w-4 h-4" /> Music in this video</h3>
                             <div className="text-xs text-zinc-400 pl-6 pt-1">
-                                <p><span className="font-semibold text-zinc-300">Song:</span> {video.music.song}</p>
-                                <p><span className="font-semibold text-zinc-300">Artist:</span> {video.music.artist}</p>
-                                <p><span className="font-semibold text-zinc-300">Licensed to:</span> {video.music.licensedTo}</p>
-                                <p><span className="font-semibold text-zinc-300">VidStream song ID:</span> {video.music.licenseId}</p>
+                                <p><span className="font-semibold text-zinc-300">Song:</span> {music.song}</p>
+                                <p><span className="font-semibold text-zinc-300">Artist:</span> {music.artist}</p>
+                                <p><span className="font-semibold text-zinc-300">Licensed to:</span> {music.licensedTo}</p>
+                                <p><span className="font-semibold text-zinc-300">VidStream song ID:</span> {music.licenseId}</p>
                             </div>
                         </div>
-                    </div>
-
-                    {/* Comments */}
-                    <div>
-                        <div className="flex justify-between items-center">
-                           <h2 className="font-bold">Comments</h2>
-                           <ChevronDown className="w-5 h-5 text-zinc-400" />
-                        </div>
-                        <div className="flex items-center gap-3 mt-3">
-                             <Avatar className="w-8 h-8">
-                                <AvatarImage src="https://i.pravatar.cc/150?u=myuser" />
-                                <AvatarFallback>{persona.name.charAt(0)}</AvatarFallback>
-                            </Avatar>
-                            <Input placeholder="Add a comment..." className="bg-transparent border-0 border-b rounded-none focus:ring-0" />
-                        </div>
-                    </div>
-                    
-                    <Separator className="bg-zinc-700 my-4" />
-
-                    {/* Suggested Videos */}
-                    <div className="space-y-2">
-                        {suggestedVideos.map(item => (
-                            <div key={item.id} className="flex gap-3 cursor-pointer">
-                                <Image src={item.thumbnail} width={160} height={90} alt={item.title} className="w-40 h-auto rounded-lg" />
-                                <div>
-                                    <h3 className="font-semibold text-sm line-clamp-2">{item.title}</h3>
-                                    <p className="text-xs text-zinc-400">{item.channel}</p>
-                                    <p className="text-xs text-zinc-400">{item.views} views</p>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
                 </div>
+            </div>
+        </div>
+    );
+});
+
+const ChannelView = memo(function ChannelView({ persona, videos, onVideoSelect, onBack }: { persona: ArtistPersona, videos: Video[], onVideoSelect: (video: Video) => void, onBack: () => void }) {
+    const artistImage = getPlaceholderImage('persona');
+
+    return (
+        <div className="p-4 space-y-4">
+            <Button onClick={onBack} variant="ghost" className="absolute top-2 left-2"><ChevronLeft className="w-5 h-5 mr-2" />Back</Button>
+            <div className="pt-12">
+                <div className="flex flex-col items-center gap-2">
+                    <Avatar className="w-24 h-24 border-4 border-primary">
+                        {artistImage && <AvatarImage src={artistImage.imageUrl} alt={persona.name} />}
+                        <AvatarFallback className="text-4xl">{persona.name.charAt(0)}</AvatarFallback>
+                    </Avatar>
+                    <h1 className="text-2xl font-bold">{persona.name}</h1>
+                    <p className="text-sm text-zinc-400">@_ {persona.name.toLowerCase().replace(' ','')} • 1.2M subscribers • {videos.length} videos</p>
+                    <Button size="sm" className="bg-white text-black rounded-full px-4 hover:bg-zinc-200 mt-2">Subscribe</Button>
+                </div>
+            </div>
+
+            <Separator className="bg-zinc-700 my-4" />
+
+            <h2 className="text-lg font-bold">Uploads</h2>
+            <div className="space-y-2">
+                {videos.map(item => (
+                    <div key={item.songTitle} className="flex gap-3 cursor-pointer" onClick={() => onVideoSelect(item)}>
+                        <Image src={"https://picsum.photos/seed/mainvid/320/180"} width={160} height={90} alt={item.songTitle} className="w-40 h-auto rounded-lg" />
+                        <div>
+                            <h3 className="font-semibold text-sm line-clamp-2">{item.songTitle} - Official Music Video</h3>
+                            <p className="text-xs text-zinc-400">{formatNumber(item.views)} views</p>
+                        </div>
+                    </div>
+                ))}
+                 {videos.length === 0 && <p className="text-center text-zinc-400 py-8">No videos uploaded yet. Go to the "Video" tab to produce one!</p>}
+            </div>
+        </div>
+    )
+});
+
+
+const HomeView = memo(function HomeView({ onVideoSelect, onChannelSelect }: { onVideoSelect: (video: Video) => void, onChannelSelect: () => void }) {
+    const allVideos = [...suggestedVideos.map(v => ({...v, songTitle: v.title}))];
+    
+    return (
+        <div className="p-3 space-y-3">
+             <div className="space-y-2">
+                {allVideos.map(item => (
+                    <div key={item.id} className="cursor-pointer" >
+                        <Image src={item.thumbnail} width={400} height={225} alt={item.songTitle} className="w-full h-auto rounded-lg" />
+                        <div className="flex gap-3 mt-2">
+                            <Avatar className="w-9 h-9">
+                                <AvatarImage src={`https://i.pravatar.cc/150?u=${item.channel}`} />
+                                <AvatarFallback>{item.channel.charAt(0)}</AvatarFallback>
+                            </Avatar>
+                            <div>
+                                <h3 className="font-semibold text-sm line-clamp-2">{item.songTitle}</h3>
+                                <p className="text-xs text-zinc-400">{item.channel} • {formatNumber(item.views)} views</p>
+                            </div>
+                        </div>
+                    </div>
+                ))}
+            </div>
+        </div>
+    )
+});
+
+
+export default function VidStreamApp({ persona, videos }: { persona: ArtistPersona, videos: Video[] }) {
+    const [currentView, setCurrentView] = useState<'home' | 'video' | 'channel'>('home');
+    const [selectedVideo, setSelectedVideo] = useState<Video | null>(null);
+
+    const handleVideoSelect = (video: Video) => {
+        setSelectedVideo(video);
+        setCurrentView('video');
+    };
+
+    const handleChannelSelect = () => {
+        setCurrentView('channel');
+    }
+
+    const resetView = () => {
+        setCurrentView('home');
+        setSelectedVideo(null);
+    }
+    
+    const renderContent = () => {
+        switch(currentView) {
+            case 'video':
+                return selectedVideo && <VideoPlayerView video={selectedVideo} channelName={persona.name} subscribers={1200000} onBack={resetView} />;
+            case 'channel':
+                return <ChannelView persona={persona} videos={videos} onVideoSelect={handleVideoSelect} onBack={resetView} />;
+            case 'home':
+            default:
+                return <HomeView onVideoSelect={() => {}} onChannelSelect={handleChannelSelect} />;
+        }
+    }
+
+
+    return (
+        <div className="w-full max-w-md mx-auto bg-black text-white rounded-2xl shadow-2xl overflow-hidden flex flex-col h-[700px]">
+            <div className="flex-grow overflow-y-auto">
+                {renderContent()}
             </div>
 
             {/* Bottom Navigation */}
             <div className="bg-black p-2 flex justify-around items-center border-t border-zinc-800">
-                <button className="flex flex-col items-center gap-1 text-white">
+                <button onClick={resetView} className="flex flex-col items-center gap-1 text-white">
                     <Home className="w-6 h-6" />
                     <span className="text-xs">Home</span>
                 </button>
                 <button className="flex flex-col items-center text-zinc-400 gap-1">
-                    <Video className="w-6 h-6" />
+                    <Clapperboard className="w-6 h-6" />
                     <span className="text-xs">Shorts</span>
                 </button>
-                 <button className="flex flex-col items-center text-zinc-400 gap-1">
-                    <User className="w-6 h-6" />
+                 <button onClick={handleChannelSelect} className="flex flex-col items-center text-zinc-400 gap-1">
+                    <Avatar className="w-6 h-6">
+                        <AvatarImage src={getPlaceholderImage('persona')?.imageUrl} />
+                        <AvatarFallback>{persona.name.charAt(0)}</AvatarFallback>
+                    </Avatar>
                     <span className="text-xs">You</span>
                 </button>
             </div>

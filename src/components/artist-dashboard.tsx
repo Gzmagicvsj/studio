@@ -2,10 +2,10 @@
 
 "use client";
 
-import { Guitar, Map, BarChart4, Users, ListMusic, Rocket, CalendarDays, CalendarCheck, Check, X, Menu, Building, Smartphone, Wifi, BatteryFull, Instagram, UploadCloud, Music, Radio, Podcast, Play, Video as VideoIcon } from 'lucide-react';
+import { Guitar, Map, BarChart4, Users, ListMusic, Rocket, CalendarDays, CalendarCheck, Check, X, Menu, Building, Smartphone, Wifi, BatteryFull, Instagram, UploadCloud, Music, Radio, Podcast, Play, Video as VideoIcon, Film } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import type { ArtistPersona, Song, GameEvent, Property, ArtistStatus, ScheduledSong, GameState } from '@/lib/types';
+import type { ArtistPersona, Song, GameEvent, Property, ArtistStatus, ScheduledSong, GameState, Video } from '@/lib/types';
 import MusicCreation from './music-creation';
 import TourManager from './tour-manager';
 import PerformanceSim from './performance-sim';
@@ -21,6 +21,7 @@ import SocialFeed, { type SocialPost } from './social-feed';
 import MusicDistribution from './music-distribution';
 import AmplifyApp from './amplify-app';
 import VidStreamApp from './vidstream-app';
+import VideoProduction from './video-production';
 
 
 interface ArtistDashboardProps {
@@ -74,22 +75,20 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
     setGameState(prev => ({...prev, songs: [...prev.songs, song]}));
   }, []);
 
-  const handleReleaseSong = useCallback((songToRelease: Song) => {
+  const handleShootVideo = useCallback((songTitle: string) => {
     const multiplier = statusTiers[gameState.artistStatus];
-    const earnings = Math.floor(Math.random() * multiplier.earnings) + (multiplier.earnings / 2);
-    
-    setGameState(prev => ({...prev, accumulatedRoyalties: prev.accumulatedRoyalties + earnings}));
+    const newVideo: Video = {
+      songTitle,
+      views: Math.floor(Math.random() * multiplier.streams * 100) + (multiplier.streams * 20),
+      likes: Math.floor(Math.random() * multiplier.streams * 10) + (multiplier.streams * 2),
+      comments: [],
+    };
+    setGameState(prev => ({
+      ...prev,
+      videos: [...prev.videos, newVideo]
+    }));
+  }, [gameState.artistStatus]);
 
-    toast({
-        title: "Song Released!",
-        description: `"${songToRelease.title}" is out! Royalties of $${earnings.toLocaleString()} will be paid out at the end of the month.`,
-    });
-
-    const newStreamCount = Math.floor(Math.random() * multiplier.streams * 50) + (multiplier.streams * 10);
-    const songWithStreams = { ...songToRelease, streams: newStreamCount };
-
-    setGameState(prev => ({...prev, releasedSongs: [...prev.releasedSongs, songWithStreams]}));
-  }, [gameState.artistStatus, toast]);
 
   const slugify = (text: string) => text.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]+/g, '');
 
@@ -191,6 +190,15 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 streams: (song.streams || 0) + dailyStreams,
             };
         });
+
+        // Daily video views increase
+        newGameState.videos = newGameState.videos.map(video => {
+            const dailyViews = Math.floor(Math.random() * multiplier.streams * 0.2) + (multiplier.streams * 0.1);
+             return {
+                ...video,
+                views: video.views + dailyViews,
+             }
+        });
         
         if (Math.random() > 0.5) {
             const randomEventDescription = potentialEvents[Math.floor(Math.random() * potentialEvents.length)];
@@ -263,7 +271,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
   }, [gameState.money, toast]);
 
 
-  const { songs, releasedSongs, currentDay, events, money, ownedProperties, followers, monthlyListeners, artistStatus, scheduledSongs, socialPosts } = gameState;
+  const { songs, releasedSongs, videos, currentDay, events, money, ownedProperties, followers, monthlyListeners, artistStatus, scheduledSongs, socialPosts } = gameState;
   const newEventCount = events.filter(e => e.status === 'new').length;
   const [activeTab, setActiveTab] = useState('music');
   const [isClient, setIsClient] = useState(false);
@@ -313,6 +321,9 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
     <>
       <TabsContent value="music" forceMount hidden={activeTab !== 'music'}>
         <MusicCreation persona={persona} onSongSaved={handleSongSaved} />
+      </TabsContent>
+      <TabsContent value="video" forceMount hidden={activeTab !== 'video'}>
+          <VideoProduction releasedSongs={releasedSongs} videos={videos} onShootVideo={handleShootVideo} />
       </TabsContent>
       <TabsContent value="unreleased" forceMount hidden={activeTab !== 'unreleased'}>
         <Card>
@@ -439,7 +450,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
             <Button onClick={() => setCurrentApp('home')} variant="ghost" className="mb-2">
               &larr; Back to Home Screen
             </Button>
-            <VidStreamApp persona={persona} />
+            <VidStreamApp persona={persona} videos={videos} />
           </div>
         )}
       </TabsContent>
@@ -460,7 +471,8 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
     </>
   );
 
-  const NavLink = ({ value, icon, children, badgeCount, closeSheet }: { value: string, icon: React.ReactNode, children: React.ReactNode, badgeCount?: number, closeSheet?: () => void }) => {
+  const NavLink = ({ value, icon, children, badgeCount }: { value: string, icon: React.ReactNode, children: React.ReactNode, badgeCount?: number, closeSheet?: () => void }) => {
+    const { closeSheet } = (NavLink as any).context || {};
     return (
       <TabsTrigger value={value} className="w-full justify-start gap-2" onClick={() => {
         setActiveTab(value);
@@ -474,23 +486,27 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
   };
   
 
-  const navLinks = (closeSheet?: () => void) => (
-    <TabsList
-      orientation="vertical"
-      className="bg-transparent border-none p-0 h-auto w-full flex flex-col items-start gap-1"
-      aria-orientation="vertical"
-    >
-      <NavLink value="music" icon={<Guitar />} closeSheet={closeSheet}>Create</NavLink>
-      <NavLink value="unreleased" icon={<ListMusic />} closeSheet={closeSheet}>Unreleased</NavLink>
-      <NavLink value="distribution" icon={<UploadCloud />} closeSheet={closeSheet}>Distribution</NavLink>
-      <NavLink value="events" icon={<CalendarCheck />} badgeCount={newEventCount} closeSheet={closeSheet}>Events</NavLink>
-      <NavLink value="tour" icon={<Map />} closeSheet={closeSheet}>Tour</NavLink>
-      <NavLink value="properties" icon={<Building />} closeSheet={closeSheet}>Properties</NavLink>
-      <NavLink value="phone" icon={<Smartphone />} closeSheet={closeSheet}>Phone</NavLink>
-      <NavLink value="performance" icon={<BarChart4 />} closeSheet={closeSheet}>Performance</NavLink>
-      <NavLink value="fans" icon={<Users />} closeSheet={closeSheet}>Fans</NavLink>
-    </TabsList>
-  );
+  const navLinks = (closeSheet?: () => void) => {
+    (NavLink as any).context = { closeSheet };
+    return (
+        <TabsList
+          orientation="vertical"
+          className="bg-transparent border-none p-0 h-auto w-full flex flex-col items-start gap-1"
+          aria-orientation="vertical"
+        >
+          <NavLink value="music" icon={<Guitar />}>Create</NavLink>
+          <NavLink value="video" icon={<Film />}>Video</NavLink>
+          <NavLink value="unreleased" icon={<ListMusic />}>Unreleased</NavLink>
+          <NavLink value="distribution" icon={<UploadCloud />}>Distribution</NavLink>
+          <NavLink value="events" icon={<CalendarCheck />} badgeCount={newEventCount}>Events</NavLink>
+          <NavLink value="tour" icon={<Map />}>Tour</NavLink>
+          <NavLink value="properties" icon={<Building />}>Properties</NavLink>
+          <NavLink value="phone" icon={<Smartphone />}>Phone</NavLink>
+          <NavLink value="performance" icon={<BarChart4 />}>Performance</NavLink>
+          <NavLink value="fans" icon={<Users />}>Fans</NavLink>
+        </TabsList>
+    );
+  };
   
   const [isSheetOpen, setIsSheetOpen] = useState(false);
 
@@ -561,5 +577,3 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
   );
 });
 export default ArtistDashboard;
-
-    

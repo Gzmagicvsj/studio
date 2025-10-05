@@ -9,6 +9,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 const defaultGameState: GameState = {
   songs: [],
   releasedSongs: [],
+  videos: [],
   currentDay: 1,
   events: [],
   money: 1000,
@@ -34,7 +35,9 @@ export default function StageMasterShell() {
       setArtistPersona(JSON.parse(savedPersona));
     }
     if (savedGameState) {
-      setGameState(JSON.parse(savedGameState));
+      // Make sure to merge with default state to include new properties
+      const loadedState = JSON.parse(savedGameState);
+      setGameState(prevState => ({...defaultGameState, ...prevState, ...loadedState}));
     }
     setIsLoaded(true);
   }, []);

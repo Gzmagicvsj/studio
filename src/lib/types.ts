@@ -10,6 +10,13 @@ export type Song = {
   streams?: number;
 };
 
+export type Video = {
+  songTitle: string;
+  views: number;
+  likes: number;
+  comments: { user: string; text: string; }[];
+}
+
 export type ScheduledSong = {
   song: Song;
   releaseDay: number;
@@ -44,6 +51,7 @@ import type { SocialPost } from "@/components/social-feed";
 export interface GameState {
     songs: Song[];
     releasedSongs: Song[];
+    videos: Video[];
     currentDay: number;
     events: GameEvent[];
     money: number;
