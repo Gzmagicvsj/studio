@@ -62,4 +62,5 @@ export interface GameState {
     accumulatedRoyalties: number;
     scheduledSongs: ScheduledSong[];
     socialPosts: SocialPost[];
+    buzz: number;
 }

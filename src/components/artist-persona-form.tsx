@@ -58,62 +58,64 @@ export default function ArtistPersonaForm({ onPersonaCreated }: ArtistPersonaFor
   }
 
   return (
-    <Card className="max-w-3xl mx-auto border-primary/20 shadow-lg shadow-primary/10">
-      <CardHeader>
-        <CardTitle className="font-headline text-3xl flex items-center gap-2">
-            <User className="w-8 h-8 text-primary" /> Create Your Artist Persona
-        </CardTitle>
-        <CardDescription>
-          Define your artist's identity. This will shape your music, your career, and your story.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-            <div className="grid md:grid-cols-2 gap-6">
-                <FormField
-                    control={form.control}
-                    name="name"
-                    render={({ field }) => (
-                        <FormItem>
-                        <FormLabel className="flex items-center gap-2"><Mic /> Artist Name</FormLabel>
-                        <FormControl>
-                            <Input placeholder="e.g., The Cosmic Drifters" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                        </FormItem>
-                    )}
-                />
-                <FormField
-                    control={form.control}
-                    name="genre"
-                    render={({ field }) => (
-                        <FormItem>
-                            <FormLabel className="flex items-center gap-2"><Music /> Genre</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                <FormControl>
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Select a genre" />
-                                </SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                    {genres.map(g => <SelectItem key={g} value={g}>{g}</SelectItem>)}
-                                </SelectContent>
-                            </Select>
-                            <FormMessage />
-                        </FormItem>
-                    )}
-                />
-            </div>
-            
-            <div className="flex justify-end">
-                <Button type="submit" size="lg" className="bg-accent text-accent-foreground hover:bg-accent/90">
-                Create Artist
-                </Button>
-            </div>
-          </form>
-        </Form>
-      </CardContent>
-    </Card>
+    <div className="p-4">
+      <Card className="max-w-3xl mx-auto border-primary/20 shadow-lg shadow-primary/10 bg-card/50">
+        <CardHeader>
+          <CardTitle className="font-bold text-3xl flex items-center gap-2">
+              <User className="w-8 h-8 text-primary" /> Create Your Artist Persona
+          </CardTitle>
+          <CardDescription>
+            Define your artist's identity. This will shape your music, your career, and your story.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+              <div className="grid md:grid-cols-2 gap-6">
+                  <FormField
+                      control={form.control}
+                      name="name"
+                      render={({ field }) => (
+                          <FormItem>
+                          <FormLabel className="flex items-center gap-2"><Mic /> Artist Name</FormLabel>
+                          <FormControl>
+                              <Input placeholder="e.g., The Cosmic Drifters" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                          </FormItem>
+                      )}
+                  />
+                  <FormField
+                      control={form.control}
+                      name="genre"
+                      render={({ field }) => (
+                          <FormItem>
+                              <FormLabel className="flex items-center gap-2"><Music /> Genre</FormLabel>
+                              <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                  <FormControl>
+                                  <SelectTrigger>
+                                      <SelectValue placeholder="Select a genre" />
+                                  </SelectTrigger>
+                                  </FormControl>
+                                  <SelectContent>
+                                      {genres.map(g => <SelectItem key={g} value={g}>{g}</SelectItem>)}
+                                  </SelectContent>
+                              </Select>
+                              <FormMessage />
+                          </FormItem>
+                      )}
+                  />
+              </div>
+              
+              <div className="flex justify-end">
+                  <Button type="submit" size="lg" className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-full font-bold shadow-lg">
+                  Create Artist
+                  </Button>
+              </div>
+            </form>
+          </Form>
+        </CardContent>
+      </Card>
+    </div>
   );
 }

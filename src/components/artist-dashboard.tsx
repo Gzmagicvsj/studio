@@ -2,26 +2,28 @@
 
 "use client";
 
-import { Guitar, Map, BarChart4, Users, ListMusic, Rocket, CalendarDays, CalendarCheck, Check, X, Menu, Building, Smartphone, Wifi, BatteryFull, Instagram, UploadCloud, Music, Radio, Podcast, Play, Video as VideoIcon, Film } from 'lucide-react';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import type { ArtistPersona, Song, GameEvent, Property, ArtistStatus, ScheduledSong, GameState, Video } from '@/lib/types';
+import { Guitar, Map, Users, ListMusic, CalendarCheck, Building, Smartphone, Film, Home as HomeIcon } from 'lucide-react';
+import { Tabs, TabsContent } from '@/components/ui/tabs';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import type { ArtistPersona, GameEvent, Property, ArtistStatus, ScheduledSong, GameState, Video, Song } from '@/lib/types';
 import MusicCreation from './music-creation';
 import TourManager from './tour-manager';
-import PerformanceSim from './performance-sim';
 import FanManagement from './fan-management';
 import { useState, useEffect, useCallback, memo } from 'react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { Button } from './ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from './ui/badge';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetTrigger } from './ui/sheet';
 import PropertyMarket from './property-market';
 import SocialFeed, { type SocialPost } from './social-feed';
 import MusicDistribution from './music-distribution';
 import AmplifyApp from './amplify-app';
 import VidStreamApp from './vidstream-app';
 import VideoProduction from './video-production';
+import DashboardHeader from './dashboard-header';
+import { Progress } from './ui/progress';
+import { PlaceHolderImages } from '@/lib/placeholder-images';
+import Image from 'next/image';
 
 
 interface ArtistDashboardProps {
@@ -50,26 +52,20 @@ const statusTiers = {
 
 const daysOfWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
+const formatNumber = (num: number) => {
+    if (num >= 1000000) return `${(num / 1000000).toFixed(1)}M`;
+    if (num >= 1000) return `${(num / 1000).toFixed(1)}K`;
+    return num.toLocaleString();
+}
+
 const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, onStateChange }: ArtistDashboardProps) {
   const [gameState, setGameState] = useState<GameState>(initialState);
   const { toast } = useToast();
-  const [currentTime, setCurrentTime] = useState('');
   const [currentApp, setCurrentApp] = useState<'home' | 'stagegram' | 'amplify' | 'vidstream'>('home');
   
   useEffect(() => {
     onStateChange(gameState);
   }, [gameState, onStateChange]);
-
-
-  useEffect(() => {
-    const updateClock = () => {
-      const now = new Date();
-      setCurrentTime(now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
-    };
-    updateClock();
-    const timer = setInterval(updateClock, 60000);
-    return () => clearInterval(timer);
-  }, []);
 
   const handleSongSaved = useCallback((song: Song) => {
     setGameState(prev => ({...prev, songs: [...prev.songs, song]}));
@@ -88,7 +84,6 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
       videos: [...prev.videos, newVideo]
     }));
   }, [gameState.artistStatus]);
-
 
   const slugify = (text: string) => text.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]+/g, '');
 
@@ -161,7 +156,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
             toast({
                 title: "Payday!",
                 description: `You received $${newGameState.accumulatedRoyalties.toLocaleString()} in royalties for the month.`,
-                className: "bg-accent text-accent-foreground border-accent",
+                className: "bg-green-500 text-white border-green-500",
             });
             newGameState.accumulatedRoyalties = 0;
         }
@@ -176,7 +171,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 toast({
                     title: "Status Upgrade!",
                     description: `Congratulations! You are now a ${nextStatusName}!`,
-                    className: "bg-accent text-accent-foreground border-accent",
+                    className: "bg-green-500 text-white border-green-500",
                 });
             }
         }
@@ -209,16 +204,10 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 status: 'new'
             };
             newGameState.events = [newEvent, ...newGameState.events];
-            toast({
-                title: `New Event on Day ${newDay}!`,
-                description: "Check the Events tab for a new opportunity.",
-            });
-        } else {
-            toast({
-                title: `Day ${newDay}`,
-                description: `Gained ${newFollowers.toLocaleString()} followers and ${newListeners.toLocaleString()} new listeners.`,
-            });
         }
+
+        newGameState.buzz = Math.min(100, Math.max(0, newGameState.buzz + (Math.random() > 0.5 ? 1 : -1) * (Math.floor(Math.random() * 5))));
+
         return newGameState;
     });
   }, [toast]);
@@ -227,15 +216,10 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
     const event = gameState.events.find(e => e.id === eventId);
     if (!event) return;
 
-    let eventToastDescription = `You've ${response} the event.`;
-    
     let moneyGained = 0;
-
     if (response === 'accepted') {
       const multiplier = statusTiers[gameState.artistStatus];
-      const earnings = Math.floor(Math.random() * multiplier.earnings * 2) + multiplier.earnings;
-      moneyGained = earnings;
-      eventToastDescription += ` You earned $${earnings.toLocaleString()}.`;
+      moneyGained = Math.floor(Math.random() * multiplier.earnings * 2) + multiplier.earnings;
     }
 
     setGameState(prev => ({
@@ -243,12 +227,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
         events: prev.events.map(e => e.id === eventId ? { ...e, status: response } : e),
         money: prev.money + moneyGained,
     }));
-
-    toast({
-        title: `Event ${response.charAt(0).toUpperCase() + response.slice(1)}`,
-        description: eventToastDescription,
-    });
-  }, [gameState.events, gameState.artistStatus, toast]);
+  }, [gameState.events, gameState.artistStatus]);
 
   const handleBuyProperty = useCallback((property: Property) => {
     if (gameState.money >= property.price) {
@@ -270,245 +249,9 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
     }
   }, [gameState.money, toast]);
 
-
-  const { songs, releasedSongs, videos, currentDay, events, money, ownedProperties, followers, monthlyListeners, artistStatus, scheduledSongs, socialPosts } = gameState;
+  const { songs, releasedSongs, videos, currentDay, events, money, ownedProperties, followers, monthlyListeners, artistStatus, scheduledSongs, socialPosts, buzz } = gameState;
   const newEventCount = events.filter(e => e.status === 'new').length;
-  const [activeTab, setActiveTab] = useState('music');
-  const [isClient, setIsClient] = useState(false);
-
-  useEffect(() => {
-    setIsClient(true);
-  }, []);
-
-  const AppIcon = ({ name, icon, bgColor, onClick }: { name: string, icon: React.ReactNode, bgColor: string, onClick?: () => void }) => (
-    <div 
-        onClick={onClick}
-        className="flex flex-col items-center gap-1 cursor-pointer group"
-    >
-        <div className={`w-16 h-16 rounded-xl ${bgColor} flex items-center justify-center transition-transform group-hover:scale-110`}>
-            {icon}
-        </div>
-        <span className="text-white text-xs font-semibold shadow-black [text-shadow:_0_1px_2px_var(--tw-shadow-color)]">{name}</span>
-    </div>
-  );
-
-  const PhoneHomeScreen = ({ onOpenApp }: { onOpenApp: (app: 'stagegram' | 'amplify' | 'vidstream') => void }) => (
-    <div className="bg-black w-full max-w-md mx-auto rounded-3xl border-8 border-zinc-800 shadow-2xl overflow-hidden">
-      <div className="p-2 bg-black flex justify-between items-center text-white text-xs">
-          <span className="font-bold">{currentTime}</span>
-          <div className="w-1/3 h-6 bg-black rounded-full absolute left-1/2 -translate-x-1/2"></div>
-          <div className="flex items-center gap-1">
-              <Wifi size={14} />
-              <BatteryFull size={14} />
-          </div>
-      </div>
-      <div className="h-[700px] bg-cover bg-center p-4 flex flex-col justify-between" style={{backgroundImage: "url('https://picsum.photos/seed/phonebg/400/700')"}}>
-          <div className="grid grid-cols-4 gap-4">
-              <AppIcon name="StageGram" icon={<Instagram className="w-10 h-10 text-white" />} bgColor="bg-gradient-to-br from-yellow-400 via-red-500 to-purple-600" onClick={() => onOpenApp('stagegram')} />
-              <AppIcon name="Amplify" icon={<Music className="w-10 h-10 text-white" />} bgColor="bg-green-500" onClick={() => onOpenApp('amplify')} />
-              <AppIcon name="VidStream" icon={<VideoIcon className="w-10 h-10 text-white" />} bgColor="bg-red-600" onClick={() => onOpenApp('vidstream')} />
-              <AppIcon name="Beatwave" icon={<Radio className="w-10 h-10 text-white" />} bgColor="bg-blue-500" />
-              <AppIcon name="SoundScape" icon={<Podcast className="w-10 h-10 text-white" />} bgColor="bg-orange-500" />
-          </div>
-          <div className="bg-white/20 backdrop-blur-md p-2 rounded-2xl grid grid-cols-4 gap-2">
-              {/* Dock Icons */}
-          </div>
-      </div>
-    </div>
-  );
-
-  const DashboardContent = () => (
-    <>
-      <TabsContent value="music" forceMount hidden={activeTab !== 'music'}>
-        <MusicCreation persona={persona} onSongSaved={handleSongSaved} />
-      </TabsContent>
-      <TabsContent value="video" forceMount hidden={activeTab !== 'video'}>
-          <VideoProduction releasedSongs={releasedSongs} videos={videos} onShootVideo={handleShootVideo} />
-      </TabsContent>
-      <TabsContent value="unreleased" forceMount hidden={activeTab !== 'unreleased'}>
-        <Card>
-          <CardHeader>
-            <CardTitle>Unreleased Songs</CardTitle>
-            <CardDescription>Your collection of works in progress and upcoming hits.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {songs.length > 0 ? (
-              <div className="border rounded-lg">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Title</TableHead>
-                      <TableHead>Genre</TableHead>
-                      <TableHead>Producer</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {songs.map((song, index) => (
-                      <TableRow key={index}>
-                        <TableCell className="font-medium">{song.title}</TableCell>
-                        <TableCell>{song.genre}</TableCell>
-                        <TableCell>{song.producer}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            ) : (
-              <div className="text-center py-8">
-                <p className="text-muted-foreground">You haven't saved any songs yet. Go to the "Create" tab to get started!</p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </TabsContent>
-      <TabsContent value="events" forceMount hidden={activeTab !== 'events'}>
-        <Card>
-          <CardHeader>
-            <CardTitle>Career Events</CardTitle>
-            <CardDescription>Opportunities and happenings in your music career.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {events.length > 0 ? (
-              <div className="border rounded-lg">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Day</TableHead>
-                      <TableHead>Event</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {events.map((event) => (
-                      <TableRow key={event.id}>
-                        <TableCell>{event.day}</TableCell>
-                        <TableCell className="font-medium">{event.description}</TableCell>
-                        <TableCell>
-                          <Badge variant={event.status === 'new' ? 'secondary' : event.status === 'accepted' ? 'default' : 'destructive'}>
-                            {event.status}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-right space-x-2">
-                          {event.status === 'new' ? (
-                            <>
-                              <Button size="sm" variant="outline" onClick={() => handleEventResponse(event.id, 'accepted')}>
-                                <Check className="w-4 h-4 mr-2" /> Accept
-                              </Button>
-                              <Button size="sm" variant="outline" onClick={() => handleEventResponse(event.id, 'declined')}>
-                                <X className="w-4 h-4 mr-2" /> Decline
-                              </Button>
-                            </>
-                          ) : (
-                            <span className="text-xs text-muted-foreground">Responded</span>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            ) : (
-              <div className="text-center py-8">
-                <p className="text-muted-foreground">No new events. Keep making music to get noticed!</p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </TabsContent>
-      <TabsContent value="tour" forceMount hidden={activeTab !== 'tour'}>
-        <TourManager persona={persona} artistStatus={artistStatus} />
-      </TabsContent>
-       <TabsContent value="properties" forceMount hidden={activeTab !== 'properties'}>
-        <PropertyMarket money={money} ownedProperties={ownedProperties} onBuyProperty={handleBuyProperty} />
-      </TabsContent>
-       <TabsContent value="phone" forceMount hidden={activeTab !== 'phone'}>
-        {currentApp === 'home' && <PhoneHomeScreen onOpenApp={setCurrentApp} />}
-        {currentApp === 'stagegram' && (
-          <div>
-            <Button onClick={() => setCurrentApp('home')} variant="ghost" className="mb-2">
-              &larr; Back to Home Screen
-            </Button>
-            <SocialFeed persona={persona} followers={followers} initialPosts={socialPosts} />
-          </div>
-        )}
-        {currentApp === 'amplify' && (
-          <div>
-            <Button onClick={() => setCurrentApp('home')} variant="ghost" className="mb-2">
-              &larr; Back to Home Screen
-            </Button>
-            <AmplifyApp 
-              persona={persona} 
-              releasedSongs={releasedSongs} 
-              scheduledSongs={scheduledSongs}
-              monthlyListeners={monthlyListeners} 
-            />
-          </div>
-        )}
-         {currentApp === 'vidstream' && (
-          <div>
-            <Button onClick={() => setCurrentApp('home')} variant="ghost" className="mb-2">
-              &larr; Back to Home Screen
-            </Button>
-            <VidStreamApp persona={persona} videos={videos} />
-          </div>
-        )}
-      </TabsContent>
-      <TabsContent value="distribution" forceMount hidden={activeTab !== 'distribution'}>
-        <MusicDistribution 
-            unreleasedSongs={songs} 
-            scheduledSongs={scheduledSongs}
-            onScheduleSong={handleScheduleSong}
-            currentDay={currentDay}
-        />
-      </TabsContent>
-      <TabsContent value="performance" forceMount hidden={activeTab !== 'performance'}>
-        <PerformanceSim />
-      </TabsContent>
-      <TabsContent value="fans" forceMount hidden={activeTab !== 'fans'}>
-        <FanManagement />
-      </TabsContent>
-    </>
-  );
-
-  const NavLink = ({ value, icon, children, badgeCount }: { value: string, icon: React.ReactNode, children: React.ReactNode, badgeCount?: number, closeSheet?: () => void }) => {
-    const { closeSheet } = (NavLink as any).context || {};
-    return (
-      <TabsTrigger value={value} className="w-full justify-start gap-2" onClick={() => {
-        setActiveTab(value);
-        if (closeSheet) closeSheet();
-      }}>
-        {icon}
-        <span>{children}</span>
-        {badgeCount !== undefined && badgeCount > 0 && <Badge variant="destructive" className="ml-auto">{badgeCount}</Badge>}
-      </TabsTrigger>
-    );
-  };
-  
-
-  const navLinks = (closeSheet?: () => void) => {
-    (NavLink as any).context = { closeSheet };
-    return (
-        <TabsList
-          orientation="vertical"
-          className="bg-transparent border-none p-0 h-auto w-full flex flex-col items-start gap-1"
-          aria-orientation="vertical"
-        >
-          <NavLink value="music" icon={<Guitar />}>Create</NavLink>
-          <NavLink value="video" icon={<Film />}>Video</NavLink>
-          <NavLink value="unreleased" icon={<ListMusic />}>Unreleased</NavLink>
-          <NavLink value="distribution" icon={<UploadCloud />}>Distribution</NavLink>
-          <NavLink value="events" icon={<CalendarCheck />} badgeCount={newEventCount}>Events</NavLink>
-          <NavLink value="tour" icon={<Map />}>Tour</NavLink>
-          <NavLink value="properties" icon={<Building />}>Properties</NavLink>
-          <NavLink value="phone" icon={<Smartphone />}>Phone</NavLink>
-          <NavLink value="performance" icon={<BarChart4 />}>Performance</NavLink>
-          <NavLink value="fans" icon={<Users />}>Fans</NavLink>
-        </TabsList>
-    );
-  };
-  
-  const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState('home');
 
   useEffect(() => {
     if (activeTab === 'phone') {
@@ -518,61 +261,158 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
 
   const weekNumber = Math.floor((currentDay - 1) / 7) + 1;
   const dayName = daysOfWeek[(currentDay - 1) % 7];
+  const artistImage = PlaceHolderImages.find(p => p.id === 'persona-avatar');
+
+  const MainDashboard = () => (
+    <div className="p-4 space-y-4">
+      {/* Fame and Cash */}
+      <div className="grid grid-cols-2 gap-4">
+        <div className="bg-green-500/20 text-green-300 p-3 rounded-2xl flex items-center justify-between shadow-lg border border-green-500/50">
+          <div>
+            <p className="text-xs font-bold">FAME RATING</p>
+            <p className="text-2xl font-bold">{artistStatus.charAt(0)}</p>
+          </div>
+        </div>
+        <div className="bg-teal-500/20 text-teal-300 p-3 rounded-2xl flex items-center justify-center shadow-lg border border-teal-500/50">
+          <p className="font-bold">MORE CASH?</p>
+        </div>
+      </div>
+      {/* Buzz */}
+      <div className="bg-accent/20 p-3 rounded-2xl shadow-lg border border-accent/50 space-y-1">
+        <div className="flex justify-between items-center text-xs font-bold text-accent">
+          <p>BUZZ</p>
+          <p>{buzz}/100</p>
+        </div>
+        <Progress value={buzz} className="h-3 [&>div]:bg-gradient-to-r [&>div]:from-accent [&>div]:to-pink-500" />
+      </div>
+      {/* Net Worth & Feat Requests */}
+      <div className="grid grid-cols-2 gap-4">
+        <div className="bg-pink-500/20 text-pink-300 p-3 rounded-2xl text-center shadow-lg border border-pink-500/50">
+          <p className="text-2xl font-bold">{formatNumber(money + ownedProperties.reduce((acc, p) => acc + p.price, 0))}</p>
+          <p className="text-xs font-bold">NET WORTH</p>
+        </div>
+        <div className="bg-pink-500/20 text-pink-300 p-3 rounded-2xl text-center shadow-lg border border-pink-500/50">
+          <p className="text-2xl font-bold">{newEventCount}</p>
+          <p className="text-xs font-bold">FEAT REQUESTS</p>
+        </div>
+      </div>
+
+      {events.length > 0 && events[0].status === 'new' && (
+        <Card className="bg-primary/20 border-primary/50 text-primary-foreground p-4 rounded-2xl shadow-lg">
+          <CardHeader className="p-0 text-center">
+            <CardTitle className="text-lg">New Event!</CardTitle>
+          </CardHeader>
+          <CardContent className="p-0 mt-2 text-center text-sm">
+            <p>{events[0].description}</p>
+          </CardContent>
+        </Card>
+      )}
+
+      <div className="flex justify-between items-end">
+        <div className="w-1/3">
+          {artistImage && <Image src={artistImage.imageUrl} alt="Artist Avatar" width={150} height={200} />}
+        </div>
+        <div className="w-2/3 flex flex-col items-center gap-3">
+          <Button className="w-4/5 bg-primary hover:bg-primary/80 rounded-full font-bold text-lg shadow-lg" onClick={() => setActiveTab('events')}>ACTIONS <Badge className="ml-2 bg-background text-foreground">{newEventCount}</Badge></Button>
+          <Button className="w-4/5 bg-secondary hover:bg-secondary/80 rounded-full font-bold text-lg shadow-lg" onClick={() => setActiveTab('fans')}>ARTISTS</Button>
+          <Button className="w-4/5 bg-secondary hover:bg-secondary/80 rounded-full font-bold text-lg shadow-lg" onClick={() => setActiveTab('unreleased')}>ANALYSIS</Button>
+          <Button onClick={handleNextDay} className="w-4/5 bg-yellow-500 hover:bg-yellow-600 text-black rounded-full font-bold text-lg shadow-lg mt-2">NEXT DAY</Button>
+        </div>
+      </div>
+    </div>
+  );
+
+  const DashboardContent = () => {
+    switch(activeTab) {
+        case 'home':
+            return <MainDashboard />;
+        case 'create':
+            return <MusicCreation persona={persona} onSongSaved={handleSongSaved} />;
+        case 'video':
+            return <VideoProduction releasedSongs={releasedSongs} videos={videos} onShootVideo={handleShootVideo} />;
+        case 'unreleased':
+            return (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Unreleased Songs</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {songs.length > 0 ? (
+                    <Table>
+                      <TableHeader><TableRow><TableHead>Title</TableHead><TableHead>Genre</TableHead></TableRow></TableHeader>
+                      <TableBody>
+                        {songs.map((song, index) => (<TableRow key={index}><TableCell>{song.title}</TableCell><TableCell>{song.genre}</TableCell></TableRow>))}
+                      </TableBody>
+                    </Table>
+                  ) : <p>No unreleased songs.</p>}
+                </CardContent>
+              </Card>
+            );
+        case 'distribution':
+            return <MusicDistribution unreleasedSongs={songs} scheduledSongs={scheduledSongs} onScheduleSong={handleScheduleSong} currentDay={currentDay} />;
+        case 'events':
+            return (
+              <Card>
+                <CardHeader><CardTitle>Career Events</CardTitle></CardHeader>
+                <CardContent>
+                  {events.map((event) => (
+                    <div key={event.id} className="mb-2 p-2 border rounded">
+                      <p>{event.description}</p>
+                      {event.status === 'new' && (
+                        <div className="flex gap-2 mt-2">
+                          <Button size="sm" onClick={() => handleEventResponse(event.id, 'accepted')}>Accept</Button>
+                          <Button size="sm" variant="outline" onClick={() => handleEventResponse(event.id, 'declined')}>Decline</Button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            );
+        case 'tour':
+            return <TourManager persona={persona} artistStatus={artistStatus} />;
+        case 'properties':
+            return <PropertyMarket money={money} ownedProperties={ownedProperties} onBuyProperty={handleBuyProperty} />;
+        case 'phone':
+            return (
+                <div>
+                    {currentApp === 'home' && <p>Phone Home Screen</p>}
+                    {currentApp === 'stagegram' && <SocialFeed persona={persona} followers={followers} initialPosts={socialPosts} />}
+                    {currentApp === 'amplify' && <AmplifyApp persona={persona} releasedSongs={releasedSongs} scheduledSongs={scheduledSongs} monthlyListeners={monthlyListeners} />}
+                    {currentApp === 'vidstream' && <VidStreamApp persona={persona} videos={videos} />}
+                </div>
+            );
+        case 'fans':
+            return <FanManagement />;
+        default:
+            return <MainDashboard />;
+    }
+  };
+
+  const NavLink = ({ value, icon: Icon }: { value: string, icon: React.ElementType }) => (
+      <button 
+        onClick={() => setActiveTab(value)}
+        className={`flex flex-col items-center gap-1 text-xs p-2 rounded-lg ${activeTab === value ? 'text-primary' : 'text-muted-foreground'}`}
+      >
+        <Icon className="w-6 h-6" />
+      </button>
+  );
 
   return (
-    <Tabs defaultValue="music" value={activeTab} onValueChange={setActiveTab} className="w-full">
-      <div className="md:grid md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr] gap-6 md:gap-8">
-        <aside className="hidden md:flex flex-col gap-4 py-4 md:py-6">
-          <header className="px-2">
-            <h2 className="text-2xl font-bold tracking-tight text-primary font-headline">{persona.name}</h2>
-            <p className="text-muted-foreground">{persona.genre} | {artistStatus}</p>
-          </header>
-          <nav className="flex flex-col gap-4">
-            {navLinks()}
-          </nav>
-        </aside>
-
-        <main className="py-4 md:py-6 space-y-6">
-          <div className="flex items-center justify-between gap-4 md:border-b md:pb-4">
-            <div className="md:hidden">
-              <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
-                <SheetTrigger asChild>
-                  <Button variant="outline" size="icon">
-                    <Menu className="h-5 w-5" />
-                    <span className="sr-only">Open Menu</span>
-                  </Button>
-                </SheetTrigger>
-                <SheetContent side="left" className="w-[280px] p-0">
-                  <SheetHeader className="p-4 border-b">
-                    <SheetTitle className="text-2xl font-bold tracking-tight text-primary font-headline text-left">{persona.name}</SheetTitle>
-                    <SheetDescription className="text-left">
-                      {persona.genre} | {artistStatus}
-                    </SheetDescription>
-                  </SheetHeader>
-                  <nav className="flex flex-col gap-1 p-2">
-                    {navLinks(() => setIsSheetOpen(false))}
-                  </nav>
-                </SheetContent>
-              </Sheet>
-            </div>
-            <div className="flex items-center gap-4">
-                {isClient && (
-                    <div className="font-bold text-lg bg-card px-4 py-2 rounded-lg">
-                        ${money.toLocaleString()}
-                    </div>
-                )}
-                <div className="font-bold text-lg hidden md:block">
-                    {dayName}, Week {weekNumber}
-                </div>
-               <Button onClick={handleNextDay} size="sm">
-                <CalendarDays className="w-4 h-4 mr-2" />
-                Next Day
-              </Button>
-            </div>
+    <Tabs defaultValue="home" value={activeTab} onValueChange={setActiveTab} className="w-full max-w-md mx-auto bg-background flex flex-col h-screen">
+      <DashboardHeader currentDay={currentDay} money={money} />
+      <main className="flex-grow overflow-y-auto pb-20">
+        <DashboardContent />
+      </main>
+      <footer className="fixed bottom-0 left-0 right-0 w-full max-w-md mx-auto bg-card border-t border-border">
+          <div className="flex justify-around items-center p-1">
+              <NavLink value="home" icon={HomeIcon} />
+              <NavLink value="create" icon={Guitar} />
+              <NavLink value="distribution" icon={ListMusic} />
+              <NavLink value="tour" icon={Map} />
+              <NavLink value="phone" icon={Smartphone} />
           </div>
-          <DashboardContent />
-        </main>
-      </div>
+      </footer>
     </Tabs>
   );
 });

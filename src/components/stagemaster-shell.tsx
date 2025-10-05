@@ -20,6 +20,7 @@ const defaultGameState: GameState = {
   accumulatedRoyalties: 0,
   scheduledSongs: [],
   socialPosts: [],
+  buzz: 50,
 };
 
 export default function StageMasterShell() {
@@ -64,7 +65,11 @@ export default function StageMasterShell() {
   };
   
   if (!isLoaded) {
-    return null; // Or a loading spinner
+    return (
+        <div className="flex items-center justify-center min-h-screen">
+            <div className="w-16 h-16 border-4 border-dashed rounded-full animate-spin border-primary"></div>
+        </div>
+    );
   }
 
   return (
@@ -76,6 +81,7 @@ export default function StageMasterShell() {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -20 }}
           transition={{ duration: 0.5 }}
+          className="flex items-center justify-center min-h-screen"
         >
           <ArtistPersonaForm onPersonaCreated={handlePersonaCreated} />
         </motion.div>
