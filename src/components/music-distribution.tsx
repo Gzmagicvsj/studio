@@ -227,7 +227,7 @@ const DistributionDashboard: React.FC<DistributionDashboardProps> = ({ partnerNa
                                 <Card key={campaign.id}>
                                     <CardHeader>
                                         <CardTitle className="text-lg">{campaign.name}</CardTitle>
-                                        <CardDescription>{campaign.description}</CardHeader>
+                                        <CardDescription>{campaign.description}</CardDescription>
                                     </CardHeader>
                                     <CardContent className="flex flex-col justify-between h-full">
                                         <p className="font-bold text-primary">${campaign.cost.toLocaleString()}</p>
@@ -261,7 +261,7 @@ const DistributionDashboard: React.FC<DistributionDashboardProps> = ({ partnerNa
                                         <ChartTooltip
                                             cursor={false}
                                             content={<ChartTooltipContent hideLabel />}
-                                        />
+                                        </ChartTooltip>
                                     </RechartsBarChart>
                                 </ChartContainer>
                             </CardContent>
@@ -315,3 +315,5 @@ export default function MusicDistribution({ unreleasedSongs, scheduledSongs, onS
     </Card>
   );
 }
+
+    
