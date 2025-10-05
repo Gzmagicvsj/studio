@@ -5,3 +5,9 @@ export type ArtistPersona = {
   backstory: string;
   style: string;
 };
+
+export type Song = {
+  title: string;
+  genre: string;
+  producer: string;
+};

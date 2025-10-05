@@ -1,19 +1,27 @@
 "use client";
 
-import { Guitar, Map, BarChart4, Users } from 'lucide-react';
+import { Guitar, Map, BarChart4, Users, ListMusic } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import type { ArtistPersona } from '@/lib/types';
+import type { ArtistPersona, Song } from '@/lib/types';
 import MusicCreation from './music-creation';
 import TourManager from './tour-manager';
 import PerformanceSim from './performance-sim';
 import FanManagement from './fan-management';
+import { useState } from 'react';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 
 interface ArtistDashboardProps {
   persona: ArtistPersona;
 }
 
 export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
+  const [songs, setSongs] = useState<Song[]>([]);
+
+  const handleSongSaved = (song: Song) => {
+    setSongs(prevSongs => [...prevSongs, song]);
+  };
+
   return (
     <div className="space-y-8">
       <Card className="border-primary/20 shadow-lg shadow-primary/10">
@@ -27,14 +35,51 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
       </Card>
 
       <Tabs defaultValue="music" className="w-full">
-        <TabsList className="grid w-full grid-cols-4 bg-card border">
-          <TabsTrigger value="music"><Guitar className="w-4 h-4 mr-2" />Music</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-5 bg-card border">
+          <TabsTrigger value="music"><Guitar className="w-4 h-4 mr-2" />Create</TabsTrigger>
+          <TabsTrigger value="unreleased"><ListMusic className="w-4 h-4 mr-2" />Unreleased</TabsTrigger>
           <TabsTrigger value="tour"><Map className="w-4 h-4 mr-2" />Tour</TabsTrigger>
           <TabsTrigger value="performance"><BarChart4 className="w-4 h-4 mr-2" />Performance</TabsTrigger>
           <TabsTrigger value="fans"><Users className="w-4 h-4 mr-2" />Fans</TabsTrigger>
         </TabsList>
         <TabsContent value="music">
-          <MusicCreation persona={persona} />
+          <MusicCreation persona={persona} onSongSaved={handleSongSaved} />
+        </TabsContent>
+        <TabsContent value="unreleased">
+            <Card>
+                <CardHeader>
+                    <CardTitle>Unreleased Songs</CardTitle>
+                    <CardDescription>Your collection of works in progress and upcoming hits.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    {songs.length > 0 ? (
+                         <div className="border rounded-lg">
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                    <TableHead>Title</TableHead>
+                                    <TableHead>Genre</TableHead>
+                                    <TableHead>Producer</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {songs.map((song, index) => (
+                                        <TableRow key={index}>
+                                            <TableCell className="font-medium">{song.title}</TableCell>
+                                            <TableCell>{song.genre}</TableCell>
+                                            <TableCell>{song.producer}</TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
+                        </div>
+                    ) : (
+                        <div className="text-center py-8">
+                            <p className="text-muted-foreground">You haven't saved any songs yet. Go to the "Create" tab to get started!</p>
+                        </div>
+                    )}
+                </CardContent>
+            </Card>
         </TabsContent>
         <TabsContent value="tour">
           <TourManager persona={persona} />

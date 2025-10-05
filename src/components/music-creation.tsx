@@ -3,92 +3,107 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Wand2 } from 'lucide-react';
-import type { ArtistPersona } from '@/lib/types';
-import { handleGenerateSongTitles } from '@/app/actions';
-import { Textarea } from '@/components/ui/textarea';
+import { Disc, Music, User, Wand2 } from 'lucide-react';
+import type { ArtistPersona, Song } from '@/lib/types';
+import { Input } from './ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 
 interface MusicCreationProps {
   persona: ArtistPersona;
+  onSongSaved: (song: Song) => void;
 }
 
-export default function MusicCreation({ persona }: MusicCreationProps) {
-  const { toast } = useToast();
-  const [isLoadingTitles, setIsLoadingTitles] = useState(false);
-  const [songTitles, setSongTitles] = useState<string[]>([]);
-  const [selectedTitle, setSelectedTitle] = useState<string | null>(null);
+const genres = ['Pop', 'Rock', 'Hip-Hop', 'R&B', 'Electronic', 'Country', 'Indie', 'Jazz', 'Classical'];
+const producers = ['Rick Rubin', 'Max Martin', 'Pharrell Williams', 'Linda Perry', 'Dr. Dre', 'Brian Eno', 'Self-produced'];
 
-  const generateTitles = async () => {
-    setIsLoadingTitles(true);
-    setSelectedTitle(null);
-    const result = await handleGenerateSongTitles({
-        artistName: persona.name,
-        artistGenre: persona.genre,
-        artistBackstory: persona.backstory,
-        artistStyle: persona.style,
-        numberOfTitles: 5
+export default function MusicCreation({ persona, onSongSaved }: MusicCreationProps) {
+  const { toast } = useToast();
+  const [songTitle, setSongTitle] = useState('');
+  const [songGenre, setSongGenre] = useState('');
+  const [songProducer, setSongProducer] = useState('');
+
+  const handleSaveSong = () => {
+    if (!songTitle || !songGenre || !songProducer) {
+        toast({
+            variant: 'destructive',
+            title: 'Missing Information',
+            description: 'Please fill out the title, genre, and producer to save the song.',
+        });
+        return;
+    }
+
+    const newSong: Song = {
+      title: songTitle,
+      genre: songGenre,
+      producer: songProducer,
+    };
+    
+    onSongSaved(newSong);
+    
+    toast({
+        title: 'Song Saved!',
+        description: `"${songTitle}" has been added to your unreleased songs.`,
     });
 
-    if (result.error || !result.songTitles) {
-      toast({
-        variant: 'destructive',
-        title: 'Error',
-        description: result.error || 'Could not generate song titles.',
-      });
-    } else {
-      setSongTitles(result.songTitles);
-    }
-    setIsLoadingTitles(false);
+    // Reset form
+    setSongTitle('');
+    setSongGenre('');
+    setSongProducer('');
   };
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Music Creation Studio</CardTitle>
-        <CardDescription>Generate song ideas and write lyrics for your next hit.</CardDescription>
+        <CardTitle>Songwriting Studio</CardTitle>
+        <CardDescription>Craft your next hit single from scratch.</CardDescription>
       </CardHeader>
-      <CardContent className="grid md:grid-cols-2 gap-8">
-        <div className="space-y-4">
-            <h3 className="font-semibold text-lg">1. Generate Song Titles</h3>
-            <Button onClick={generateTitles} disabled={isLoadingTitles} className="bg-accent text-accent-foreground hover:bg-accent/90">
-                {isLoadingTitles ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}
-                Generate Titles
-            </Button>
-            {songTitles.length > 0 && (
-                <Card>
-                    <CardContent className="p-4">
-                        <RadioGroup onValueChange={setSelectedTitle} value={selectedTitle || ''}>
-                            <div className="space-y-2">
-                                {songTitles.map((title, index) => (
-                                    <div key={index} className="flex items-center space-x-2">
-                                        <RadioGroupItem value={title} id={`title-${index}`} />
-                                        <Label htmlFor={`title-${index}`} className="font-normal">{title}</Label>
-                                    </div>
-                                ))}
-                            </div>
-                        </RadioGroup>
-                    </CardContent>
-                </Card>
-            )}
+      <CardContent className="space-y-6">
+        <div className="space-y-2">
+            <Label className="flex items-center gap-2"><Disc /> Song Title</Label>
+            <Input 
+                placeholder="Enter your song title" 
+                value={songTitle}
+                onChange={(e) => setSongTitle(e.target.value)}
+            />
         </div>
-        <div className="space-y-4">
-            <h3 className="font-semibold text-lg">2. Write Lyrics</h3>
-            <Card className="bg-background">
-                <CardHeader>
-                    <CardTitle className="text-primary">{selectedTitle || 'Untitled'}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <Textarea
-                        placeholder="Write your lyrics here..."
-                        className="resize-y min-h-[240px] font-mono text-sm"
-                    />
-                </CardContent>
-            </Card>
+
+        <div className="grid md:grid-cols-2 gap-6">
+            <div className="space-y-2">
+                <Label className="flex items-center gap-2"><Music /> Genre</Label>
+                <Select onValueChange={setSongGenre} value={songGenre}>
+                    <SelectTrigger>
+                        <SelectValue placeholder="Select a genre" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {genres.map(g => <SelectItem key={g} value={g}>{g}</SelectItem>)}
+                    </SelectContent>
+                </Select>
+            </div>
+            <div className="space-y-2">
+                <Label className="flex items-center gap-2"><User /> Producer</Label>
+                <Select onValueChange={setSongProducer} value={songProducer}>
+                     <SelectTrigger>
+                        <SelectValue placeholder="Select a producer" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {producers.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+                    </SelectContent>
+                </Select>
+            </div>
+        </div>
+
+        <div className="flex justify-end pt-4">
+            <Button onClick={handleSaveSong} className="bg-primary text-primary-foreground hover:bg-primary/90">
+                Save Song
+            </Button>
         </div>
       </CardContent>
     </Card>
   );
+}
+
+// We need a Label component for the inputs. Since it's not exported from the form component, let's create a simple one here.
+const Label = ({ className, ...props }: React.ComponentProps<'label'>) => {
+    return <label className={`text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 ${className}`} {...props} />
 }
