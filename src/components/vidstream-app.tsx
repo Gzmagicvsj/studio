@@ -46,7 +46,7 @@ const VideoPlayerView = memo(function VideoPlayerView({ video, channelName, subs
     return (
         <div className="flex-grow overflow-y-auto">
             <div className="relative aspect-video bg-black flex items-center justify-center">
-                <Image src="https://picsum.photos/seed/mainvid/400/225" layout="fill" objectFit="cover" alt="Video thumbnail" />
+                <Image src="https://picsum.photos/seed/mainvid/400/225" fill style={{objectFit:"cover"}} alt="Video thumbnail" />
                 <div className="absolute inset-0 bg-black/30" />
                  <Button onClick={onBack} variant="ghost" size="icon" className="absolute top-2 left-2 bg-black/30 hover:bg-black/50">
                     <ChevronLeft className="w-5 h-5" />
@@ -143,7 +143,7 @@ const ChannelView = memo(function ChannelView({ persona, videos, onVideoSelect, 
 
 
 const HomeView = memo(function HomeView({ onVideoSelect, onChannelSelect }: { onVideoSelect: (video: Video) => void, onChannelSelect: () => void }) {
-    const allVideos = [...suggestedVideos.map(v => ({...v, songTitle: v.title}))];
+    const allVideos = [...suggestedVideos];
     
     return (
         <div className="p-3 space-y-3">
