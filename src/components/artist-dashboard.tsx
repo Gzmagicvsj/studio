@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { Guitar, Map, BarChart4, Users, ListMusic, Rocket, CalendarDays, CalendarCheck, Check, X, Menu, Building, Smartphone, Wifi, BatteryFull, Instagram, UploadCloud, Music, Radio, Podcast } from 'lucide-react';
@@ -14,7 +15,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 import { Button } from './ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from './ui/badge';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetDescription } from './ui/sheet';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from './ui/sheet';
 import PropertyMarket from './property-market';
 import SocialFeed from './social-feed';
 import MusicDistribution from './music-distribution';
@@ -206,7 +207,6 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
                       <TableHead>Title</TableHead>
                       <TableHead>Genre</TableHead>
                       <TableHead>Producer</TableHead>
-                      <TableHead className="text-right">Action</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -215,12 +215,6 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
                         <TableCell className="font-medium">{song.title}</TableCell>
                         <TableCell>{song.genre}</TableCell>
                         <TableCell>{song.producer}</TableCell>
-                        <TableCell className="text-right">
-                          <Button variant="ghost" size="sm" onClick={() => handleReleaseSong(song.title)}>
-                            <Rocket className="w-4 h-4 mr-2" />
-                            Release Song
-                          </Button>
-                        </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -315,7 +309,7 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
         )}
       </TabsContent>
       <TabsContent value="distribution" forceMount hidden={activeTab !== 'distribution'}>
-        <MusicDistribution />
+        <MusicDistribution unreleasedSongs={songs} onReleaseSong={handleReleaseSong} />
       </TabsContent>
       <TabsContent value="performance" forceMount hidden={activeTab !== 'performance'}>
         <PerformanceSim />
