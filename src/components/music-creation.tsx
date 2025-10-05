@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from 'react';
@@ -46,7 +47,7 @@ export default function MusicCreation({ persona, onSongSaved }: MusicCreationPro
       title: songTitle,
       genre: songGenre,
       producer: songProducer,
-      featuredArtist: featuredArtist || undefined,
+      featuredArtist: featuredArtist && featuredArtist !== 'none' ? featuredArtist : undefined,
     };
     
     onSongSaved(newSong);
@@ -111,7 +112,7 @@ export default function MusicCreation({ persona, onSongSaved }: MusicCreationPro
                     <SelectValue placeholder="Select a featured artist" />
                 </SelectTrigger>
                 <SelectContent>
-                    <SelectItem value="">None</SelectItem>
+                    <SelectItem value="none">None</SelectItem>
                     {collaborationArtists.map(a => <SelectItem key={a.id} value={a.name}>{a.name} ({a.genre})</SelectItem>)}
                 </SelectContent>
             </Select>
