@@ -14,6 +14,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 
 interface SocialFeedProps {
   persona: ArtistPersona;
+  followers: number;
 }
 
 const getPlaceholderImage = (id: string) => {
@@ -54,8 +55,15 @@ const posts = [
     },
 ];
 
-const ArtistProfile = ({ persona }: { persona: ArtistPersona }) => {
+const ArtistProfile = ({ persona, followers }: { persona: ArtistPersona, followers: number }) => {
     const artistImage = getPlaceholderImage('persona');
+
+    const formatFollowers = (num: number) => {
+        if (num >= 1000000) return `${(num / 1000000).toFixed(1)}M`;
+        if (num >= 1000) return `${(num / 1000).toFixed(1)}K`;
+        return num.toLocaleString();
+    };
+
     return (
         <div className="p-4 space-y-4">
             <div className="flex items-center gap-4 md:gap-8">
@@ -69,7 +77,7 @@ const ArtistProfile = ({ persona }: { persona: ArtistPersona }) => {
                         <p className="text-muted-foreground">Posts</p>
                     </div>
                     <div>
-                        <p className="font-bold text-lg">1.2M</p>
+                        <p className="font-bold text-lg">{formatFollowers(followers)}</p>
                         <p className="text-muted-foreground">Followers</p>
                     </div>
                     <div>
@@ -147,7 +155,7 @@ const NpcFeed = () => (
 );
 
 
-export default function SocialFeed({ persona }: SocialFeedProps) {
+export default function SocialFeed({ persona, followers }: SocialFeedProps) {
     const artistImage = getPlaceholderImage('persona');
     return (
         <div className="max-w-2xl mx-auto bg-card rounded-lg">
@@ -166,7 +174,7 @@ export default function SocialFeed({ persona }: SocialFeedProps) {
                 <TabsTrigger value="feed"><List className="w-4 h-4 mr-2" />Feed</TabsTrigger>
               </TabsList>
               <TabsContent value="profile">
-                <ArtistProfile persona={persona} />
+                <ArtistProfile persona={persona} followers={followers} />
               </TabsContent>
               <TabsContent value="feed">
                 <NpcFeed />
@@ -176,3 +184,5 @@ export default function SocialFeed({ persona }: SocialFeedProps) {
         </div>
     )
 }
+
+    

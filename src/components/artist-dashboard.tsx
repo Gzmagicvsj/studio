@@ -35,6 +35,13 @@ const potentialEvents = [
     "A brand wants to feature your song in an ad.",
 ];
 
+const popularityMultipliers = {
+    'Rising Star': { followers: 100, streams: 500, earnings: 1000 },
+    'Established Act': { followers: 1000, streams: 5000, earnings: 10000 },
+    'Global Superstar': { followers: 10000, streams: 50000, earnings: 50000 },
+};
+
+
 export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
   const [songs, setSongs] = useState<Song[]>([]);
   const [releasedSongs, setReleasedSongs] = useState<Song[]>([]);
@@ -45,6 +52,8 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
   const [ownedProperties, setOwnedProperties] = useState<Property[]>([]);
   const [currentTime, setCurrentTime] = useState('');
   const [currentApp, setCurrentApp] = useState<'home' | 'stagegram' | 'amplify'>('home');
+  const [followers, setFollowers] = useState(1200);
+  const [monthlyListeners, setMonthlyListeners] = useState(15000);
 
 
   useEffect(() => {
@@ -65,7 +74,8 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
     const songToRelease = songs.find(s => s.title === songTitle);
     if (!songToRelease) return;
 
-    const earnings = Math.floor(Math.random() * 10000) + 5000;
+    const multiplier = popularityMultipliers[persona.popularity] || popularityMultipliers['Rising Star'];
+    const earnings = Math.floor(Math.random() * multiplier.earnings) + (multiplier.earnings / 2);
     setMoney(prevMoney => prevMoney + earnings);
 
     toast({
@@ -73,13 +83,35 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
         description: `"${songTitle}" is out! You earned $${earnings.toLocaleString()}. It's now live on Amplify.`,
     });
 
-    setReleasedSongs(prevSongs => [...prevSongs, songToRelease]);
+    const newStreamCount = Math.floor(Math.random() * 500000) + 100000;
+    const songWithStreams = { ...songToRelease, streams: newStreamCount };
+
+    setReleasedSongs(prevSongs => [...prevSongs, songWithStreams]);
     setSongs(prevSongs => prevSongs.filter(s => s.title !== songTitle));
   }
 
   const handleNextDay = () => {
     const newDay = currentDay + 1;
     setCurrentDay(newDay);
+
+    const multiplier = popularityMultipliers[persona.popularity] || popularityMultipliers['Rising Star'];
+    
+    // Update followers and listeners
+    const newFollowers = Math.floor(Math.random() * multiplier.followers) + (multiplier.followers / 5);
+    const newListeners = Math.floor(Math.random() * multiplier.streams) + (multiplier.streams / 5);
+    setFollowers(f => f + newFollowers);
+    setMonthlyListeners(l => l + newListeners);
+
+    // Update streams for each released song
+    setReleasedSongs(prevSongs => 
+        prevSongs.map(song => {
+            const dailyStreams = Math.floor(Math.random() * multiplier.streams * 0.1) + (multiplier.streams * 0.05);
+            return {
+                ...song,
+                streams: (song.streams || 0) + dailyStreams,
+            };
+        })
+    );
     
     // 50% chance of a new event
     if (Math.random() > 0.5) {
@@ -92,13 +124,13 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
         };
         setEvents(prevEvents => [newEvent, ...prevEvents]);
         toast({
-            title: `New Event!`,
+            title: `New Event on Day ${newDay}!`,
             description: "Check the Events tab for a new opportunity.",
         });
     } else {
         toast({
             title: `Day ${newDay}`,
-            description: "A quiet day. Time to write some music!",
+            description: `Gained ${newFollowers.toLocaleString()} followers and ${newListeners.toLocaleString()} listeners.`,
         });
     }
   };
@@ -296,7 +328,7 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
             <Button onClick={() => setCurrentApp('home')} variant="ghost" className="mb-2">
               &larr; Back to Home Screen
             </Button>
-            <SocialFeed persona={persona} />
+            <SocialFeed persona={persona} followers={followers} />
           </div>
         )}
         {currentApp === 'amplify' && (
@@ -304,7 +336,7 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
             <Button onClick={() => setCurrentApp('home')} variant="ghost" className="mb-2">
               &larr; Back to Home Screen
             </Button>
-            <AmplifyApp persona={persona} releasedSongs={releasedSongs} />
+            <AmplifyApp persona={persona} releasedSongs={releasedSongs} monthlyListeners={monthlyListeners} />
           </div>
         )}
       </TabsContent>
@@ -413,3 +445,5 @@ export default function ArtistDashboard({ persona }: ArtistDashboardProps) {
     </Tabs>
   );
 }
+
+    

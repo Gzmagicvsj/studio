@@ -8,6 +8,7 @@ export type Song = {
   title: string;
   genre: string;
   producer: string;
+  streams?: number;
 };
 
 export type GameEvent = {
@@ -24,3 +25,5 @@ export type Property = {
   price: number;
   description: string;
 };
+
+    

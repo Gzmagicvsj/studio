@@ -15,6 +15,7 @@ import { MoreHorizontal } from 'lucide-react';
 interface AmplifyAppProps {
   persona: ArtistPersona;
   releasedSongs: Song[];
+  monthlyListeners: number;
 }
 
 const getPlaceholderImage = (id: string) => {
@@ -34,8 +35,14 @@ const madeForYou = [
   { name: 'Discover Weekly', description: 'Your weekly mixtape of fresh music.', image: { imageUrl: 'https://picsum.photos/seed/discover/300/300' } },
 ];
 
-const AmplifyArtistProfile = ({ persona, songs }: { persona: ArtistPersona, songs: Song[] }) => {
+const AmplifyArtistProfile = ({ persona, songs, monthlyListeners }: { persona: ArtistPersona, songs: Song[], monthlyListeners: number }) => {
     const artistImage = getPlaceholderImage('persona');
+
+    const formatNumber = (num: number) => {
+        if (num >= 1000000) return `${(num / 1000000).toFixed(1)}M`;
+        if (num >= 1000) return `${(num / 1000).toFixed(1)}K`;
+        return num.toLocaleString();
+    }
 
     return (
         <div className="p-4 space-y-6">
@@ -52,19 +59,19 @@ const AmplifyArtistProfile = ({ persona, songs }: { persona: ArtistPersona, song
                 <div className="absolute bottom-4 left-4">
                     <p className="text-xs">Verified Artist</p>
                     <h1 className="text-5xl font-bold text-white">{persona.name}</h1>
-                    <p className="text-sm text-white/80">1.2M monthly listeners</p>
+                    <p className="text-sm text-white/80">{formatNumber(monthlyListeners)} monthly listeners</p>
                 </div>
             </div>
             
             <div className="space-y-4">
                 <h2 className="text-xl font-bold">Popular</h2>
                 {songs.length > 0 ? (
-                    songs.map((song, index) => (
+                    songs.sort((a,b) => (b.streams || 0) - (a.streams || 0)).map((song, index) => (
                         <div key={index} className="flex items-center gap-4 hover:bg-[#2a2a2a] p-2 rounded-md cursor-pointer">
                             <span className="w-6 text-center text-muted-foreground">{index + 1}</span>
                             <div className="flex-grow">
                                 <p className="font-semibold">{song.title}</p>
-                                <p className="text-xs text-muted-foreground">2,401,888</p>
+                                <p className="text-xs text-muted-foreground">{song.streams ? song.streams.toLocaleString() : 'N/A'}</p>
                             </div>
                             <MoreHorizontal className="w-5 h-5 text-muted-foreground" />
                             <span className="text-sm text-muted-foreground">3:45</span>
@@ -124,7 +131,7 @@ const AmplifyHome = ({ persona, onNavigateToProfile }: { persona: ArtistPersona,
     );
 }
 
-export default function AmplifyApp({ persona, releasedSongs }: AmplifyAppProps) {
+export default function AmplifyApp({ persona, releasedSongs, monthlyListeners }: AmplifyAppProps) {
   const [currentView, setCurrentView] = useState<'home' | 'profile'>('home');
 
   return (
@@ -132,7 +139,7 @@ export default function AmplifyApp({ persona, releasedSongs }: AmplifyAppProps) 
       {/* Main Content */}
       <div className="flex-grow overflow-y-auto p-4">
         {currentView === 'home' && <AmplifyHome persona={persona} onNavigateToProfile={() => setCurrentView('profile')} />}
-        {currentView === 'profile' && <AmplifyArtistProfile persona={persona} songs={releasedSongs} />}
+        {currentView === 'profile' && <AmplifyArtistProfile persona={persona} songs={releasedSongs} monthlyListeners={monthlyListeners} />}
       </div>
 
       {/* Now Playing Bar */}
@@ -141,7 +148,7 @@ export default function AmplifyApp({ persona, releasedSongs }: AmplifyAppProps) 
           <div className="flex items-center gap-3">
              <Image src="https://picsum.photos/seed/nowplaying/64" alt="Cybernetic Dreams" width={48} height={48} className="w-12 h-12 rounded-md" />
             <div>
-              <p className="font-semibold text-sm">Neon Pulse</p>
+              <p className="font-semibold text-sm">{releasedSongs[0]?.title || 'Your First Hit'}</p>
               <p className="text-xs text-zinc-400">{persona.name}</p>
             </div>
           </div>
@@ -178,3 +185,5 @@ export default function AmplifyApp({ persona, releasedSongs }: AmplifyAppProps) 
     </div>
   );
 }
+
+    
