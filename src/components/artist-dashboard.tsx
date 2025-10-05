@@ -41,12 +41,12 @@ const potentialEvents = [
 ];
 
 const statusTiers = {
-    'Unknown Artist':    { followers: 10,     streams: 50,     earnings: 100,  nextFollowerGoal: 1000 },
-    'Local Act':         { followers: 100,    streams: 500,    earnings: 1000, nextFollowerGoal: 5000 },
-    'Rising Star':       { followers: 1000,   streams: 5000,   earnings: 5000, nextFollowerGoal: 50000 },
-    'Established Act':   { followers: 5000,  streams: 25000,  earnings: 10000, nextFollowerGoal: 250000 },
-    'Mainstream Artist': { followers: 10000,  streams: 50000,  earnings: 25000, nextFollowerGoal: 1000000 },
-    'Global Superstar':  { followers: 100000, streams: 500000, earnings: 100000, nextFollowerGoal: Infinity },
+    'Unknown Artist':    { followers: 10,     streams: 50,     earnings: 100,  nextFollowerGoal: 1000, buzzModifier: 1 },
+    'Local Act':         { followers: 100,    streams: 500,    earnings: 1000, nextFollowerGoal: 5000, buzzModifier: 2 },
+    'Rising Star':       { followers: 1000,   streams: 5000,   earnings: 5000, nextFollowerGoal: 50000, buzzModifier: 3 },
+    'Established Act':   { followers: 5000,  streams: 25000,  earnings: 10000, nextFollowerGoal: 250000, buzzModifier: 4 },
+    'Mainstream Artist': { followers: 10000,  streams: 50000,  earnings: 25000, nextFollowerGoal: 1000000, buzzModifier: 5 },
+    'Global Superstar':  { followers: 100000, streams: 500000, earnings: 100000, nextFollowerGoal: Infinity, buzzModifier: 7 },
 };
 
 const daysOfWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -220,7 +220,9 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
             newGameState.events = [newEvent, ...newGameState.events];
         }
 
-        newGameState.buzz = Math.min(100, Math.max(0, newGameState.buzz + (Math.random() > 0.5 ? 1 : -1) * (Math.floor(Math.random() * 5))));
+        const buzzMultiplier = statusTiers[newGameState.artistStatus].buzzModifier;
+        const buzzChange = (Math.random() > 0.5 ? 1 : -1) * (Math.floor(Math.random() * 3) + 1) * buzzMultiplier;
+        newGameState.buzz = Math.min(100, Math.max(0, newGameState.buzz + buzzChange));
 
         return newGameState;
     });
@@ -302,7 +304,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
       <div className="bg-accent/20 p-3 rounded-2xl shadow-lg border border-accent/50 space-y-1">
         <div className="flex justify-between items-center text-xs font-bold text-accent">
           <p>BUZZ</p>
-          <p>{buzz}/100</p>
+          <p>{buzz.toFixed(0)}/100</p>
         </div>
         <Progress value={buzz} className="h-3 [&>div]:bg-gradient-to-r [&>div]:from-accent [&>div]:to-pink-500" />
       </div>
