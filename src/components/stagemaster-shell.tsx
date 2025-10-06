@@ -14,6 +14,7 @@ const defaultGameState: GameState = {
   currentDay: 1,
   events: [],
   featureRequests: [],
+  syncRequests: [],
   money: 1000,
   ownedProperties: [],
   followers: 0,

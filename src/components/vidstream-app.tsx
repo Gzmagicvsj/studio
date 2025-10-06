@@ -6,8 +6,8 @@ import { ThumbsUp, MessageCircle, ChevronDown, User, Search, Home, Clapperboard,
 import { Button } from './ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { Separator } from './ui/separator';
-import type { ArtistPersona, Video } from '@/lib/types';
-import { useState, memo } from 'react';
+import type { ArtistPersona, Video, SyncRequest } from '@/lib/types';
+import { useState, memo, useMemo } from 'react';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import {
   Accordion,
@@ -22,7 +22,7 @@ const formatNumber = (num: number) => {
     return num.toLocaleString();
 };
 
-const suggestedVideos: Video[] = [
+const suggestedVideos: Omit<Video, 'artistSong'>[] = [
     { id: 101, songTitle: "How to Write a Hit Song (In 10 Minutes)", channel: "MusicTheoryPro", views: 1200000, likes: 54000, thumbnail: "https://picsum.photos/seed/vid1/320/180", comments: [], album: 'Tutorials', licenses: 'N/A' },
     { id: 102, songTitle: "The Rise of Indie Pop: A Documentary", channel: "IndieVibes", views: 780000, likes: 32000, thumbnail: "https://picsum.photos/seed/vid2/320/180", comments: [], album: 'Documentaries', licenses: 'N/A' },
     { id: 103, songTitle: "Live at The Grand Arena - Full Concert", channel: "Vex", views: 2500000, likes: 180000, thumbnail: "https://picsum.photos/seed/vid3/320/180", comments: [], album: 'Neon Dystopia (Live)', licenses: 'RouteNote (on behalf of Vex)' },
@@ -46,6 +46,9 @@ const getPlaceholderImage = (id: string) => {
 
 const MusicLicenseInfo = ({ video, persona }: { video: Video, persona: ArtistPersona }) => {
     const isUserVideo = video.channel === persona.name;
+    const artistName = video.artistSong ? persona.name : video.channel;
+    const songTitle = video.artistSong || video.songTitle;
+
     return (
         <div className="bg-[#181818] p-3 rounded-lg text-sm space-y-3">
              <div className="flex items-center gap-4">
@@ -56,17 +59,17 @@ const MusicLicenseInfo = ({ video, persona }: { video: Video, persona: ArtistPer
             <div className="space-y-4 text-xs">
                 <div className="flex justify-between">
                     <span className="text-zinc-400">SONG</span>
-                    <span className="text-blue-400 font-semibold">{video.songTitle}</span>
+                    <span className="text-blue-400 font-semibold">{songTitle}</span>
                 </div>
                 <Separator className="bg-zinc-700" />
                 <div className="flex justify-between">
                     <span className="text-zinc-400">ARTIST</span>
-                    <span className="text-blue-400 font-semibold">{isUserVideo ? persona.name : video.channel}</span>
+                    <span className="text-blue-400 font-semibold">{artistName}</span>
                 </div>
                  <Separator className="bg-zinc-700" />
                 <div className="flex justify-between">
                     <span className="text-zinc-400">ALBUM</span>
-                    <span className="text-blue-400 font-semibold">{video.album || video.songTitle}</span>
+                    <span className="text-blue-400 font-semibold">{video.album || songTitle}</span>
                 </div>
                  <Separator className="bg-zinc-700" />
                 <div className="flex flex-col gap-2">
@@ -94,6 +97,8 @@ const VideoPlayerView = memo(function VideoPlayerView({ video, persona, subscrib
     const commentsForVideo = (video.comments && video.comments.length > 0) ? video.comments : npcComments.slice(0, Math.floor(Math.random() * 3) + 1);
 
     const otherVideos = allVideos.filter(v => v.id !== video.id).sort((a, b) => b.views - a.views);
+    
+    const videoTitle = video.artistSong ? video.songTitle : `${video.songTitle} - Official Music Video`;
 
     return (
         <div className="flex-grow overflow-y-auto bg-black">
@@ -110,12 +115,12 @@ const VideoPlayerView = memo(function VideoPlayerView({ video, persona, subscrib
                 <Accordion type="single" collapsible defaultValue="item-1">
                   <AccordionItem value="item-1" className="border-b-0">
                     <AccordionTrigger className="p-0 hover:no-underline [&[data-state=open]>svg]:text-white">
-                        <h1 className="text-lg font-bold text-white leading-tight text-left">{video.songTitle} - Official Music Video</h1>
+                        <h1 className="text-lg font-bold text-white leading-tight text-left">{videoTitle}</h1>
                     </AccordionTrigger>
                     <AccordionContent className="pt-2">
                         <p className="text-sm text-zinc-400 font-semibold">{formatNumber(video.views)} views</p>
                         <p className="text-sm text-white mt-2">
-                            Official music video for "{video.songTitle}" by {video.channel}.
+                             {isUserVideo ? `Official music video for "${video.songTitle}" by ${video.channel}.` : `Check out this awesome video by ${video.channel} featuring the song "${video.artistSong}"!`}
                             Listen now on Amplify!
                         </p>
                         <Separator className="bg-zinc-700 my-4" />
@@ -177,7 +182,7 @@ const VideoPlayerView = memo(function VideoPlayerView({ video, persona, subscrib
                                <Image src={item.thumbnail} width={160} height={90} alt={item.songTitle} className="w-full h-auto rounded-lg object-cover aspect-video" />
                             </div>
                             <div className="flex-grow">
-                                <h3 className="font-semibold text-sm line-clamp-2 text-white">{item.songTitle}</h3>
+                                <h3 className="font-semibold text-sm line-clamp-2 text-white">{item.artistSong ? item.songTitle : `${item.songTitle} - Official Music Video`}</h3>
                                 <p className="text-xs text-zinc-400">{item.channel}</p>
                                 <p className="text-xs text-zinc-400">{formatNumber(item.views)} views</p>
                             </div>
@@ -237,8 +242,7 @@ const ChannelView = memo(function ChannelView({ persona, videos, followers, onVi
 });
 
 
-const HomeView = memo(function HomeView({ persona, userVideos, onVideoSelect }: { persona: ArtistPersona, userVideos: Video[], onVideoSelect: (video: Video) => void }) {
-    const allVideos = [...userVideos, ...suggestedVideos];
+const HomeView = memo(function HomeView({ allVideos, persona, onVideoSelect }: { allVideos: Video[], persona: ArtistPersona, onVideoSelect: (video: Video) => void }) {
     
     return (
         <div className="p-3 space-y-4">
@@ -257,7 +261,7 @@ const HomeView = memo(function HomeView({ persona, userVideos, onVideoSelect }: 
                             <AvatarFallback>{item.channel.charAt(0)}</AvatarFallback>
                         </Avatar>
                         <div>
-                            <h3 className="font-semibold text-sm line-clamp-2">{item.songTitle}{item.channel === persona.name ? ' - Official Music Video' : ''}</h3>
+                             <h3 className="font-semibold text-sm line-clamp-2">{item.artistSong ? item.songTitle : `${item.songTitle} - Official Music Video`}</h3>
                             <p className="text-xs text-zinc-400">{item.channel} • {formatNumber(item.views)} views</p>
                         </div>
                     </div>
@@ -268,9 +272,29 @@ const HomeView = memo(function HomeView({ persona, userVideos, onVideoSelect }: 
 });
 
 
-const VidStreamApp = memo(function VidStreamApp({ persona, videos, followers }: { persona: ArtistPersona, videos: Video[], followers: number }) {
+const VidStreamApp = memo(function VidStreamApp({ persona, videos, followers, allSyncRequests }: { persona: ArtistPersona, videos: Video[], followers: number, allSyncRequests: SyncRequest[] }) {
     const [currentView, setCurrentView] = useState<'home' | 'video' | 'channel'>('home');
     const [selectedVideo, setSelectedVideo] = useState<Video | null>(null);
+
+    const allVideos = useMemo(() => {
+        const userGeneratedContent: Video[] = allSyncRequests
+            .filter(req => req.status !== 'takedown')
+            .map(req => ({
+                id: req.id,
+                songTitle: req.video.songTitle,
+                channel: req.video.channel,
+                views: Math.floor(req.potentialRoyalties * 25000), // Approximate views based on royalties
+                likes: Math.floor(req.potentialRoyalties * 2500),
+                thumbnail: req.video.thumbnail,
+                comments: [],
+                album: req.playerSong.album,
+                licenses: `${persona.name} (under license to ${req.video.channel})`,
+                artistSong: req.playerSong.title,
+            }));
+        
+        return [...videos, ...suggestedVideos, ...userGeneratedContent];
+    }, [videos, allSyncRequests, persona.name]);
+
 
     const handleVideoSelect = (video: Video) => {
         setSelectedVideo(video);
@@ -286,8 +310,6 @@ const VidStreamApp = memo(function VidStreamApp({ persona, videos, followers }: 
         setSelectedVideo(null);
     }
     
-    const allVideos = [...videos, ...suggestedVideos];
-
     const renderContent = () => {
         switch(currentView) {
             case 'video':
@@ -306,7 +328,7 @@ const VidStreamApp = memo(function VidStreamApp({ persona, videos, followers }: 
                 return <ChannelView persona={persona} videos={videos} followers={followers} onVideoSelect={handleVideoSelect} onBack={resetView} />;
             case 'home':
             default:
-                return <HomeView persona={persona} userVideos={videos} onVideoSelect={handleVideoSelect} />;
+                return <HomeView allVideos={allVideos} persona={persona} onVideoSelect={handleVideoSelect} />;
         }
     }
 

@@ -33,6 +33,7 @@ export type Video = {
   comments: { user: string; text: string; }[];
   album: string;
   licenses: string;
+  artistSong?: string; // Player song used in the video
 }
 
 export type ScheduledSong = {
@@ -47,6 +48,15 @@ export type GameEvent = {
   description: string;
   status: 'new' | 'accepted' | 'declined';
 };
+
+export type SyncRequest = {
+  id: number;
+  day: number;
+  video: Pick<Video, 'id' | 'songTitle' | 'channel' | 'thumbnail'>;
+  playerSong: Pick<Song, 'title' | 'album'>;
+  status: 'pending' | 'approved' | 'takedown';
+  potentialRoyalties: number;
+}
 
 export type FeatureRequest = {
   id: number;
@@ -100,6 +110,7 @@ export interface GameState {
     currentDay: number;
     events: GameEvent[];
     featureRequests: FeatureRequest[];
+    syncRequests: SyncRequest[];
     money: number;
     ownedProperties: Property[];
     followers: number;
