@@ -62,6 +62,7 @@ const chartConfig = {
 
 const marketingCampaigns = [
     { id: 'social', name: 'Social Media Blitz', cost: 500, description: 'Boosts your song on all major social platforms.' },
+    { id: 'blog', name: 'Blog Outreach', cost: 1000, description: 'Pay popular music blogs to write about your new song.' },
     { id: 'playlist', name: 'Playlist Pitching', cost: 1500, description: 'Pitches your song to major playlist curators.' },
     { id: 'influencer', name: 'Influencer Campaign', cost: 3000, description: 'Gets your song in front of popular content creators.' },
 ];
@@ -139,26 +140,23 @@ interface DistributionDashboardProps {
   scheduledSongs: ScheduledSong[];
   currentDay: number;
   onScheduleSong: (song: Song, releaseDay: number) => void;
+  onRunCampaign: (campaignId: string, cost: number) => void;
   onBack: () => void;
 }
 
-function DistributionDashboard({ partnerName, unreleasedSongs, scheduledSongs, currentDay, onScheduleSong, onBack }: DistributionDashboardProps) {
+function DistributionDashboard({ partnerName, unreleasedSongs, scheduledSongs, currentDay, onScheduleSong, onRunCampaign, onBack }: DistributionDashboardProps) {
     const { toast } = useToast();
     const [runningCampaigns, setRunningCampaigns] = useState<string[]>([]);
     const [songToEdit, setSongToEdit] = useState<Song | null>(null);
 
-    const handleRunCampaign = (campaignId: string) => {
+    const handleRunCampaign = (campaignId: string, cost: number) => {
+        onRunCampaign(campaignId, cost);
         setRunningCampaigns(prev => [...prev, campaignId]);
         
-        toast({
-            title: "Campaign Started!",
-            description: `Your marketing campaign is now active.`
-        });
-
-        // Simulate campaign ending
+        // Simulate campaign ending after a few seconds for UI feedback
         setTimeout(() => {
              setRunningCampaigns(prev => prev.filter(id => id !== campaignId));
-        }, 5000);
+        }, 7000);
     }
     
     if (songToEdit) {
@@ -317,18 +315,18 @@ function DistributionDashboard({ partnerName, unreleasedSongs, scheduledSongs, c
                         </Card>
                     </TabsContent>
                     <TabsContent value="marketing" className="mt-4">
-                        <div className="grid gap-4 md:grid-cols-3">
+                        <div className="grid gap-4 md:grid-cols-2">
                             {marketingCampaigns.map(campaign => (
                                 <Card key={campaign.id}>
                                     <CardHeader>
                                         <CardTitle className="text-lg">{campaign.name}</CardTitle>
                                         <CardDescription>{campaign.description}</CardDescription>
                                     </CardHeader>
-                                    <CardContent className="flex flex-col justify-between h-full">
+                                    <CardContent className="flex flex-col justify-between h-full pt-4">
                                         <p className="font-bold text-primary">${campaign.cost.toLocaleString()}</p>
                                         <Button 
                                             className="mt-4 w-full" 
-                                            onClick={() => handleRunCampaign(campaign.id)}
+                                            onClick={() => handleRunCampaign(campaign.id, campaign.cost)}
                                             disabled={runningCampaigns.includes(campaign.id)}
                                         >
                                             {runningCampaigns.includes(campaign.id) ? (
@@ -376,9 +374,10 @@ interface MusicDistributionProps {
     onSetDistributor: (distributorName: string) => void;
     distributor?: string;
     distributorSubscriptionEndDay?: number;
+    onRunCampaign: (campaignId: string, cost: number) => void;
 }
 
-export default function MusicDistribution({ unreleasedSongs, scheduledSongs, onScheduleSong, currentDay, onSetDistributor, distributor, distributorSubscriptionEndDay }: MusicDistributionProps) {
+export default function MusicDistribution({ unreleasedSongs, scheduledSongs, onScheduleSong, currentDay, onSetDistributor, distributor, distributorSubscriptionEndDay, onRunCampaign }: MusicDistributionProps) {
   const [selectedDistributor, setSelectedDistributor] = useState<string | null>(distributor || null);
   
   const handleSelectPartner = (name: string) => {
@@ -386,18 +385,26 @@ export default function MusicDistribution({ unreleasedSongs, scheduledSongs, onS
     setSelectedDistributor(name);
   };
 
+  // This effect ensures that if the distributor is cleared from the main state (e.g., subscription expires),
+  // this component's view resets.
+  useState(() => {
+      setSelectedDistributor(distributor || null);
+  });
+
   const handleBackToSelection = () => {
+    // This function is for UI navigation and doesn't clear the partnership
     setSelectedDistributor(null);
   };
-
+  
   if (selectedDistributor && distributor) {
     return <DistributionDashboard 
         partnerName={selectedDistributor} 
         unreleasedSongs={unreleasedSongs} 
         scheduledSongs={scheduledSongs} 
         onScheduleSong={onScheduleSong} 
-        currentDay={currentDay} 
-        onBack={handleBackToSelection} 
+        currentDay={currentDay}
+        onRunCampaign={onRunCampaign}
+        onBack={() => setSelectedDistributor(null)} // Go back to selection without ending partnership
     />;
   }
 
@@ -422,8 +429,8 @@ export default function MusicDistribution({ unreleasedSongs, scheduledSongs, onS
                     <p className="text-sm font-semibold mt-2">Fee: {distro.fee}</p>
                 </div>
                 <div className="w-full md:w-auto flex-shrink-0">
-                    <Button variant="outline" className="w-full" onClick={() => handleSelectPartner(distro.name)} disabled={!!distributor}>
-                        {distributor === distro.name ? (<><CheckCircle className="w-4 h-4 mr-2" />Current Partner</>) : (<><CheckCircle className="w-4 h-4 mr-2" />Select Partner</>)}
+                    <Button variant="outline" className="w-full" onClick={() => handleSelectPartner(distro.name)} disabled={!!distributor && distributor !== distro.name}>
+                        {distributor === distro.name ? (<><CheckCircle className="w-4 h-4 mr-2" />Manage Partnership</>) : (<><CheckCircle className="w-4 h-4 mr-2" />Select Partner</>)}
                     </Button>
                 </div>
             </Card>

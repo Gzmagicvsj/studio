@@ -171,6 +171,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 case 'video': return boost + (2.0 * decay);
                 case 'feature': return boost + (1.5 * decay);
                 case 'leak': return boost + (1.2 * decay);
+                case 'marketing': return boost + (2.5 * decay);
                 default: return boost;
             }
         }, 1);
@@ -462,6 +463,53 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
         money: prev.money + moneyGained,
     }));
   };
+  
+  const handleMarketingCampaign = useCallback((campaignId: string, cost: number) => {
+    if (gameState.money < cost) {
+      toast({
+        variant: 'destructive',
+        title: 'Insufficient Funds',
+        description: 'You cannot afford this marketing campaign.',
+      });
+      return;
+    }
+
+    let buzzBoost = 0;
+    let activityName = '';
+
+    switch (campaignId) {
+      case 'social':
+        buzzBoost = 10;
+        activityName = 'Social Media Blitz';
+        break;
+      case 'playlist':
+        buzzBoost = 25;
+        activityName = 'Playlist Pitching';
+        break;
+      case 'influencer':
+        buzzBoost = 40;
+        activityName = 'Influencer Campaign';
+        break;
+      case 'blog':
+        buzzBoost = 15;
+        activityName = 'Blog Outreach';
+        break;
+      default:
+        break;
+    }
+
+    setGameState(prev => ({
+      ...prev,
+      money: prev.money - cost,
+      buzz: Math.min(100, prev.buzz + buzzBoost),
+      recentActivity: [...(prev.recentActivity || []), { type: 'marketing', day: prev.currentDay, name: activityName }],
+    }));
+
+    toast({
+      title: 'Campaign Started!',
+      description: `Your "${activityName}" campaign is live, boosting your buzz!`,
+    });
+  }, [gameState.money, toast]);
 
   const { songs, releasedSongs, videos, currentDay, events, money, ownedProperties, followers, monthlyListeners, artistStatus, scheduledSongs, socialPosts, chirps, buzz, featureRequests, distributor, distributorSubscriptionEndDay } = gameState;
   const newEventCount = events.filter(e => e.status === 'new').length;
@@ -612,6 +660,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 onSetDistributor={handleSetDistributor}
                 distributor={distributor}
                 distributorSubscriptionEndDay={distributorSubscriptionEndDay}
+                onRunCampaign={handleMarketingCampaign}
              />;
         case 'events':
             return (

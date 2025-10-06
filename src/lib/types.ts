@@ -85,7 +85,7 @@ import type { SocialPost } from "@/components/social-feed";
 import type { Chirp } from "@/components/chirper-app";
 
 export type RecentActivity = {
-    type: 'release' | 'video' | 'feature' | 'leak';
+    type: 'release' | 'video' | 'feature' | 'leak' | 'marketing';
     day: number;
     name: string;
 }
