@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { Guitar, Map, Users, ListMusic, CalendarCheck, Building, Smartphone, Film, Home as HomeIcon, AppWindow, Video as VideoIcon, Twitter, Handshake } from 'lucide-react';
@@ -141,6 +142,8 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
   useEffect(() => {
     if (isProcessingDay) {
         const processDay = () => {
+            const toastsToShow: Parameters<typeof toast>[0][] = [];
+
             setGameState(prev => {
                 let newGameState = {...prev};
                 const newDay = newGameState.currentDay + 1;
@@ -154,7 +157,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                         const earnings = Math.floor(Math.random() * multiplier.earnings) + (multiplier.earnings / 2);
                         newGameState.accumulatedRoyalties += earnings;
 
-                        toast({
+                        toastsToShow.push({
                             title: "Song Released!",
                             description: `"${scheduledSong.song.title}" is out! Royalties of $${earnings.toLocaleString()} will be paid out at the end of the month.`,
                         });
@@ -177,7 +180,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 // Month-end payout (every 4 weeks / 28 days)
                 if (newDay % 28 === 0) {
                     newGameState.money += newGameState.accumulatedRoyalties;
-                    toast({
+                    toastsToShow.push({
                         title: "Payday!",
                         description: `You received $${newGameState.accumulatedRoyalties.toLocaleString()} in royalties for the month.`,
                         className: "bg-green-500 text-white border-green-500",
@@ -192,7 +195,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                     const nextStatusName = Object.keys(statusTiers)[nextStatusIndex] as ArtistStatus;
                     if (newGameState.followers >= currentTier.nextFollowerGoal) {
                         newGameState.artistStatus = nextStatusName;
-                        toast({
+                        toastsToShow.push({
                             title: "Status Upgrade!",
                             description: `Congratulations! You are now a ${nextStatusName}!`,
                             className: "bg-green-500 text-white border-green-500",
@@ -252,11 +255,15 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
 
                 return newGameState;
             });
+            
+            setTimeout(() => {
+                toastsToShow.forEach(t => toast(t));
+                setIsProcessingDay(false);
+            }, 0);
         }
         processDay();
-        setIsProcessingDay(false);
     }
-  }, [isProcessingDay, collaborationArtists, persona.name, toast]);
+  }, [isProcessingDay, collaborationArtists, toast]);
 
   const handleEventResponse = useCallback((eventId: number, response: 'accepted' | 'declined') => {
     const event = gameState.events.find(e => e.id === eventId);
@@ -357,11 +364,13 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
     if (gameState.followers >= 10000) {
         const multiplier = statusTiers[gameState.artistStatus];
         moneyGained = Math.floor(Math.random() * multiplier.earnings * 0.1) + 50;
-        toast({
-            title: "Post Monetized!",
-            description: `You earned $${moneyGained.toLocaleString()} from your new StageGram post!`,
-            className: "bg-green-500 text-white border-green-500",
-        });
+        setTimeout(() => {
+            toast({
+                title: "Post Monetized!",
+                description: `You earned $${moneyGained.toLocaleString()} from your new StageGram post!`,
+                className: "bg-green-500 text-white border-green-500",
+            });
+        }, 0);
     }
 
     setGameState(prev => ({
