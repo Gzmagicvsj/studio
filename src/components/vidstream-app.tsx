@@ -52,6 +52,8 @@ const VideoPlayerView = memo(function VideoPlayerView({ video, persona, subscrib
         licenseId: 'HRA987213012'
     };
     
+    const isUserVideo = video.channel === persona.name;
+    
     return (
         <div className="flex-grow overflow-y-auto">
             <div className="relative aspect-video bg-black flex items-center justify-center">
@@ -69,12 +71,12 @@ const VideoPlayerView = memo(function VideoPlayerView({ video, persona, subscrib
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                         <Avatar>
-                            <AvatarImage src={video.channel === persona.name ? getPlaceholderImage('persona')?.imageUrl : `https://i.pravatar.cc/150?u=${video.channel}`} alt={video.channel} />
+                            <AvatarImage src={isUserVideo ? getPlaceholderImage('persona')?.imageUrl : `https://i.pravatar.cc/150?u=${video.channel}`} alt={video.channel} />
                             <AvatarFallback>{video.channel.charAt(0)}</AvatarFallback>
                         </Avatar>
                         <div>
                             <p className="font-semibold">{video.channel}</p>
-                            <p className="text-xs text-zinc-400">{formatNumber(subscribers)} subscribers</p>
+                            <p className="text-xs text-zinc-400">{formatNumber(isUserVideo ? subscribers : 1200000)} subscribers</p>
                         </div>
                     </div>
                     <Button size="sm" className="bg-white text-black rounded-full px-4 hover:bg-zinc-200">Subscribe</Button>
@@ -113,7 +115,7 @@ const VideoPlayerView = memo(function VideoPlayerView({ video, persona, subscrib
     );
 });
 
-const ChannelView = memo(function ChannelView({ persona, videos, onVideoSelect, onBack }: { persona: ArtistPersona, videos: Video[], onVideoSelect: (video: Video) => void, onBack: () => void }) {
+const ChannelView = memo(function ChannelView({ persona, videos, followers, onVideoSelect, onBack }: { persona: ArtistPersona, videos: Video[], followers: number, onVideoSelect: (video: Video) => void, onBack: () => void }) {
     const artistImage = getPlaceholderImage('persona');
 
     return (
@@ -126,7 +128,7 @@ const ChannelView = memo(function ChannelView({ persona, videos, onVideoSelect, 
                         <AvatarFallback className="text-4xl">{persona.name.charAt(0)}</AvatarFallback>
                     </Avatar>
                     <h1 className="text-2xl font-bold">{persona.name}</h1>
-                    <p className="text-sm text-zinc-400">@_{persona.name.toLowerCase().replace(' ','')} • 1.2M subscribers • {videos.length} videos</p>
+                    <p className="text-sm text-zinc-400">@_{persona.name.toLowerCase().replace(' ','')} • {formatNumber(followers)} subscribers • {videos.length} videos</p>
                     <Button size="sm" className="bg-white text-black rounded-full px-4 hover:bg-zinc-200 mt-2">Subscribe</Button>
                 </div>
             </div>
@@ -178,7 +180,7 @@ const HomeView = memo(function HomeView({ persona, userVideos, onVideoSelect, on
 });
 
 
-export default function VidStreamApp({ persona, videos }: { persona: ArtistPersona, videos: Video[] }) {
+export default function VidStreamApp({ persona, videos, followers }: { persona: ArtistPersona, videos: Video[], followers: number }) {
     const [currentView, setCurrentView] = useState<'home' | 'video' | 'channel'>('home');
     const [selectedVideo, setSelectedVideo] = useState<Video | null>(null);
 
@@ -199,9 +201,9 @@ export default function VidStreamApp({ persona, videos }: { persona: ArtistPerso
     const renderContent = () => {
         switch(currentView) {
             case 'video':
-                return selectedVideo && <VideoPlayerView video={selectedVideo} persona={persona} subscribers={1200000} onBack={resetView} />;
+                return selectedVideo && <VideoPlayerView video={selectedVideo} persona={persona} subscribers={followers} onBack={resetView} />;
             case 'channel':
-                return <ChannelView persona={persona} videos={videos} onVideoSelect={handleVideoSelect} onBack={resetView} />;
+                return <ChannelView persona={persona} videos={videos} followers={followers} onVideoSelect={handleVideoSelect} onBack={resetView} />;
             case 'home':
             default:
                 return <HomeView persona={persona} userVideos={videos} onVideoSelect={handleVideoSelect} onChannelSelect={handleChannelSelect} />;

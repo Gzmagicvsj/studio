@@ -638,7 +638,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                     {currentApp === 'home' && <PhoneHomeScreen />}
                     {currentApp === 'stagegram' && <SocialFeed persona={persona} followers={followers} initialPosts={socialPosts} onNewPost={handleNewSocialPost} />}
                     {currentApp === 'amplify' && <AmplifyApp persona={persona} releasedSongs={releasedSongs} scheduledSongs={scheduledSongs} monthlyListeners={monthlyListeners} />}
-                    {currentApp === 'vidstream' && <VidStreamApp persona={persona} videos={videos} />}
+                    {currentApp === 'vidstream' && <VidStreamApp persona={persona} videos={videos} followers={followers} />}
                     {currentApp === 'chirper' && <ChirperApp persona={persona} followers={followers} chirps={chirps} onNewChirp={handleNewChirp} />}
                 </div>
             );
