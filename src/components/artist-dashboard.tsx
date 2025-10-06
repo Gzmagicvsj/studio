@@ -151,6 +151,25 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
     }, 0);
   }, [persona.name, toast]);
 
+  const handleTakeDownSong = useCallback((songTitle: string) => {
+    const songToTakeDown = gameState.releasedSongs.find(s => s.title === songTitle);
+    if (!songToTakeDown) return;
+
+    setGameState(prev => ({
+        ...prev,
+        releasedSongs: prev.releasedSongs.filter(s => s.title !== songTitle),
+        songs: [...prev.songs, songToTakeDown], // Move it back to unreleased
+        videos: prev.videos.filter(v => v.songTitle !== songTitle), // Also remove video
+    }));
+
+    setTimeout(() => {
+      toast({
+        title: 'Song Taken Down',
+        description: `"${songTitle}" has been removed from streaming platforms.`,
+      });
+    }, 0);
+  }, [gameState.releasedSongs]);
+
   const handleNextDay = useCallback(() => {
     let toastsToShow: Parameters<typeof toast>[0][] = [];
 
@@ -671,6 +690,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 releasedSongs={releasedSongs}
                 scheduledSongs={scheduledSongs} 
                 onScheduleSong={handleScheduleSong} 
+                onTakeDownSong={handleTakeDownSong}
                 currentDay={currentDay} 
                 onSetDistributor={handleSetDistributor}
                 distributor={distributor}

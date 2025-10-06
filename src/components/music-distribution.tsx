@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from './ui/button';
-import { CheckCircle, Megaphone, DollarSign, Music, BarChart, Loader2, Rocket, Calendar as CalendarIcon, ChevronLeft, ShieldAlert } from 'lucide-react';
+import { CheckCircle, Megaphone, DollarSign, Music, BarChart, Loader2, Rocket, Calendar as CalendarIcon, ChevronLeft, ShieldAlert, DownloadCloud } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartConfig } from '@/components/ui/chart';
 import { Bar } from 'recharts';
@@ -154,11 +154,12 @@ interface DistributionDashboardProps {
   scheduledSongs: ScheduledSong[];
   currentDay: number;
   onScheduleSong: (song: Song, releaseDay: number) => void;
+  onTakeDownSong: (songTitle: string) => void;
   onRunCampaign: (songTitle: string, campaignId: string, cost: number) => void;
   onBack: () => void;
 }
 
-function DistributionDashboard({ partnerName, unreleasedSongs, releasedSongs, scheduledSongs, currentDay, onScheduleSong, onRunCampaign, onBack }: DistributionDashboardProps) {
+function DistributionDashboard({ partnerName, unreleasedSongs, releasedSongs, scheduledSongs, currentDay, onScheduleSong, onTakeDownSong, onRunCampaign, onBack }: DistributionDashboardProps) {
     const { toast } = useToast();
     const [runningCampaigns, setRunningCampaigns] = useState<string[]>([]);
     const [songToEdit, setSongToEdit] = useState<Song | null>(null);
@@ -254,6 +255,64 @@ function DistributionDashboard({ partnerName, unreleasedSongs, releasedSongs, sc
                                 )}
                             </CardContent>
                         </Card>
+
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Live Releases</CardTitle>
+                                <CardDescription>Manage your songs currently on streaming platforms.</CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                {releasedSongs.length > 0 ? (
+                                    <div className="border rounded-lg">
+                                        <Table>
+                                            <TableHeader>
+                                                <TableRow>
+                                                    <TableHead>Title</TableHead>
+                                                    <TableHead>Streams</TableHead>
+                                                    <TableHead className="text-right">Action</TableHead>
+                                                </TableRow>
+                                            </TableHeader>
+                                            <TableBody>
+                                                {releasedSongs.map((song) => (
+                                                    <TableRow key={song.title}>
+                                                        <TableCell className="font-medium">{song.title}</TableCell>
+                                                        <TableCell>{song.streams?.toLocaleString() || 0}</TableCell>
+                                                        <TableCell className="text-right">
+                                                            <AlertDialog>
+                                                                <AlertDialogTrigger asChild>
+                                                                    <Button variant="destructive" size="sm">
+                                                                        <DownloadCloud className="w-4 h-4 mr-2" />
+                                                                        Take Down
+                                                                    </Button>
+                                                                </AlertDialogTrigger>
+                                                                <AlertDialogContent>
+                                                                    <AlertDialogHeader>
+                                                                        <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                                                        <AlertDialogDescription>
+                                                                            Taking down "{song.title}" will remove it from all streaming platforms and stop all royalty generation. This action cannot be undone.
+                                                                        </AlertDialogDescription>
+                                                                    </AlertDialogHeader>
+                                                                    <AlertDialogFooter>
+                                                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                                        <AlertDialogAction onClick={() => onTakeDownSong(song.title)}>Confirm Takedown</AlertDialogAction>
+                                                                    </AlertDialogFooter>
+                                                                </AlertDialogContent>
+                                                            </AlertDialog>
+                                                        </TableCell>
+                                                    </TableRow>
+                                                ))}
+                                            </TableBody>
+                                        </Table>
+                                    </div>
+                                ) : (
+                                    <div className="text-center py-8">
+                                        <p className="text-muted-foreground">No songs are currently live.</p>
+                                    </div>
+                                )}
+                            </CardContent>
+                        </Card>
+
+
                         <Card>
                             <CardHeader>
                                 <CardTitle>Scheduled Releases</CardTitle>
@@ -375,7 +434,7 @@ function DistributionDashboard({ partnerName, unreleasedSongs, releasedSongs, sc
                                             <p className="font-bold text-primary">${campaign.cost.toLocaleString()}</p>
                                             <AlertDialog>
                                                 <AlertDialogTrigger asChild>
-                                                    <Button 
+                                                     <Button 
                                                         className="mt-4 w-full" 
                                                         variant="outline"
                                                         disabled={runningCampaigns.includes(campaign.id) || !selectedSongForCampaign[campaign.id]}
@@ -439,6 +498,7 @@ interface MusicDistributionProps {
     releasedSongs: Song[];
     scheduledSongs: ScheduledSong[];
     onScheduleSong: (song: Song, releaseDay: number) => void;
+    onTakeDownSong: (songTitle: string) => void;
     currentDay: number;
     onSetDistributor: (distributorName: string) => void;
     distributor?: string;
@@ -446,7 +506,7 @@ interface MusicDistributionProps {
     onRunCampaign: (songTitle: string, campaignId: string, cost: number) => void;
 }
 
-export default function MusicDistribution({ unreleasedSongs, releasedSongs, scheduledSongs, onScheduleSong, currentDay, onSetDistributor, distributor, distributorSubscriptionEndDay, onRunCampaign }: MusicDistributionProps) {
+export default function MusicDistribution({ unreleasedSongs, releasedSongs, scheduledSongs, onScheduleSong, onTakeDownSong, currentDay, onSetDistributor, distributor, distributorSubscriptionEndDay, onRunCampaign }: MusicDistributionProps) {
   const [selectedDistributor, setSelectedDistributor] = useState<string | null>(distributor || null);
   
   const handleSelectPartner = (name: string) => {
@@ -471,7 +531,8 @@ export default function MusicDistribution({ unreleasedSongs, releasedSongs, sche
         unreleasedSongs={unreleasedSongs} 
         releasedSongs={releasedSongs}
         scheduledSongs={scheduledSongs} 
-        onScheduleSong={onScheduleSong} 
+        onScheduleSong={onScheduleSong}
+        onTakeDownSong={onTakeDownSong}
         currentDay={currentDay}
         onRunCampaign={onRunCampaign}
         onBack={() => setSelectedDistributor(null)} // Go back to selection without ending partnership
