@@ -232,7 +232,7 @@ const HomeView = memo(function HomeView({ persona, userVideos, onVideoSelect }: 
 });
 
 
-export default function VidStreamApp({ persona, videos, followers }: { persona: ArtistPersona, videos: Video[], followers: number }) {
+const VidStreamApp = memo(function VidStreamApp({ persona, videos, followers }: { persona: ArtistPersona, videos: Video[], followers: number }) {
     const [currentView, setCurrentView] = useState<'home' | 'video' | 'channel'>('home');
     const [selectedVideo, setSelectedVideo] = useState<Video | null>(null);
 
@@ -292,6 +292,8 @@ export default function VidStreamApp({ persona, videos, followers }: { persona: 
             </div>
         </div>
     );
-}
+});
+
+export default VidStreamApp;
 
     
