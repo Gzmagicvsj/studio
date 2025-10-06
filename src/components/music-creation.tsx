@@ -6,13 +6,15 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { Disc, Mic, Music, User, Library, Image as ImageIcon } from 'lucide-react';
+import { Disc, Mic, Music, User, Library, Image as ImageIcon, Sparkles, Loader2, BookOpen, Palette } from 'lucide-react';
 import type { ArtistPersona, Song, CollaborationArtist } from '@/lib/types';
 import { Input } from './ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Label } from './ui/label';
 import { Combobox } from '@/components/ui/combobox';
 import Image from 'next/image';
+import { Textarea } from './ui/textarea';
+import { handleGenerateLyrics } from '@/app/actions';
 
 interface MusicCreationProps {
   persona: ArtistPersona;
@@ -27,10 +29,13 @@ export default function MusicCreation({ persona, onSongSaved, collaborationArtis
   const { toast } = useToast();
   const [songTitle, setSongTitle] = useState('');
   const [songAlbum, setSongAlbum] = useState('');
-  const [songGenre, setSongGenre] = useState('');
+  const [songGenre, setSongGenre] = useState(persona.genre);
   const [songProducer, setSongProducer] = useState('');
   const [featuredArtist, setFeaturedArtist] = useState('');
   const [coverArt, setCoverArt] = useState<string | null>(null);
+  const [backstory, setBackstory] = useState('');
+  const [visualStyle, setVisualStyle] = useState('');
+  const [isGenerating, setIsGenerating] = useState(false);
 
   const handleCoverArtChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -43,15 +48,37 @@ export default function MusicCreation({ persona, onSongSaved, collaborationArtis
     }
   };
 
-  const handleSaveSong = () => {
-    if (!songTitle || !songGenre || !songProducer) {
+  const handleSaveSong = async () => {
+    if (!songTitle || !songGenre || !songProducer || !backstory || !visualStyle) {
         toast({
             variant: 'destructive',
             title: 'Missing Information',
-            description: 'Please fill out the title, genre, and producer to save the song.',
+            description: 'Please fill out all fields to generate and save the song.',
         });
         return;
     }
+
+    setIsGenerating(true);
+
+    const lyricsResult = await handleGenerateLyrics({
+      artistName: persona.name,
+      genre: songGenre,
+      songTitle: songTitle,
+      artistBackstory: backstory,
+      visualStyle: visualStyle,
+    });
+    
+    setIsGenerating(false);
+
+    if (lyricsResult.error || !lyricsResult.lyrics) {
+        toast({
+            variant: 'destructive',
+            title: 'Lyrics Generation Failed',
+            description: lyricsResult.error || 'Could not generate lyrics for the song.',
+        });
+        return;
+    }
+
 
     const newSong: Song = {
       title: songTitle,
@@ -61,22 +88,26 @@ export default function MusicCreation({ persona, onSongSaved, collaborationArtis
       featuredArtist: featuredArtist && featuredArtist !== 'none' ? featuredArtist : undefined,
       duration: `${Math.floor(Math.random() * 3) + 2}:${Math.floor(Math.random() * 60).toString().padStart(2, '0')}`,
       coverArt: coverArt || undefined,
+      lyrics: lyricsResult.lyrics,
+      backstory: backstory,
+      visualStyle: visualStyle,
     };
     
     onSongSaved(newSong);
     
     toast({
         title: 'Song Saved!',
-        description: `"${songTitle}" has been added to your unreleased songs.`,
+        description: `"${songTitle}" has been written and added to your unreleased songs.`,
     });
 
     // Reset form
     setSongTitle('');
     setSongAlbum('');
-    setSongGenre('');
     setSongProducer('');
     setFeaturedArtist('');
     setCoverArt(null);
+    setBackstory('');
+    setVisualStyle('');
   };
 
   const artistOptions = [
@@ -88,7 +119,7 @@ export default function MusicCreation({ persona, onSongSaved, collaborationArtis
     <Card>
       <CardHeader>
         <CardTitle>Songwriting Studio</CardTitle>
-        <CardDescription>Craft your next hit single from scratch.</CardDescription>
+        <CardDescription>Craft your next hit single. Fill in the details and let the AI help you write the lyrics.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
         <div className="grid md:grid-cols-2 gap-6">
@@ -108,6 +139,24 @@ export default function MusicCreation({ persona, onSongSaved, collaborationArtis
                     onChange={(e) => setSongAlbum(e.target.value)}
                 />
             </div>
+        </div>
+        
+        <div className="space-y-2">
+          <Label className="flex items-center gap-2"><BookOpen /> Artist Backstory</Label>
+          <Textarea 
+            placeholder="e.g., A heartbroken wanderer searching for meaning..."
+            value={backstory}
+            onChange={(e) => setBackstory(e.target.value)}
+          />
+        </div>
+
+        <div className="space-y-2">
+          <Label className="flex items-center gap-2"><Palette /> Visual Style</Label>
+          <Input 
+            placeholder="e.g., Neon-soaked cityscapes, vintage film grain"
+            value={visualStyle}
+            onChange={(e) => setVisualStyle(e.target.value)}
+          />
         </div>
 
         <div className="grid md:grid-cols-2 gap-6">
@@ -168,8 +217,9 @@ export default function MusicCreation({ persona, onSongSaved, collaborationArtis
         </div>
 
         <div className="flex justify-end pt-4">
-            <Button onClick={handleSaveSong} className="bg-primary text-primary-foreground hover:bg-primary/90">
-                Save Song
+            <Button onClick={handleSaveSong} disabled={isGenerating} className="bg-primary text-primary-foreground hover:bg-primary/90">
+                {isGenerating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
+                {isGenerating ? 'Generating Lyrics...' : 'Generate & Save Song'}
             </Button>
         </div>
       </CardContent>
