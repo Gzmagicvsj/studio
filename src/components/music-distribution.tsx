@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState } from 'react';
@@ -14,7 +15,7 @@ import type { Song, ScheduledSong } from '@/lib/types';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { Calendar } from './ui/calendar';
-import { addDays, format, differenceInCalendarDays } from 'date-fns';
+import { addDays, format, differenceInCalendarDays, startOfDay } from 'date-fns';
 import { cn } from '@/lib/utils';
 
 const distributors = [
@@ -97,9 +98,8 @@ function DistributionDashboard({ partnerName, unreleasedSongs, scheduledSongs, c
         }
 
         const today = addDays(new Date(2022, 6, 1), currentDay - 1);
-        today.setHours(0,0,0,0);
         
-        const diffDays = differenceInCalendarDays(releaseDate, today);
+        const diffDays = differenceInCalendarDays(releaseDate, startOfDay(today));
 
         onScheduleSong(songTitle, currentDay + diffDays);
         setReleaseDate(undefined);
@@ -163,8 +163,7 @@ function DistributionDashboard({ partnerName, unreleasedSongs, scheduledSongs, c
                                                                         onSelect={setReleaseDate}
                                                                         disabled={(date) => {
                                                                             const today = addDays(new Date(2022, 6, 1), currentDay - 1);
-                                                                            today.setHours(0,0,0,0);
-                                                                            return date < today || date > addDays(today, 90);
+                                                                            return date < startOfDay(today) || date > addDays(startOfDay(today), 90);
                                                                         }}
                                                                         initialFocus
                                                                     />
@@ -323,3 +322,5 @@ export default function MusicDistribution({ unreleasedSongs, scheduledSongs, onS
     </Card>
   );
 }
+
+    
