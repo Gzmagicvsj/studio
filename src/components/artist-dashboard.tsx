@@ -879,13 +879,13 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 <div className="w-14 h-14 bg-black rounded-xl flex items-center justify-center border border-gray-600">
                     <Music2 className="w-8 h-8 text-red-500" />
                 </div>
-                <span className="text-xs">Music</span>
+                <span className="text-xs">Apple Music</span>
             </button>
             <button onClick={() => setCurrentApp('amazonmusic')} className="flex flex-col items-center gap-1 text-white">
                 <div className="w-14 h-14 bg-gray-800 rounded-xl flex items-center justify-center">
                     <Headphones className="w-8 h-8 text-cyan-400" />
                 </div>
-                <span className="text-xs">Music</span>
+                <span className="text-xs">Amazon Music</span>
             </button>
             <button onClick={() => setCurrentApp('youtubemusic')} className="flex flex-col items-center gap-1 text-white">
                 <div className="w-14 h-14 bg-black rounded-xl flex items-center justify-center">
