@@ -2,7 +2,7 @@
 
 "use client";
 
-import { Guitar, Map, Users, ListMusic, CalendarCheck, Building, Smartphone, Film, Home as HomeIcon, AppWindow, Video as VideoIcon, Twitter, Handshake, Podcast, MoreHorizontal, Shield, BadgeCheck, XCircle, FileAudio } from 'lucide-react';
+import { Guitar, Map, Users, ListMusic, CalendarCheck, Building, Smartphone, Film, Home as HomeIcon, AppWindow, Video as VideoIcon, Twitter, Handshake, Podcast, MoreHorizontal, Shield, BadgeCheck, XCircle, FileAudio, Search } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import type { ArtistPersona, GameEvent, Property, ArtistStatus, ScheduledSong, GameState, Video, Song, CollaborationArtist, Chirp, FeatureRequest, RecentActivity, SyncRequest, SampleRequest } from '@/lib/types';
@@ -25,6 +25,7 @@ import { Progress } from './ui/progress';
 import Image from 'next/image';
 import ChirperApp from './chirper-app';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
+import { Input } from './ui/input';
 
 
 interface ArtistDashboardProps {
@@ -89,7 +90,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
   const [gameState, setGameState] = useState<GameState>({...initialState, followers: initialState.followers || 0, monthlyListeners: initialState.monthlyListeners || 0, featureRequests: initialState.featureRequests || [], syncRequests: initialState.syncRequests || [], sampleRequests: initialState.sampleRequests || [] });
   const [collaborationArtists, setCollaborationArtists] = useState<CollaborationArtist[]>(initialCollaborationArtists);
   const { toast } = useToast();
-  const [currentApp, setCurrentApp] = useState<'home' | 'stagegram' | 'amplify' | 'vidstream' | 'chirper'>('home');
+  const [currentApp, setCurrentApp] = useState<'home' | 'stagegram' | 'amplify' | 'vidstream' | 'chirper' | 'search'>('home');
   
   useEffect(() => {
     onStateChange(gameState);
@@ -808,6 +809,26 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
     </div>
   );
 
+  const SearchApp = () => (
+    <div className="p-4 bg-background h-full text-foreground">
+        <div className="flex flex-col items-center justify-center h-full gap-4">
+            <div className="flex items-center gap-1">
+                <span className="text-4xl font-bold text-blue-500">S</span>
+                <span className="text-4xl font-bold text-red-500">t</span>
+                <span className="text-4xl font-bold text-yellow-500">a</span>
+                <span className="text-4xl font-bold text-blue-500">g</span>
+                <span className="text-4xl font-bold text-green-500">e</span>
+                <span className="text-4xl font-bold text-red-500">e</span>
+            </div>
+            <div className="w-full max-w-sm flex items-center border rounded-full px-3 shadow-md">
+                <Search className="text-muted-foreground" />
+                <Input className="border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0" placeholder={`Search for "${persona.name}"`} />
+            </div>
+            <Button>Search</Button>
+        </div>
+    </div>
+  );
+
   const PhoneHomeScreen = () => (
     <div className="p-4 bg-black h-full">
         <div className="grid grid-cols-4 gap-4">
@@ -834,6 +855,12 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                     <Twitter className="w-8 h-8" />
                 </div>
                 <span className="text-xs">Chirper</span>
+            </button>
+            <button onClick={() => setCurrentApp('search')} className="flex flex-col items-center gap-1 text-white">
+                <div className="w-14 h-14 bg-white rounded-lg flex items-center justify-center">
+                    <Search className="w-8 h-8 text-blue-500" />
+                </div>
+                <span className="text-xs">Search</span>
             </button>
         </div>
     </div>
@@ -914,6 +941,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                     {currentApp === 'amplify' && <AmplifyApp persona={persona} releasedSongs={releasedSongs} scheduledSongs={scheduledSongs} monthlyListeners={monthlyListeners} />}
                     {currentApp === 'vidstream' && <VidStreamApp persona={persona} videos={videos} followers={followers} allSyncRequests={syncRequests} />}
                     {currentApp === 'chirper' && <ChirperApp persona={persona} followers={followers} chirps={chirps} onNewChirp={handleNewChirp} />}
+                    {currentApp === 'search' && <SearchApp />}
                 </div>
             );
         case 'artists':
