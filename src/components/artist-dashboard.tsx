@@ -77,7 +77,6 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
   const [collaborationArtists, setCollaborationArtists] = useState<CollaborationArtist[]>(initialCollaborationArtists);
   const { toast } = useToast();
   const [currentApp, setCurrentApp] = useState<'home' | 'stagegram' | 'amplify' | 'vidstream' | 'chirper'>('home');
-  const [isProcessingDay, setIsProcessingDay] = useState(false);
   
   useEffect(() => {
     onStateChange(gameState);
@@ -209,7 +208,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
         let totalDailyStreams = 0;
         newGameState.releasedSongs = newGameState.releasedSongs.map(song => {
             const baseDailyStreams = Math.floor(Math.random() * multiplier.streams * 0.05) + (multiplier.streams * 0.02);
-            const dailyStreams = Math.floor(baseDailyStreams * buzzMultiplier * (song.hasVideo ? 1.5 : 1));
+            const dailyStreams = Math.floor(baseDailyStreams * buzzMultiplier * activityBoost * (song.hasVideo ? 1.5 : 1));
             totalDailyStreams += dailyStreams;
             const royaltyShare = dailyStreams * 0.005;
             newGameState.accumulatedRoyalties += royaltyShare;
@@ -224,7 +223,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
         // Daily video views increase
         newGameState.videos = newGameState.videos.map(video => {
             const baseDailyViews = Math.floor(Math.random() * multiplier.streams * 0.1) + (multiplier.streams * 0.05);
-            const dailyViews = Math.floor(baseDailyViews * buzzMultiplier);
+            const dailyViews = Math.floor(baseDailyViews * buzzMultiplier * activityBoost);
             const dailyLikes = Math.floor(dailyViews * (Math.random() * 0.1 + 0.02)); // 2-12% like rate
             return {
                 ...video,
@@ -509,7 +508,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
       title: 'Campaign Started!',
       description: `Your "${activityName}" campaign is live, boosting your buzz!`,
     });
-  }, [gameState.money, toast]);
+  }, [gameState.money, gameState.currentDay, toast]);
 
   const { songs, releasedSongs, videos, currentDay, events, money, ownedProperties, followers, monthlyListeners, artistStatus, scheduledSongs, socialPosts, chirps, buzz, featureRequests, distributor, distributorSubscriptionEndDay } = gameState;
   const newEventCount = events.filter(e => e.status === 'new').length;
@@ -579,8 +578,8 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
           <Button className="w-4/5 bg-secondary hover:bg-secondary/80 rounded-full font-bold text-lg shadow-lg" onClick={() => setActiveTab('artists')}>ARTISTS</Button>
           <Button className="w-4/5 bg-secondary hover:bg-secondary/80 rounded-full font-bold text-lg shadow-lg" onClick={() => setActiveTab('unreleased')}>UNRELEASED</Button>
           <Button className="w-4/5 bg-secondary hover:bg-secondary/80 rounded-full font-bold text-lg shadow-lg" onClick={() => setActiveTab('video')}>VIDEO PRODUCTION</Button>
-          <Button onClick={handleNextDay} disabled={isProcessingDay} className="w-4/5 bg-yellow-500 hover:bg-yellow-600 text-black rounded-full font-bold text-lg shadow-lg mt-2">
-            {isProcessingDay ? 'Processing...' : 'NEXT DAY'}
+          <Button onClick={handleNextDay} className="w-4/5 bg-yellow-500 hover:bg-yellow-600 text-black rounded-full font-bold text-lg shadow-lg mt-2">
+            NEXT DAY
           </Button>
         </div>
       </div>
@@ -729,3 +728,5 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
   );
 });
 export default ArtistDashboard;
+
+    
