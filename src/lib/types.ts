@@ -108,6 +108,7 @@ export interface GameState {
     buzz: number;
     recentActivity?: RecentActivity[];
     distributor?: string;
+    distributorSubscriptionEndDay?: number;
 }
 
     

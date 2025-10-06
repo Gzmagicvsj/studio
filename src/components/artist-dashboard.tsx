@@ -311,6 +311,17 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
         const buzzChange = (Math.random() - 0.45) * 5 * (activityBoost / 2);
         newGameState.buzz = Math.min(100, Math.max(0, newGameState.buzz + buzzChange));
 
+        // --- Distributor Subscription Check ---
+        if (newGameState.distributorSubscriptionEndDay && newDay >= newGameState.distributorSubscriptionEndDay) {
+            toastsToShow.push({
+                title: 'Distribution Expired',
+                description: `Your partnership with ${newGameState.distributor} has ended. Please select a new partner.`,
+                variant: 'destructive'
+            });
+            newGameState.distributor = undefined;
+            newGameState.distributorSubscriptionEndDay = undefined;
+        }
+
         return newGameState;
     });
     
@@ -416,7 +427,11 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
   };
 
   const handleSetDistributor = useCallback((distributorName: string) => {
-    setGameState(prev => ({ ...prev, distributor: distributorName }));
+    setGameState(prev => ({ 
+        ...prev, 
+        distributor: distributorName,
+        distributorSubscriptionEndDay: prev.currentDay + 28
+    }));
   }, []);
 
   const handleNewSocialPost = (caption: string) => {
@@ -448,7 +463,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
     }));
   };
 
-  const { songs, releasedSongs, videos, currentDay, events, money, ownedProperties, followers, monthlyListeners, artistStatus, scheduledSongs, socialPosts, chirps, buzz, featureRequests } = gameState;
+  const { songs, releasedSongs, videos, currentDay, events, money, ownedProperties, followers, monthlyListeners, artistStatus, scheduledSongs, socialPosts, chirps, buzz, featureRequests, distributor, distributorSubscriptionEndDay } = gameState;
   const newEventCount = events.filter(e => e.status === 'new').length;
   const newFeatRequestCount = featureRequests.filter(r => r.status === 'new').length;
   const [activeTab, setActiveTab] = useState('home');
@@ -589,7 +604,15 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
               </Card>
             );
         case 'distribution':
-            return <MusicDistribution unreleasedSongs={songs} scheduledSongs={scheduledSongs} onScheduleSong={handleScheduleSong} currentDay={currentDay} onSetDistributor={handleSetDistributor} />;
+            return <MusicDistribution 
+                unreleasedSongs={songs} 
+                scheduledSongs={scheduledSongs} 
+                onScheduleSong={handleScheduleSong} 
+                currentDay={currentDay} 
+                onSetDistributor={handleSetDistributor}
+                distributor={distributor}
+                distributorSubscriptionEndDay={distributorSubscriptionEndDay}
+             />;
         case 'events':
             return (
               <Card>
@@ -657,5 +680,3 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
   );
 });
 export default ArtistDashboard;
-
-    

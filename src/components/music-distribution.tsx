@@ -358,18 +358,31 @@ interface MusicDistributionProps {
     onScheduleSong: (song: Song, releaseDay: number) => void;
     currentDay: number;
     onSetDistributor: (distributorName: string) => void;
+    distributor?: string;
+    distributorSubscriptionEndDay?: number;
 }
 
-export default function MusicDistribution({ unreleasedSongs, scheduledSongs, onScheduleSong, currentDay, onSetDistributor }: MusicDistributionProps) {
-  const [selectedDistributor, setSelectedDistributor] = useState<string | null>(null);
-
+export default function MusicDistribution({ unreleasedSongs, scheduledSongs, onScheduleSong, currentDay, onSetDistributor, distributor, distributorSubscriptionEndDay }: MusicDistributionProps) {
+  const [selectedDistributor, setSelectedDistributor] = useState<string | null>(distributor || null);
+  
   const handleSelectPartner = (name: string) => {
     onSetDistributor(name);
     setSelectedDistributor(name);
   };
 
-  if (selectedDistributor) {
-    return <DistributionDashboard partnerName={selectedDistributor} unreleasedSongs={unreleasedSongs} scheduledSongs={scheduledSongs} onScheduleSong={onScheduleSong} currentDay={currentDay} onBack={() => setSelectedDistributor(null)} />;
+  const handleBackToSelection = () => {
+    setSelectedDistributor(null);
+  };
+
+  if (selectedDistributor && distributor) {
+    return <DistributionDashboard 
+        partnerName={selectedDistributor} 
+        unreleasedSongs={unreleasedSongs} 
+        scheduledSongs={scheduledSongs} 
+        onScheduleSong={onScheduleSong} 
+        currentDay={currentDay} 
+        onBack={handleBackToSelection} 
+    />;
   }
 
   return (
@@ -377,6 +390,11 @@ export default function MusicDistribution({ unreleasedSongs, scheduledSongs, onS
       <CardHeader>
         <CardTitle>Music Distribution</CardTitle>
         <CardDescription>Choose a partner to release your music to the world's biggest streaming platforms.</CardDescription>
+        {distributor && distributorSubscriptionEndDay && (
+            <CardDescription className="pt-2 text-primary">
+                Your partnership with {distributor} ends on Day {distributorSubscriptionEndDay}.
+            </CardDescription>
+        )}
       </CardHeader>
       <CardContent className="space-y-6">
         <div className="space-y-4">
@@ -388,9 +406,8 @@ export default function MusicDistribution({ unreleasedSongs, scheduledSongs, onS
                     <p className="text-sm font-semibold mt-2">Fee: {distro.fee}</p>
                 </div>
                 <div className="w-full md:w-auto flex-shrink-0">
-                    <Button variant="outline" className="w-full" onClick={() => handleSelectPartner(distro.name)}>
-                        <CheckCircle className="w-4 h-4 mr-2" />
-                        Select Partner
+                    <Button variant="outline" className="w-full" onClick={() => handleSelectPartner(distro.name)} disabled={!!distributor}>
+                        {distributor === distro.name ? (<><CheckCircle className="w-4 h-4 mr-2" />Current Partner</>) : (<><CheckCircle className="w-4 h-4 mr-2" />Select Partner</>)}
                     </Button>
                 </div>
             </Card>
@@ -400,5 +417,3 @@ export default function MusicDistribution({ unreleasedSongs, scheduledSongs, onS
     </Card>
   );
 }
-
-    
