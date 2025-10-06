@@ -89,16 +89,19 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
   const handleShootVideo = useCallback((songTitle: string) => {
     const multiplier = statusTiers[gameState.artistStatus];
     const newVideo: Video = {
+      id: Date.now(),
       songTitle,
+      channel: persona.name,
       views: Math.floor(Math.random() * multiplier.streams * 100) + (multiplier.streams * 20),
       likes: Math.floor(Math.random() * multiplier.streams * 10) + (multiplier.streams * 2),
+      thumbnail: `https://picsum.photos/seed/${songTitle.replace(/\s/g, '')}/320/180`,
       comments: [],
     };
     setGameState(prev => ({
       ...prev,
       videos: [...prev.videos, newVideo]
     }));
-  }, [gameState.artistStatus]);
+  }, [gameState.artistStatus, persona.name]);
 
   const slugify = (text: string) => text.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]+/g, '');
 
@@ -253,7 +256,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
         processDay();
         setIsProcessingDay(false);
     }
-  }, [isProcessingDay, toast, collaborationArtists]);
+  }, [isProcessingDay, collaborationArtists, persona.name, toast]);
 
   const handleEventResponse = useCallback((eventId: number, response: 'accepted' | 'declined') => {
     const event = gameState.events.find(e => e.id === eventId);
@@ -567,8 +570,8 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
           <div className="flex justify-around items-center p-1">
               <NavLink value="home" icon={HomeIcon}>Home</NavLink>
               <NavLink value="create" icon={Guitar}>Create</NavLink>
+              <NavLink value="video" icon={VideoIcon}>Video</NavLink>
               <NavLink value="distribution" icon={ListMusic}>Release</NavLink>
-              <NavLink value="tour" icon={Map}>Tour</NavLink>
               <NavLink value="phone" icon={Smartphone}>Apps</NavLink>
           </div>
       </footer>

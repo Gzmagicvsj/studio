@@ -17,7 +17,7 @@ const formatNumber = (num: number) => {
     return num.toLocaleString();
 };
 
-const suggestedVideos = [
+const suggestedVideos: Video[] = [
     { id: 1, songTitle: "How to Write a Hit Song (In 10 Minutes)", channel: "MusicTheoryPro", views: 1200000, likes: 54000, thumbnail: "https://picsum.photos/seed/vid1/320/180", comments: [] },
     { id: 2, songTitle: "The Rise of Indie Pop: A Documentary", channel: "IndieVibes", views: 780000, likes: 32000, thumbnail: "https://picsum.photos/seed/vid2/320/180", comments: [] },
     { id: 3, songTitle: "Live at The Grand Arena - Full Concert", channel: "Vex", views: 2500000, likes: 180000, thumbnail: "https://picsum.photos/seed/vid3/320/180", comments: [] },
@@ -46,7 +46,7 @@ const VideoPlayerView = memo(function VideoPlayerView({ video, channelName, subs
     return (
         <div className="flex-grow overflow-y-auto">
             <div className="relative aspect-video bg-black flex items-center justify-center">
-                <Image src="https://picsum.photos/seed/mainvid/400/225" fill style={{objectFit:"cover"}} alt="Video thumbnail" />
+                <Image src={video.thumbnail} fill style={{objectFit:"cover"}} alt="Video thumbnail" />
                 <div className="absolute inset-0 bg-black/30" />
                  <Button onClick={onBack} variant="ghost" size="icon" className="absolute top-2 left-2 bg-black/30 hover:bg-black/50">
                     <ChevronLeft className="w-5 h-5" />
@@ -60,11 +60,11 @@ const VideoPlayerView = memo(function VideoPlayerView({ video, channelName, subs
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                         <Avatar>
-                            <AvatarImage src={getPlaceholderImage('persona')?.imageUrl} alt={channelName} />
+                            <AvatarImage src={video.channel === channelName ? getPlaceholderImage('persona')?.imageUrl : `https://i.pravatar.cc/150?u=${video.channel}`} alt={channelName} />
                             <AvatarFallback>{channelName.charAt(0)}</AvatarFallback>
                         </Avatar>
                         <div>
-                            <p className="font-semibold">{channelName}</p>
+                            <p className="font-semibold">{video.channel}</p>
                             <p className="text-xs text-zinc-400">{formatNumber(subscribers)} subscribers</p>
                         </div>
                     </div>
@@ -117,7 +117,7 @@ const ChannelView = memo(function ChannelView({ persona, videos, onVideoSelect, 
                         <AvatarFallback className="text-4xl">{persona.name.charAt(0)}</AvatarFallback>
                     </Avatar>
                     <h1 className="text-2xl font-bold">{persona.name}</h1>
-                    <p className="text-sm text-zinc-400">@_ {persona.name.toLowerCase().replace(' ','')} • 1.2M subscribers • {videos.length} videos</p>
+                    <p className="text-sm text-zinc-400">@_{persona.name.toLowerCase().replace(' ','')} • 1.2M subscribers • {videos.length} videos</p>
                     <Button size="sm" className="bg-white text-black rounded-full px-4 hover:bg-zinc-200 mt-2">Subscribe</Button>
                 </div>
             </div>
@@ -128,7 +128,7 @@ const ChannelView = memo(function ChannelView({ persona, videos, onVideoSelect, 
             <div className="space-y-2">
                 {videos.map(item => (
                     <div key={item.songTitle} className="flex gap-3 cursor-pointer" onClick={() => onVideoSelect(item)}>
-                        <Image src={"https://picsum.photos/seed/mainvid/320/180"} width={160} height={90} alt={item.songTitle} className="w-40 h-auto rounded-lg" />
+                        <Image src={item.thumbnail} width={160} height={90} alt={item.songTitle} className="w-40 h-auto rounded-lg" />
                         <div>
                             <h3 className="font-semibold text-sm line-clamp-2">{item.songTitle} - Official Music Video</h3>
                             <p className="text-xs text-zinc-400">{formatNumber(item.views)} views</p>
@@ -142,22 +142,22 @@ const ChannelView = memo(function ChannelView({ persona, videos, onVideoSelect, 
 });
 
 
-const HomeView = memo(function HomeView({ onVideoSelect, onChannelSelect }: { onVideoSelect: (video: Video) => void, onChannelSelect: () => void }) {
-    const allVideos = [...suggestedVideos];
+const HomeView = memo(function HomeView({ persona, userVideos, onVideoSelect, onChannelSelect }: { persona: ArtistPersona, userVideos: Video[], onVideoSelect: (video: Video) => void, onChannelSelect: () => void }) {
+    const allVideos = [...userVideos, ...suggestedVideos];
     
     return (
         <div className="p-3 space-y-3">
              <div className="space-y-2">
-                {allVideos.map(item => (
-                    <div key={item.id} className="cursor-pointer" >
+                {allVideos.sort((a,b) => b.views - a.views).map(item => (
+                    <div key={item.id} className="cursor-pointer" onClick={() => onVideoSelect(item)}>
                         <Image src={item.thumbnail} width={400} height={225} alt={item.songTitle} className="w-full h-auto rounded-lg" />
                         <div className="flex gap-3 mt-2">
                             <Avatar className="w-9 h-9">
-                                <AvatarImage src={`https://i.pravatar.cc/150?u=${item.channel}`} alt={item.channel} />
+                                <AvatarImage src={item.channel === persona.name ? getPlaceholderImage('persona')?.imageUrl : `https://i.pravatar.cc/150?u=${item.channel}`} alt={item.channel} />
                                 <AvatarFallback>{item.channel.charAt(0)}</AvatarFallback>
                             </Avatar>
                             <div>
-                                <h3 className="font-semibold text-sm line-clamp-2">{item.songTitle}</h3>
+                                <h3 className="font-semibold text-sm line-clamp-2">{item.songTitle}{item.channel === persona.name ? ' - Official Music Video' : ''}</h3>
                                 <p className="text-xs text-zinc-400">{item.channel} • {formatNumber(item.views)} views</p>
                             </div>
                         </div>
@@ -195,7 +195,7 @@ export default function VidStreamApp({ persona, videos }: { persona: ArtistPerso
                 return <ChannelView persona={persona} videos={videos} onVideoSelect={handleVideoSelect} onBack={resetView} />;
             case 'home':
             default:
-                return <HomeView onVideoSelect={() => {}} onChannelSelect={handleChannelSelect} />;
+                return <HomeView persona={persona} userVideos={videos} onVideoSelect={handleVideoSelect} onChannelSelect={handleChannelSelect} />;
         }
     }
 

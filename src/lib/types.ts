@@ -13,9 +13,12 @@ export type Song = {
 };
 
 export type Video = {
+  id: number;
   songTitle: string;
+  channel: string;
   views: number;
   likes: number;
+  thumbnail: string;
   comments: { user: string; text: string; }[];
 }
 
