@@ -2,7 +2,7 @@
 
 "use client";
 
-import { Guitar, Map, Users, ListMusic, CalendarCheck, Building, Smartphone, Film, Home as HomeIcon, AppWindow, Video as VideoIcon, Twitter, Handshake, Podcast } from 'lucide-react';
+import { Guitar, Map, Users, ListMusic, CalendarCheck, Building, Smartphone, Film, Home as HomeIcon, AppWindow, Video as VideoIcon, Twitter, Handshake, Podcast, MoreHorizontal } from 'lucide-react';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import type { ArtistPersona, GameEvent, Property, ArtistStatus, ScheduledSong, GameState, Video, Song, CollaborationArtist, Chirp, FeatureRequest, RecentActivity } from '@/lib/types';
@@ -643,6 +643,23 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
     </div>
   );
 
+  const MoreScreen = () => (
+    <div className="p-4 space-y-4">
+        <Card>
+            <CardHeader>
+                <CardTitle>More Options</CardTitle>
+                <CardDescription>Access additional features and apps.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                <Button onClick={() => setActiveTab('phone')} className="w-full justify-start">
+                    <Smartphone className="mr-2 h-4 w-4" />
+                    Apps
+                </Button>
+            </CardContent>
+        </Card>
+    </div>
+  );
+
   const PhoneHomeScreen = () => (
     <div className="p-4 bg-black h-full">
         <div className="grid grid-cols-4 gap-4">
@@ -765,6 +782,8 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                     </CardContent>
                 </Card>
             );
+        case 'more':
+            return <MoreScreen />;
         default:
             return <MainDashboard />;
     }
@@ -793,7 +812,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
               <NavLink value="video" icon={VideoIcon}>Video</NavLink>
               <NavLink value="distribution" icon={ListMusic}>Release</NavLink>
               <NavLink value="interviews" icon={Podcast}>Interviews</NavLink>
-              <NavLink value="phone" icon={Smartphone}>Apps</NavLink>
+              <NavLink value="more" icon={MoreHorizontal}>More</NavLink>
           </div>
       </footer>
     </Tabs>
