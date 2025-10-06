@@ -62,24 +62,21 @@ const marketingCampaigns = [
 
 function ReleaseDetails({ song, onBack, onScheduleSong, currentDay }: { song: Song, onBack: () => void, onScheduleSong: (songTitle: string, releaseDay: number) => void, currentDay: number }) {
     const { toast } = useToast();
-    const [releaseDate, setReleaseDate] = useState<Date | undefined>();
+    const [releaseDayOffset, setReleaseDayOffset] = useState<number | null>(null);
     const [writers, setWriters] = useState(song.credits?.writers || '');
     const [publisher, setPublisher] = useState(song.credits?.publisher || '');
 
-    const gameStartDate = startOfDay(new Date(2022, 6, 1));
-    const today = addDays(gameStartDate, currentDay - 1);
-
     const handleScheduleRelease = () => {
-        if (!releaseDate) {
+        if (releaseDayOffset === null) {
             toast({
                 variant: 'destructive',
-                title: 'Select a Date',
-                description: 'Please select a release date for your song.'
+                title: 'Select a Release Option',
+                description: 'Please choose when you want to release your song.'
             });
             return;
         }
 
-        const releaseDay = differenceInCalendarDays(releaseDate, gameStartDate) + 1;
+        const releaseDay = currentDay + releaseDayOffset;
         onScheduleSong(song.title, releaseDay);
     };
 
@@ -99,30 +96,11 @@ function ReleaseDetails({ song, onBack, onScheduleSong, currentDay }: { song: So
             <CardContent className="space-y-6">
                 <div className="space-y-2">
                     <Label htmlFor="release-date">Release Date</Label>
-                    <Popover>
-                        <PopoverTrigger asChild>
-                            <Button
-                                id="release-date"
-                                variant={"outline"}
-                                className={cn(
-                                    "w-full justify-start text-left font-normal",
-                                    !releaseDate && "text-muted-foreground"
-                                )}
-                            >
-                                <CalendarIcon className="mr-2 h-4 w-4" />
-                                {releaseDate ? format(releaseDate, "PPP") : <span>Pick a date</span>}
-                            </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0">
-                            <Calendar
-                                mode="single"
-                                selected={releaseDate}
-                                onSelect={setReleaseDate}
-                                disabled={(date) => date < today || date > addDays(today, 90)}
-                                initialFocus
-                            />
-                        </PopoverContent>
-                    </Popover>
+                    <div className="flex gap-2">
+                        <Button variant={releaseDayOffset === 7 ? "default" : "outline"} onClick={() => setReleaseDayOffset(7)}>In 7 Days</Button>
+                        <Button variant={releaseDayOffset === 14 ? "default" : "outline"} onClick={() => setReleaseDayOffset(14)}>In 14 Days</Button>
+                        <Button variant={releaseDayOffset === 30 ? "default" : "outline"} onClick={() => setReleaseDayOffset(30)}>In 30 Days</Button>
+                    </div>
                 </div>
                 <div className="space-y-4">
                     <h3 className="text-lg font-medium">Credits & Rights</h3>
@@ -137,7 +115,7 @@ function ReleaseDetails({ song, onBack, onScheduleSong, currentDay }: { song: So
                 </div>
 
                 <div className="flex justify-end pt-4">
-                    <Button onClick={handleScheduleRelease} disabled={!releaseDate}>
+                    <Button onClick={handleScheduleRelease} disabled={releaseDayOffset === null}>
                         <Rocket className="w-4 h-4 mr-2" />
                         Schedule Release
                     </Button>
