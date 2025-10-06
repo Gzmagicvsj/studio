@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { Guitar, Map, Users, ListMusic, CalendarCheck, Building, Smartphone, Film, Home as HomeIcon, AppWindow, Video as VideoIcon, Twitter, Handshake } from 'lucide-react';
@@ -642,3 +643,5 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
   );
 });
 export default ArtistDashboard;
+
+    
