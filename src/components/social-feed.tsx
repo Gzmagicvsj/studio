@@ -73,6 +73,17 @@ const npcPosts: SocialPost[] = [
             { id: 1, user: { name: 'MerchCollector', avatar: 'https://i.pravatar.cc/150?u=merchcollector' }, text: "Just ordered the hoodie! So sick." },
         ],
     },
+    {
+        id: 4,
+        user: { name: 'Amplify', avatar: 'https://raw.githubusercontent.com/google/prompt-gallery/main/third_party/firebase/stagemaster/amplify-logo.png' },
+        image: { id: 'top-100-chart', description: 'Top 100 Global chart on Amplify', imageUrl: 'https://picsum.photos/seed/top100/600/600', imageHint: 'music chart' },
+        caption: "Your weekly Top 100: Global is here. A new artist has taken the #1 spot from M83! 🔥 Check out the full chart only on Amplify.",
+        likes: 15280,
+        comments: [
+            { id: 1, user: { name: 'MusicFan', avatar: 'https://i.pravatar.cc/150?u=fan1' }, text: "NO WAY! So deserved." },
+            { id: 2, user: { name: 'ChartWatcher', avatar: 'https://i.pravatar.cc/150?u=fan2' }, text: "The charts are wild this week!" },
+        ],
+    },
 ];
 
 const CreatePostDialog = ({ persona, onNewPost }: { persona: ArtistPersona, onNewPost: (caption: string) => void }) => {
@@ -272,3 +283,5 @@ const SocialFeed = memo(function SocialFeed({ persona, followers, initialPosts =
 });
 
 export default SocialFeed;
+
+    

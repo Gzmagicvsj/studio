@@ -75,6 +75,13 @@ const npcChirps: Chirp[] = [
     },
     {
         id: "npc5",
+        user: { name: 'Amplify', handle: '@amplify', avatar: 'https://raw.githubusercontent.com/google/prompt-gallery/main/third_party/firebase/stagemaster/amplify-logo.png' },
+        content: "The official #AmplifyCharts are in! A new artist just broke into the Top 10. Can you guess who? 👀 See the full chart in the app. #NewMusic #BreakingArtist",
+        likes: 9876, retweets: 4321, replies: 1234,
+        timestamp: new Date(Date.now() - 1000 * 60 * 30).toISOString()
+    },
+    {
+        id: "npc6",
         user: { name: 'MusicNewsDaily', handle: '@musicnews', avatar: 'https://i.pravatar.cc/150?u=news' },
         content: "Industry sources suggest a major label is looking to sign a new indie act. Could it be you? #recorddeal #unsignedartist",
         likes: 1500, retweets: 300, replies: 120,
@@ -210,3 +217,5 @@ export default function ChirperApp({ persona, followers, chirps, onNewChirp }: C
         </div>
     );
 }
+
+    
