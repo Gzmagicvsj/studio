@@ -312,10 +312,16 @@ interface MusicDistributionProps {
     scheduledSongs: ScheduledSong[];
     onScheduleSong: (song: Song, releaseDay: number) => void;
     currentDay: number;
+    onSetDistributor: (distributorName: string) => void;
 }
 
-export default function MusicDistribution({ unreleasedSongs, scheduledSongs, onScheduleSong, currentDay }: MusicDistributionProps) {
+export default function MusicDistribution({ unreleasedSongs, scheduledSongs, onScheduleSong, currentDay, onSetDistributor }: MusicDistributionProps) {
   const [selectedDistributor, setSelectedDistributor] = useState<string | null>(null);
+
+  const handleSelectPartner = (name: string) => {
+    onSetDistributor(name);
+    setSelectedDistributor(name);
+  };
 
   if (selectedDistributor) {
     return <DistributionDashboard partnerName={selectedDistributor} unreleasedSongs={unreleasedSongs} scheduledSongs={scheduledSongs} onScheduleSong={onScheduleSong} currentDay={currentDay} onBack={() => setSelectedDistributor(null)} />;
@@ -337,7 +343,7 @@ export default function MusicDistribution({ unreleasedSongs, scheduledSongs, onS
                     <p className="text-sm font-semibold mt-2">Fee: {distro.fee}</p>
                 </div>
                 <div className="w-full md:w-auto flex-shrink-0">
-                    <Button variant="outline" className="w-full" onClick={() => setSelectedDistributor(distro.name)}>
+                    <Button variant="outline" className="w-full" onClick={() => handleSelectPartner(distro.name)}>
                         <CheckCircle className="w-4 h-4 mr-2" />
                         Select Partner
                     </Button>
@@ -349,3 +355,5 @@ export default function MusicDistribution({ unreleasedSongs, scheduledSongs, onS
     </Card>
   );
 }
+
+    

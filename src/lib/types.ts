@@ -106,4 +106,7 @@ export interface GameState {
     chirps: Chirp[];
     buzz: number;
     recentActivity?: RecentActivity[];
+    distributor?: string;
 }
+
+    

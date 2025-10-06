@@ -90,6 +90,8 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
     const song = gameState.releasedSongs.find(s => s.title === songTitle);
     if (!song) return;
 
+    const distributorName = gameState.distributor || 'Live Life Distro';
+
     const newVideo: Video = {
       id: Date.now(),
       songTitle,
@@ -99,7 +101,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
       thumbnail: `https://picsum.photos/seed/${songTitle.replace(/\s/g, '')}/320/180`,
       comments: [],
       album: song.album,
-      licenses: `RouteNote (on behalf of ${persona.name}); ${song.credits?.publisher || 'Self-Published'}, BMI - Broadcast Music Inc.`
+      licenses: `${distributorName} (on behalf of ${persona.name}); ${song.credits?.publisher || 'Self-Published'}, BMI - Broadcast Music Inc.`
     };
     
     setGameState(prev => ({
@@ -109,11 +111,13 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
       recentActivity: [...(prev.recentActivity || []), { type: 'video', day: prev.currentDay, name: songTitle }],
     }));
 
-    toast({
-        title: "Video Shoot Complete!",
-        description: `The music video for "${songTitle}" is now on VidStream.`,
-    });
-  }, [persona.name, toast, gameState.currentDay, gameState.releasedSongs]);
+    setTimeout(() => {
+      toast({
+          title: "Video Shoot Complete!",
+          description: `The music video for "${songTitle}" is now on VidStream.`,
+      });
+    }, 0);
+  }, [persona.name, toast, gameState.currentDay, gameState.releasedSongs, gameState.distributor]);
 
   const slugify = (text: string) => text.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]+/g, '');
 
@@ -139,10 +143,12 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
         socialPosts: [newPost, ...prev.socialPosts]
     }));
 
-    toast({
-      title: 'Song Scheduled!',
-      description: `"${song.title}" is scheduled for release on Day ${releaseDay}. Pre-order link is live!`,
-    });
+    setTimeout(() => {
+      toast({
+        title: 'Song Scheduled!',
+        description: `"${song.title}" is scheduled for release on Day ${releaseDay}. Pre-order link is live!`,
+      });
+    }, 0);
   }, [persona.name, toast]);
 
   const handleNextDay = useCallback(() => {
@@ -183,19 +189,16 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 const newFollowers = Math.floor(baseFollowers * activityBoost * buzzMultiplier);
                 
                 newGameState.followers += newFollowers;
-                newGameState.monthlyListeners += Math.floor(baseListeners * activityBoost * buzzMultiplier);
+                let newListenerGrowth = Math.floor(baseListeners * activityBoost * buzzMultiplier);
 
 
                 // --- Release and Royalties Logic ---
                 const songsToReleaseToday = newGameState.scheduledSongs.filter(s => s.releaseDay === newDay);
                 if (songsToReleaseToday.length > 0) {
                     songsToReleaseToday.forEach(scheduledSong => {
-                        const earnings = Math.floor(Math.random() * multiplier.earnings) + (multiplier.earnings / 2);
-                        newGameState.accumulatedRoyalties += earnings;
-
                         toastsToShow.push({
                             title: "Song Released!",
-                            description: `"${scheduledSong.song.title}" is out! Royalties of $${earnings.toLocaleString()} will be paid out at the end of the month.`,
+                            description: `"${scheduledSong.song.title}" is out!`,
                         });
 
                         const songWithStreams = { ...scheduledSong.song, streams: 0 };
@@ -218,7 +221,8 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                         streams: (song.streams || 0) + dailyStreams,
                     };
                 });
-                newGameState.monthlyListeners += totalDailyStreams;
+                newListenerGrowth += totalDailyStreams;
+                newGameState.monthlyListeners += newListenerGrowth;
 
                 // Daily video views increase
                 newGameState.videos = newGameState.videos.map(video => {
@@ -396,6 +400,10 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
     }));
   };
 
+  const handleSetDistributor = useCallback((distributorName: string) => {
+    setGameState(prev => ({ ...prev, distributor: distributorName }));
+  }, []);
+
   const handleNewSocialPost = (caption: string) => {
     const newPost: SocialPost = {
         id: Date.now(),
@@ -566,7 +574,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
               </Card>
             );
         case 'distribution':
-            return <MusicDistribution unreleasedSongs={songs} scheduledSongs={scheduledSongs} onScheduleSong={handleScheduleSong} currentDay={currentDay} />;
+            return <MusicDistribution unreleasedSongs={songs} scheduledSongs={scheduledSongs} onScheduleSong={handleScheduleSong} currentDay={currentDay} onSetDistributor={handleSetDistributor} />;
         case 'events':
             return (
               <Card>
@@ -592,7 +600,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
             return (
                 <div className="bg-black rounded-lg h-[700px] flex flex-col">
                     {currentApp === 'home' && <PhoneHomeScreen />}
-                    {currentApp === 'stagegram' && <SocialFeed persona={persona} followers={followers} initialPosts={socialPosts} onNewPost={handleNewPost} />}
+                    {currentApp === 'stagegram' && <SocialFeed persona={persona} followers={followers} initialPosts={socialPosts} onNewPost={handleNewSocialPost} />}
                     {currentApp === 'amplify' && <AmplifyApp persona={persona} releasedSongs={releasedSongs} scheduledSongs={scheduledSongs} monthlyListeners={monthlyListeners} />}
                     {currentApp === 'vidstream' && <VidStreamApp persona={persona} videos={videos} followers={followers} />}
                     {currentApp === 'chirper' && <ChirperApp persona={persona} followers={followers} chirps={chirps} onNewChirp={handleNewChirp} />}
