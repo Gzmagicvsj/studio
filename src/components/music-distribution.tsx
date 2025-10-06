@@ -87,6 +87,8 @@ function DistributionDashboard({ partnerName, unreleasedSongs, scheduledSongs, c
         }, 5000);
     }
 
+    const today = startOfDay(addDays(new Date(2022, 6, 1), currentDay - 1));
+
     const handleScheduleRelease = (songTitle: string) => {
         if (!releaseDate) {
             toast({
@@ -97,9 +99,7 @@ function DistributionDashboard({ partnerName, unreleasedSongs, scheduledSongs, c
             return;
         }
 
-        const today = addDays(new Date(2022, 6, 1), currentDay - 1);
-        
-        const diffDays = differenceInCalendarDays(releaseDate, startOfDay(today));
+        const diffDays = differenceInCalendarDays(releaseDate, today);
 
         onScheduleSong(songTitle, currentDay + diffDays);
         setReleaseDate(undefined);
@@ -161,10 +161,9 @@ function DistributionDashboard({ partnerName, unreleasedSongs, scheduledSongs, c
                                                                         mode="single"
                                                                         selected={releaseDate}
                                                                         onSelect={setReleaseDate}
-                                                                        disabled={(date) => {
-                                                                            const today = addDays(new Date(2022, 6, 1), currentDay - 1);
-                                                                            return date < startOfDay(today) || date > addDays(startOfDay(today), 90);
-                                                                        }}
+                                                                        disabled={(date) =>
+                                                                            date < today || date > addDays(today, 90)
+                                                                        }
                                                                         initialFocus
                                                                     />
                                                                     <div className="p-2 border-t">
@@ -322,5 +321,3 @@ export default function MusicDistribution({ unreleasedSongs, scheduledSongs, onS
     </Card>
   );
 }
-
-    
