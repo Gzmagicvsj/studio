@@ -9,6 +9,12 @@ import { Separator } from './ui/separator';
 import type { ArtistPersona, Video } from '@/lib/types';
 import { useState, memo } from 'react';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion"
 
 const formatNumber = (num: number) => {
     if (num >= 1000000) return `${(num / 1000000).toFixed(1)}M`;
@@ -67,9 +73,20 @@ const VideoPlayerView = memo(function VideoPlayerView({ video, persona, subscrib
             </div>
 
             <div className="p-3 space-y-4">
-                {/* Video Info */}
-                <h1 className="text-lg font-bold text-white leading-tight">{video.songTitle} - Official Music Video</h1>
-                <p className="text-xs text-zinc-400">{formatNumber(video.views)} views</p>
+                <Accordion type="single" collapsible defaultValue="item-1">
+                  <AccordionItem value="item-1" className="border-b-0">
+                    <AccordionTrigger className="p-0 hover:no-underline [&[data-state=open]>svg]:text-white">
+                        <h1 className="text-lg font-bold text-white leading-tight text-left">{video.songTitle} - Official Music Video</h1>
+                    </AccordionTrigger>
+                    <AccordionContent className="pt-2">
+                        <p className="text-sm text-zinc-400 font-semibold">{formatNumber(video.views)} views</p>
+                        <p className="text-sm text-white mt-2">
+                            Official music video for "{video.songTitle}" by {video.channel}.
+                            Listen now on Amplify!
+                        </p>
+                    </AccordionContent>
+                  </AccordionItem>
+                </Accordion>
 
                 {/* Channel & Actions */}
                 <div className="flex items-center justify-between">
@@ -238,7 +255,8 @@ export default function VidStreamApp({ persona, videos, followers }: { persona: 
     const renderContent = () => {
         switch(currentView) {
             case 'video':
-                return selectedVideo && <VideoPlayerView video={selectedVideo} persona={persona} subscribers={followers} allVideos={allVideos} onVideoSelect={handleVideoSelect} onBack={resetView} />;
+                const videoToPlay = allVideos.find(v => v.id === selectedVideo?.id) || null;
+                return videoToPlay && <VideoPlayerView video={videoToPlay} persona={persona} subscribers={followers} allVideos={allVideos} onVideoSelect={handleVideoSelect} onBack={resetView} />;
             case 'channel':
                 return <ChannelView persona={persona} videos={videos} followers={followers} onVideoSelect={handleVideoSelect} onBack={resetView} />;
             case 'home':
