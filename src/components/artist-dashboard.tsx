@@ -4,7 +4,7 @@
 import { Guitar, Map, Users, ListMusic, CalendarCheck, Building, Smartphone, Film, Home as HomeIcon, AppWindow, Video as VideoIcon, Twitter, Handshake } from 'lucide-react';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import type { ArtistPersona, GameEvent, Property, ArtistStatus, ScheduledSong, GameState, Video, Song, CollaborationArtist, Chirp, FeatureRequest } from '@/lib/types';
+import type { ArtistPersona, GameEvent, Property, ArtistStatus, ScheduledSong, GameState, Video, Song, CollaborationArtist, Chirp, FeatureRequest, RecentActivity } from '@/lib/types';
 import MusicCreation from './music-creation';
 import TourManager from './tour-manager';
 import FanManagement from './fan-management';
@@ -87,13 +87,12 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
   }, []);
 
   const handleShootVideo = useCallback((songTitle: string) => {
-    const multiplier = statusTiers[gameState.artistStatus];
     const newVideo: Video = {
       id: Date.now(),
       songTitle,
       channel: persona.name,
-      views: Math.floor(Math.random() * multiplier.streams * 100) + (multiplier.streams * 20),
-      likes: Math.floor(Math.random() * multiplier.streams * 10) + (multiplier.streams * 2),
+      views: 0,
+      likes: 0,
       thumbnail: `https://picsum.photos/seed/${songTitle.replace(/\s/g, '')}/320/180`,
       comments: [],
     };
@@ -109,7 +108,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
         title: "Video Shoot Complete!",
         description: `The music video for "${songTitle}" is now on VidStream.`,
     });
-  }, [gameState.artistStatus, persona.name, toast]);
+  }, [persona.name, toast, gameState.currentDay]);
 
   const slugify = (text: string) => text.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]+/g, '');
 
@@ -156,22 +155,21 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 newGameState.currentDay = newDay;
 
                 // --- Activity Boost Logic ---
-                // Clean up old activities (older than 7 days)
                 newGameState.recentActivity = (newGameState.recentActivity || []).filter(act => newDay - act.day <= 7);
 
                 const activityBoost = newGameState.recentActivity.reduce((boost, act) => {
                     const daysSince = newDay - act.day;
-                    const decay = 1 / (daysSince + 1); // Boost decays over time
+                    const decay = 1 / (daysSince + 1);
                     switch (act.type) {
                         case 'release': return boost + (3.0 * decay);
                         case 'video': return boost + (2.0 * decay);
                         case 'feature': return boost + (1.5 * decay);
                         default: return boost;
                     }
-                }, 1); // Start with a base of 1
+                }, 1);
 
                 const multiplier = statusTiers[newGameState.artistStatus];
-                const buzzMultiplier = 1 + (newGameState.buzz / 100); // Buzz gives up to 100% boost
+                const buzzMultiplier = 1 + (newGameState.buzz / 100);
 
                 // --- Follower and Listener Growth ---
                 const baseFollowers = Math.floor(Math.random() * multiplier.followers) + Math.floor(multiplier.followers / 10);
@@ -196,11 +194,8 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                             description: `"${scheduledSong.song.title}" is out! Royalties of $${earnings.toLocaleString()} will be paid out at the end of the month.`,
                         });
 
-                        const newStreamCount = Math.floor(Math.random() * multiplier.streams * 50) + (multiplier.streams * 10);
-                        const songWithStreams = { ...scheduledSong.song, streams: newStreamCount };
+                        const songWithStreams = { ...scheduledSong.song, streams: 0 };
                         newGameState.releasedSongs = [...newGameState.releasedSongs, songWithStreams];
-
-                        // Add to recent activity
                         newGameState.recentActivity = [...(newGameState.recentActivity || []), { type: 'release', day: newDay, name: scheduledSong.song.title }];
                     });
                     newGameState.scheduledSongs = newGameState.scheduledSongs.filter(s => s.releaseDay !== newDay);
@@ -210,7 +205,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 let totalDailyStreams = 0;
                 newGameState.releasedSongs = newGameState.releasedSongs.map(song => {
                     const baseDailyStreams = Math.floor(Math.random() * multiplier.streams * 0.05) + (multiplier.streams * 0.02);
-                    const dailyStreams = Math.floor(baseDailyStreams * buzzMultiplier * (song.hasVideo ? 1.5 : 1)); // 50% stream boost if video exists
+                    const dailyStreams = Math.floor(baseDailyStreams * buzzMultiplier * (song.hasVideo ? 1.5 : 1));
                     totalDailyStreams += dailyStreams;
                     const royaltyShare = dailyStreams * 0.005;
                     newGameState.accumulatedRoyalties += royaltyShare;
@@ -284,7 +279,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 }
 
                 // --- Buzz Fluctuation ---
-                const buzzChange = (Math.random() - 0.45) * 5 * (activityBoost / 2); // Random fluctuation, pushed positive by activity
+                const buzzChange = (Math.random() - 0.45) * 5 * (activityBoost / 2);
                 newGameState.buzz = Math.min(100, Math.max(0, newGameState.buzz + buzzChange));
 
                 return newGameState;
@@ -321,7 +316,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
     if (!request) return;
 
     let moneyGained = 0;
-    let newActivity = {};
+    let newActivity: RecentActivity | null = null;
     if (response === 'accepted') {
         moneyGained = request.offer;
         newActivity = { type: 'feature', day: gameState.currentDay, name: request.artist.name };
@@ -339,7 +334,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
         ...prev,
         featureRequests: prev.featureRequests.map(r => r.id === requestId ? { ...r, status: response } : r),
         money: prev.money + moneyGained,
-        recentActivity: response === 'accepted' ? [...(prev.recentActivity || []), newActivity] : prev.recentActivity
+        recentActivity: response === 'accepted' && newActivity ? [...(prev.recentActivity || []), newActivity] : prev.recentActivity
     }));
   }, [gameState.featureRequests, gameState.currentDay, toast]);
 
