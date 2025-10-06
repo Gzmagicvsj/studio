@@ -79,8 +79,8 @@ function ReleaseDetails({ song, onBack, onScheduleSong, currentDay }: { song: So
             return;
         }
 
-        const diffDays = differenceInCalendarDays(releaseDate, today);
-        onScheduleSong(song.title, currentDay + diffDays);
+        const releaseDay = differenceInCalendarDays(releaseDate, gameStartDate) + 1;
+        onScheduleSong(song.title, releaseDay);
     };
 
     return (
