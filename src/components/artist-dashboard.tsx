@@ -2,7 +2,7 @@
 
 "use client";
 
-import { Guitar, Map, Users, ListMusic, CalendarCheck, Building, Smartphone, Film, Home as HomeIcon, AppWindow, Video as VideoIcon, Twitter, Handshake, Podcast, MoreHorizontal, Shield, BadgeCheck, XCircle, FileAudio, Search } from 'lucide-react';
+import { Guitar, Map, Users, ListMusic, CalendarCheck, Building, Smartphone, Film, Home as HomeIcon, AppWindow, Video as VideoIcon, Twitter, Handshake, Podcast, MoreHorizontal, Shield, BadgeCheck, XCircle, FileAudio, Search, Music2, Headphones, Cloud, Disc } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import type { ArtistPersona, GameEvent, Property, ArtistStatus, ScheduledSong, GameState, Video, Song, CollaborationArtist, Chirp, FeatureRequest, RecentActivity, SyncRequest, SampleRequest } from '@/lib/types';
@@ -90,7 +90,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
   const [gameState, setGameState] = useState<GameState>({...initialState, followers: initialState.followers || 0, monthlyListeners: initialState.monthlyListeners || 0, featureRequests: initialState.featureRequests || [], syncRequests: initialState.syncRequests || [], sampleRequests: initialState.sampleRequests || [] });
   const [collaborationArtists, setCollaborationArtists] = useState<CollaborationArtist[]>(initialCollaborationArtists);
   const { toast } = useToast();
-  const [currentApp, setCurrentApp] = useState<'home' | 'stagegram' | 'amplify' | 'vidstream' | 'chirper' | 'search'>('home');
+  const [currentApp, setCurrentApp] = useState<'home' | 'stagegram' | 'amplify' | 'vidstream' | 'chirper' | 'search' | 'applemusic' | 'amazonmusic' | 'youtubemusic' | 'soundcloud'>('home');
   
   useEffect(() => {
     onStateChange(gameState);
@@ -829,9 +829,21 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
     </div>
   );
 
+  const AppPlaceholder = ({ appName, icon: Icon, color }: { appName: string, icon: React.ElementType, color: string }) => (
+    <div className="flex flex-col items-center justify-center h-full gap-4 text-white p-4 text-center">
+        <div className="w-24 h-24 rounded-3xl flex items-center justify-center" style={{ backgroundColor: color }}>
+            <Icon className="w-14 h-14 text-white" />
+        </div>
+        <h2 className="text-3xl font-bold">{appName}</h2>
+        <p className="text-muted-foreground">This app is currently under development.</p>
+        <h3 className="text-xl font-bold mt-8">Coming Soon!</h3>
+        <Button onClick={() => setCurrentApp('home')} variant="outline" className="mt-4 bg-transparent">Back to Home</Button>
+    </div>
+  );
+
   const PhoneHomeScreen = () => (
     <div className="p-4 bg-black h-full">
-        <div className="grid grid-cols-4 gap-4">
+        <div className="grid grid-cols-4 gap-y-6 gap-x-4">
             <button onClick={() => setCurrentApp('stagegram')} className="flex flex-col items-center gap-1 text-white">
                 <div className="w-14 h-14 bg-gradient-to-br from-yellow-400 via-red-500 to-purple-600 rounded-lg flex items-center justify-center">
                     <AppWindow className="w-8 h-8" />
@@ -845,22 +857,46 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 <span className="text-xs">Amplify</span>
             </button>
             <button onClick={() => setCurrentApp('vidstream')} className="flex flex-col items-center gap-1 text-white">
-                <div className="w-14 h-14 bg-red-600 rounded-lg flex items-center justify-center">
+                <div className="w-14 h-14 bg-red-600 rounded-xl flex items-center justify-center">
                     <VideoIcon className="w-8 h-8" />
                 </div>
                 <span className="text-xs">VidStream</span>
             </button>
             <button onClick={() => setCurrentApp('chirper')} className="flex flex-col items-center gap-1 text-white">
-                <div className="w-14 h-14 bg-blue-500 rounded-lg flex items-center justify-center">
+                <div className="w-14 h-14 bg-blue-500 rounded-xl flex items-center justify-center">
                     <Twitter className="w-8 h-8" />
                 </div>
                 <span className="text-xs">Chirper</span>
             </button>
             <button onClick={() => setCurrentApp('search')} className="flex flex-col items-center gap-1 text-white">
-                <div className="w-14 h-14 bg-white rounded-lg flex items-center justify-center">
+                <div className="w-14 h-14 bg-white rounded-xl flex items-center justify-center">
                     <Search className="w-8 h-8 text-blue-500" />
                 </div>
                 <span className="text-xs">Search</span>
+            </button>
+            <button onClick={() => setCurrentApp('applemusic')} className="flex flex-col items-center gap-1 text-white">
+                <div className="w-14 h-14 bg-black rounded-xl flex items-center justify-center border border-gray-600">
+                    <Music2 className="w-8 h-8 text-red-500" />
+                </div>
+                <span className="text-xs">Music</span>
+            </button>
+            <button onClick={() => setCurrentApp('amazonmusic')} className="flex flex-col items-center gap-1 text-white">
+                <div className="w-14 h-14 bg-gray-800 rounded-xl flex items-center justify-center">
+                    <Headphones className="w-8 h-8 text-cyan-400" />
+                </div>
+                <span className="text-xs">Music</span>
+            </button>
+            <button onClick={() => setCurrentApp('youtubemusic')} className="flex flex-col items-center gap-1 text-white">
+                <div className="w-14 h-14 bg-black rounded-xl flex items-center justify-center">
+                    <Disc className="w-8 h-8 text-red-500" />
+                </div>
+                <span className="text-xs">YT Music</span>
+            </button>
+             <button onClick={() => setCurrentApp('soundcloud')} className="flex flex-col items-center gap-1 text-white">
+                <div className="w-14 h-14 bg-orange-500 rounded-xl flex items-center justify-center">
+                    <Cloud className="w-8 h-8 text-white" />
+                </div>
+                <span className="text-xs">SoundCloud</span>
             </button>
         </div>
     </div>
@@ -942,6 +978,10 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                     {currentApp === 'vidstream' && <VidStreamApp persona={persona} videos={videos} followers={followers} allSyncRequests={syncRequests} />}
                     {currentApp === 'chirper' && <ChirperApp persona={persona} followers={followers} chirps={chirps} onNewChirp={handleNewChirp} />}
                     {currentApp === 'search' && <SearchApp />}
+                    {currentApp === 'applemusic' && <AppPlaceholder appName="Music" icon={Music2} color="#f94c57" />}
+                    {currentApp === 'amazonmusic' && <AppPlaceholder appName="Music" icon={Headphones} color="#00d1db" />}
+                    {currentApp === 'youtubemusic' && <AppPlaceholder appName="YT Music" icon={Disc} color="#ff0000" />}
+                    {currentApp === 'soundcloud' && <AppPlaceholder appName="SoundCloud" icon={Cloud} color="#ff5500" />}
                 </div>
             );
         case 'artists':
@@ -1074,3 +1114,5 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
   );
 });
 export default ArtistDashboard;
+
+    
