@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview Generates song lyrics based on the artist's persona, genre, and song title.
@@ -14,8 +15,6 @@ const GenerateLyricsInputSchema = z.object({
   artistName: z.string().describe('The name of the artist.'),
   genre: z.string().describe('The genre of the song.'),
   songTitle: z.string().describe('The title of the song.'),
-  artistBackstory: z.string().describe('The backstory of the artist.'),
-  visualStyle: z.string().describe('The visual style of the artist.'),
 });
 export type GenerateLyricsInput = z.infer<typeof GenerateLyricsInputSchema>;
 
@@ -37,10 +36,8 @@ const prompt = ai.definePrompt({
 Artist Name: {{{artistName}}}
 Genre: {{{genre}}}
 Song Title: {{{songTitle}}}
-Artist Backstory: {{{artistBackstory}}}
-Visual Style: {{{visualStyle}}}
 
-Write lyrics that are appropriate for the artist persona and the style that they are aiming for. Focus on writing lyrics that tell some sort of story.
+Write lyrics that are appropriate for the artist's genre. Focus on writing lyrics that tell some sort of story.
 `,
 });
 
