@@ -304,7 +304,7 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
     }
   };
 
-  const nowPlayingSong = releasedSongs && releasedSongs.length > 0 ? [...releasedSongs].sort((a, b) => (b.streams || 0) - (a.streams || 0))[0] : null;
+  const nowPlayingSong = releasedSongs.length > 0 ? [...releasedSongs].sort((a, b) => (b.streams || 0) - (a.streams || 0))[0] : null;
 
   return (
     <div className="w-full max-w-md mx-auto bg-[#121212] text-white rounded-2xl shadow-2xl overflow-hidden flex flex-col h-[700px]">
@@ -369,7 +369,3 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
 });
 
 export default AmplifyApp;
-
-    
-    
-    
