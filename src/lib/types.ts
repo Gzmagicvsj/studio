@@ -87,7 +87,9 @@ import type { Chirp } from "@/components/chirper-app";
 export type RecentActivity = {
     type: 'release' | 'video' | 'feature' | 'leak' | 'marketing';
     day: number;
-    name: string;
+    name: string; // For marketing, this is the song title. For others, it's the item name.
+    campaignType?: string; // e.g., 'social', 'playlist'
+    boostStrength?: number; // For marketing, the strength of the boost
 }
     
 export interface GameState {

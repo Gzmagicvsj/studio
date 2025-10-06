@@ -162,7 +162,8 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
         // --- Activity Boost Logic ---
         newGameState.recentActivity = (newGameState.recentActivity || []).filter(act => newDay - act.day <= 7);
 
-        const activityBoost = newGameState.recentActivity.reduce((boost, act) => {
+        const generalActivityBoost = newGameState.recentActivity.reduce((boost, act) => {
+            if (act.type === 'marketing') return boost; // Marketing boost is song-specific
             const daysSince = newDay - act.day;
             const decay = 1 / (daysSince + 1);
             switch (act.type) {
@@ -170,7 +171,6 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 case 'video': return boost + (2.0 * decay);
                 case 'feature': return boost + (1.5 * decay);
                 case 'leak': return boost + (1.2 * decay);
-                case 'marketing': return boost + (2.5 * decay);
                 default: return boost;
             }
         }, 1);
@@ -182,10 +182,10 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
         const baseFollowers = Math.floor(Math.random() * multiplier.followers) + Math.floor(multiplier.followers / 10);
         const baseListeners = Math.floor(Math.random() * multiplier.streams * 0.5) + Math.floor(multiplier.streams / 10);
 
-        const newFollowers = Math.floor(baseFollowers * activityBoost * buzzMultiplier);
+        const newFollowers = Math.floor(baseFollowers * generalActivityBoost * buzzMultiplier);
         
         newGameState.followers += newFollowers;
-        let newListenerGrowth = Math.floor(baseListeners * activityBoost * buzzMultiplier);
+        let newListenerGrowth = Math.floor(baseListeners * generalActivityBoost * buzzMultiplier);
 
 
         // --- Release and Royalties Logic ---
@@ -207,8 +207,18 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
         // Daily stream increases for released songs
         let totalDailyStreams = 0;
         newGameState.releasedSongs = newGameState.releasedSongs.map(song => {
+            // Calculate song-specific marketing boost
+            const marketingBoost = newGameState.recentActivity?.reduce((boost, act) => {
+                if (act.type === 'marketing' && act.name === song.title) {
+                    const daysSince = newDay - act.day;
+                    const decay = 1 / (daysSince + 1);
+                    return boost + (act.boostStrength * decay);
+                }
+                return boost;
+            }, 1) || 1;
+
             const baseDailyStreams = Math.floor(Math.random() * multiplier.streams * 0.05) + (multiplier.streams * 0.02);
-            const dailyStreams = Math.floor(baseDailyStreams * buzzMultiplier * activityBoost * (song.hasVideo ? 1.5 : 1));
+            const dailyStreams = Math.floor(baseDailyStreams * buzzMultiplier * generalActivityBoost * marketingBoost * (song.hasVideo ? 1.5 : 1));
             totalDailyStreams += dailyStreams;
             const royaltyShare = dailyStreams * 0.005;
             newGameState.accumulatedRoyalties += royaltyShare;
@@ -223,7 +233,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
         // Daily video views increase
         newGameState.videos = newGameState.videos.map(video => {
             const baseDailyViews = Math.floor(Math.random() * multiplier.streams * 0.1) + (multiplier.streams * 0.05);
-            const dailyViews = Math.floor(baseDailyViews * buzzMultiplier * activityBoost);
+            const dailyViews = Math.floor(baseDailyViews * buzzMultiplier * generalActivityBoost);
             const dailyLikes = Math.floor(dailyViews * (Math.random() * 0.1 + 0.02)); // 2-12% like rate
             return {
                 ...video,
@@ -308,7 +318,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
         }
 
         // --- Buzz Fluctuation ---
-        const buzzChange = (Math.random() - 0.45) * 5 * (activityBoost / 2);
+        const buzzChange = (Math.random() - 0.45) * 5 * (generalActivityBoost / 2);
         newGameState.buzz = Math.min(100, Math.max(0, newGameState.buzz + buzzChange));
 
         // --- Distributor Subscription Check ---
@@ -463,7 +473,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
     }));
   };
   
-  const handleMarketingCampaign = useCallback((campaignId: string, cost: number) => {
+  const handleMarketingCampaign = useCallback((songTitle: string, campaignId: string, cost: number) => {
     if (gameState.money < cost) {
       toast({
         variant: 'destructive',
@@ -474,24 +484,29 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
     }
 
     let buzzBoost = 0;
-    let activityName = '';
+    let campaignName = '';
+    let boostStrength = 0; // New variable for song-specific boost
 
     switch (campaignId) {
       case 'social':
         buzzBoost = 10;
-        activityName = 'Social Media Blitz';
+        campaignName = 'Social Media Blitz';
+        boostStrength = 2.5;
         break;
       case 'playlist':
         buzzBoost = 25;
-        activityName = 'Playlist Pitching';
+        campaignName = 'Playlist Pitching';
+        boostStrength = 5.0;
         break;
       case 'influencer':
         buzzBoost = 40;
-        activityName = 'Influencer Campaign';
+        campaignName = 'Influencer Campaign';
+        boostStrength = 8.0;
         break;
       case 'blog':
         buzzBoost = 15;
-        activityName = 'Blog Outreach';
+        campaignName = 'Blog Outreach';
+        boostStrength = 3.0;
         break;
       default:
         break;
@@ -501,12 +516,12 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
       ...prev,
       money: prev.money - cost,
       buzz: Math.min(100, prev.buzz + buzzBoost),
-      recentActivity: [...(prev.recentActivity || []), { type: 'marketing', day: prev.currentDay, name: activityName }],
+      recentActivity: [...(prev.recentActivity || []), { type: 'marketing', day: prev.currentDay, name: songTitle, boostStrength, campaignType: campaignId }],
     }));
 
     toast({
       title: 'Campaign Started!',
-      description: `Your "${activityName}" campaign is live, boosting your buzz!`,
+      description: `Your "${campaignName}" campaign for "${songTitle}" is live!`,
     });
   }, [gameState.money, gameState.currentDay, toast]);
 
@@ -653,6 +668,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
         case 'distribution':
             return <MusicDistribution 
                 unreleasedSongs={songs} 
+                releasedSongs={releasedSongs}
                 scheduledSongs={scheduledSongs} 
                 onScheduleSong={handleScheduleSong} 
                 currentDay={currentDay} 

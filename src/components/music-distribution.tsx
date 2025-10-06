@@ -32,6 +32,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 
 
 const getPlaceholderImage = (id: string) => {
@@ -149,20 +150,33 @@ function ReleaseDetails({ song, onBack, onScheduleSong, currentDay }: { song: So
 interface DistributionDashboardProps {
   partnerName: string;
   unreleasedSongs: Song[];
+  releasedSongs: Song[];
   scheduledSongs: ScheduledSong[];
   currentDay: number;
   onScheduleSong: (song: Song, releaseDay: number) => void;
-  onRunCampaign: (campaignId: string, cost: number) => void;
+  onRunCampaign: (songTitle: string, campaignId: string, cost: number) => void;
   onBack: () => void;
 }
 
-function DistributionDashboard({ partnerName, unreleasedSongs, scheduledSongs, currentDay, onScheduleSong, onRunCampaign, onBack }: DistributionDashboardProps) {
+function DistributionDashboard({ partnerName, unreleasedSongs, releasedSongs, scheduledSongs, currentDay, onScheduleSong, onRunCampaign, onBack }: DistributionDashboardProps) {
     const { toast } = useToast();
     const [runningCampaigns, setRunningCampaigns] = useState<string[]>([]);
     const [songToEdit, setSongToEdit] = useState<Song | null>(null);
+    const [selectedSongForCampaign, setSelectedSongForCampaign] = useState<Record<string, string>>({});
+
 
     const handleRunCampaign = (campaignId: string, cost: number) => {
-        onRunCampaign(campaignId, cost);
+        const songTitle = selectedSongForCampaign[campaignId];
+        if (!songTitle) {
+            toast({
+                variant: 'destructive',
+                title: 'No Song Selected',
+                description: 'Please select a song to run the campaign for.',
+            });
+            return;
+        }
+
+        onRunCampaign(songTitle, campaignId, cost);
         setRunningCampaigns(prev => [...prev, campaignId]);
         
         // Simulate campaign ending after a few seconds for UI feedback
@@ -329,43 +343,67 @@ function DistributionDashboard({ partnerName, unreleasedSongs, scheduledSongs, c
                     <TabsContent value="marketing" className="mt-4">
                         <div className="grid gap-4 md:grid-cols-2">
                             {marketingCampaigns.map(campaign => (
-                                <Card key={campaign.id}>
+                                <Card key={campaign.id} className="flex flex-col">
                                     <CardHeader>
                                         <CardTitle className="text-lg">{campaign.name}</CardTitle>
                                         <CardDescription>{campaign.description}</CardDescription>
                                     </CardHeader>
-                                    <CardContent className="flex flex-col justify-between h-full pt-4">
-                                        <p className="font-bold text-primary">${campaign.cost.toLocaleString()}</p>
-                                        <AlertDialog>
-                                            <AlertDialogTrigger asChild>
-                                                <Button 
-                                                    className="mt-4 w-full" 
-                                                    variant="outline"
-                                                    disabled={runningCampaigns.includes(campaign.id)}
-                                                >
-                                                    {runningCampaigns.includes(campaign.id) ? (
-                                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                    <CardContent className="flex flex-col flex-grow justify-between gap-4 pt-4">
+                                        <div className="space-y-2">
+                                            <Label htmlFor={`song-select-${campaign.id}`}>Select a song to promote</Label>
+                                            <Select
+                                                value={selectedSongForCampaign[campaign.id] || ''}
+                                                onValueChange={(value) => {
+                                                    setSelectedSongForCampaign(prev => ({...prev, [campaign.id]: value}))
+                                                }}
+                                            >
+                                                <SelectTrigger id={`song-select-${campaign.id}`}>
+                                                    <SelectValue placeholder="Select a song" />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    {releasedSongs.length > 0 ? (
+                                                        releasedSongs.map(song => (
+                                                            <SelectItem key={song.title} value={song.title}>{song.title}</SelectItem>
+                                                        ))
                                                     ) : (
-                                                        <Megaphone className="w-4 h-4 mr-2" />
+                                                        <div className="p-2 text-sm text-muted-foreground">No released songs available.</div>
                                                     )}
-                                                    {runningCampaigns.includes(campaign.id) ? 'Running...' : 'Select Package'}
-                                                </Button>
-                                            </AlertDialogTrigger>
-                                            <AlertDialogContent>
-                                                <AlertDialogHeader>
-                                                <AlertDialogTitle>Confirm Marketing Campaign</AlertDialogTitle>
-                                                <AlertDialogDescription>
-                                                    Are you sure you want to purchase the "{campaign.name}" package for ${campaign.cost.toLocaleString()}? This action cannot be undone.
-                                                </AlertDialogDescription>
-                                                </AlertDialogHeader>
-                                                <AlertDialogFooter>
-                                                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                                <AlertDialogAction onClick={() => handleRunCampaign(campaign.id, campaign.cost)}>
-                                                    Run Campaign
-                                                </AlertDialogAction>
-                                                </AlertDialogFooter>
-                                            </AlertDialogContent>
-                                        </AlertDialog>
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+                                        <div>
+                                            <p className="font-bold text-primary">${campaign.cost.toLocaleString()}</p>
+                                            <AlertDialog>
+                                                <AlertDialogTrigger asChild>
+                                                    <Button 
+                                                        className="mt-4 w-full" 
+                                                        variant="outline"
+                                                        disabled={runningCampaigns.includes(campaign.id) || !selectedSongForCampaign[campaign.id]}
+                                                    >
+                                                        {runningCampaigns.includes(campaign.id) ? (
+                                                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                                        ) : (
+                                                            <Megaphone className="w-4 h-4 mr-2" />
+                                                        )}
+                                                        {runningCampaigns.includes(campaign.id) ? 'Running...' : 'Select Package'}
+                                                    </Button>
+                                                </AlertDialogTrigger>
+                                                <AlertDialogContent>
+                                                    <AlertDialogHeader>
+                                                    <AlertDialogTitle>Confirm Marketing Campaign</AlertDialogTitle>
+                                                    <AlertDialogDescription>
+                                                        Are you sure you want to purchase the "{campaign.name}" package for "${campaign.cost.toLocaleString()}" for the song "{selectedSongForCampaign[campaign.id]}"? This action cannot be undone.
+                                                    </AlertDialogDescription>
+                                                    </AlertDialogHeader>
+                                                    <AlertDialogFooter>
+                                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                    <AlertDialogAction onClick={() => handleRunCampaign(campaign.id, campaign.cost)}>
+                                                        Run Campaign
+                                                    </AlertDialogAction>
+                                                    </AlertDialogFooter>
+                                                </AlertDialogContent>
+                                            </AlertDialog>
+                                        </div>
                                     </CardContent>
                                 </Card>
                             ))}
@@ -398,16 +436,17 @@ function DistributionDashboard({ partnerName, unreleasedSongs, scheduledSongs, c
 
 interface MusicDistributionProps {
     unreleasedSongs: Song[];
+    releasedSongs: Song[];
     scheduledSongs: ScheduledSong[];
     onScheduleSong: (song: Song, releaseDay: number) => void;
     currentDay: number;
     onSetDistributor: (distributorName: string) => void;
     distributor?: string;
     distributorSubscriptionEndDay?: number;
-    onRunCampaign: (campaignId: string, cost: number) => void;
+    onRunCampaign: (songTitle: string, campaignId: string, cost: number) => void;
 }
 
-export default function MusicDistribution({ unreleasedSongs, scheduledSongs, onScheduleSong, currentDay, onSetDistributor, distributor, distributorSubscriptionEndDay, onRunCampaign }: MusicDistributionProps) {
+export default function MusicDistribution({ unreleasedSongs, releasedSongs, scheduledSongs, onScheduleSong, currentDay, onSetDistributor, distributor, distributorSubscriptionEndDay, onRunCampaign }: MusicDistributionProps) {
   const [selectedDistributor, setSelectedDistributor] = useState<string | null>(distributor || null);
   
   const handleSelectPartner = (name: string) => {
@@ -430,6 +469,7 @@ export default function MusicDistribution({ unreleasedSongs, scheduledSongs, onS
     return <DistributionDashboard 
         partnerName={selectedDistributor} 
         unreleasedSongs={unreleasedSongs} 
+        releasedSongs={releasedSongs}
         scheduledSongs={scheduledSongs} 
         onScheduleSong={onScheduleSong} 
         currentDay={currentDay}
@@ -459,9 +499,25 @@ export default function MusicDistribution({ unreleasedSongs, scheduledSongs, onS
                     <p className="text-sm font-semibold mt-2">Fee: {distro.fee}</p>
                 </div>
                 <div className="w-full md:w-auto flex-shrink-0">
-                    <Button variant="outline" className="w-full" onClick={() => handleSelectPartner(distro.name)} disabled={!!distributor && distributor !== distro.name}>
-                        {distributor === distro.name ? (<><CheckCircle className="w-4 h-4 mr-2" />Manage Partnership</>) : (<><CheckCircle className="w-4 h-4 mr-2" />Select Partner</>)}
-                    </Button>
+                    <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                            <Button variant="outline" className="w-full" disabled={!!distributor && distributor !== distro.name}>
+                                {distributor === distro.name ? (<><CheckCircle className="w-4 h-4 mr-2" />Manage Partnership</>) : (<><CheckCircle className="w-4 h-4 mr-2" />Select Partner</>)}
+                            </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                            <AlertDialogHeader>
+                                <AlertDialogTitle>Confirm Partnership</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                    Are you sure you want to partner with {distro.name}? Their fee is {distro.fee}. This partnership will last for 28 days.
+                                </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => handleSelectPartner(distro.name)}>Confirm</AlertDialogAction>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                    </AlertDialog>
                 </div>
             </Card>
           ))}
