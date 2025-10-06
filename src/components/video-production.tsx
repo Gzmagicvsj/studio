@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -60,11 +61,11 @@ export default function VideoProduction({ releasedSongs, videos, onShootVideo }:
                                             <Button 
                                                 size="sm" 
                                                 variant="outline"
-                                                disabled={hasVideo(song.title)}
+                                                disabled={song.hasVideo}
                                                 onClick={() => handleShoot(song.title)}
                                             >
                                                 <Film className="w-4 h-4 mr-2" />
-                                                {hasVideo(song.title) ? 'Video Exists' : 'Shoot Video'}
+                                                {song.hasVideo ? 'Video Exists' : 'Shoot Video'}
                                             </Button>
                                         </TableCell>
                                     </TableRow>

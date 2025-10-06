@@ -100,24 +100,24 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
     };
     setGameState(prev => ({
       ...prev,
-      videos: [...prev.videos, newVideo]
+      videos: [...prev.videos, newVideo],
+      recentActivity: [...(prev.recentActivity || []), { type: 'video', day: prev.currentDay, name: songTitle }],
     }));
   }, [gameState.artistStatus, persona.name]);
 
   const slugify = (text: string) => text.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]+/g, '');
 
-  const handleScheduleSong = useCallback((songTitle: string, releaseDay: number) => {
-    const songToSchedule = gameState.songs.find(s => s.title === songTitle);
-    if (!songToSchedule) return;
+  const handleScheduleSong = useCallback((song: Song, releaseDay: number) => {
+    if (!song) return;
 
-    const preOrderLink = `${slugify(persona.name)}.ink/${slugify(songToSchedule.title)}`;
+    const preOrderLink = `${slugify(persona.name)}.ink/${slugify(song.title)}`;
     
-    const newScheduledSong = { song: songToSchedule, releaseDay, preOrderLink };
+    const newScheduledSong = { song, releaseDay, preOrderLink };
     
     const newPost: SocialPost = {
         id: Date.now(),
         user: { name: persona.name, avatar: 'persona' },
-        caption: `BIG NEWS! My new single "${songToSchedule.title}" is coming out on Day ${releaseDay}. Pre-save it now! Let's get this to #1! ${preOrderLink}`,
+        caption: `BIG NEWS! My new single "${song.title}" is coming out on Day ${releaseDay}. Pre-save it now! Let's get this to #1! ${preOrderLink}`,
         likes: 0,
         comments: [],
     };
@@ -125,15 +125,15 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
     setGameState(prev => ({
         ...prev,
         scheduledSongs: [...prev.scheduledSongs, newScheduledSong],
-        songs: prev.songs.filter(s => s.title !== songTitle),
+        songs: prev.songs.filter(s => s.title !== song.title),
         socialPosts: [newPost, ...prev.socialPosts]
     }));
 
     toast({
       title: 'Song Scheduled!',
-      description: `"${songTitle}" is scheduled for release on Day ${releaseDay}. Pre-order link is live!`,
+      description: `"${song.title}" is scheduled for release on Day ${releaseDay}. Pre-order link is live!`,
     });
-  }, [gameState.songs, persona.name, toast]);
+  }, [persona.name, toast]);
 
   const handleNextDay = useCallback(() => {
     setIsProcessingDay(true);
@@ -149,11 +149,39 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 const newDay = newGameState.currentDay + 1;
                 newGameState.currentDay = newDay;
 
-                // Check for and release scheduled songs
+                // --- Activity Boost Logic ---
+                // Clean up old activities (older than 7 days)
+                newGameState.recentActivity = (newGameState.recentActivity || []).filter(act => newDay - act.day <= 7);
+
+                const activityBoost = newGameState.recentActivity.reduce((boost, act) => {
+                    const daysSince = newDay - act.day;
+                    const decay = 1 / (daysSince + 1); // Boost decays over time
+                    switch (act.type) {
+                        case 'release': return boost + (3.0 * decay);
+                        case 'video': return boost + (2.0 * decay);
+                        case 'feature': return boost + (1.5 * decay);
+                        default: return boost;
+                    }
+                }, 1); // Start with a base of 1
+
+                const multiplier = statusTiers[newGameState.artistStatus];
+                const buzzMultiplier = 1 + (newGameState.buzz / 100); // Buzz gives up to 100% boost
+
+                // --- Follower and Listener Growth ---
+                const baseFollowers = Math.floor(Math.random() * multiplier.followers) + Math.floor(multiplier.followers / 10);
+                const baseListeners = Math.floor(Math.random() * multiplier.streams * 0.5) + Math.floor(multiplier.streams / 10);
+
+                const newFollowers = Math.floor(baseFollowers * activityBoost * buzzMultiplier);
+                const newListeners = Math.floor(baseListeners * activityBoost * buzzMultiplier);
+
+                newGameState.followers += newFollowers;
+                newGameState.monthlyListeners += newListeners;
+
+
+                // --- Release and Royalties Logic ---
                 const songsToReleaseToday = newGameState.scheduledSongs.filter(s => s.releaseDay === newDay);
                 if (songsToReleaseToday.length > 0) {
                     songsToReleaseToday.forEach(scheduledSong => {
-                        const multiplier = statusTiers[newGameState.artistStatus];
                         const earnings = Math.floor(Math.random() * multiplier.earnings) + (multiplier.earnings / 2);
                         newGameState.accumulatedRoyalties += earnings;
 
@@ -165,19 +193,36 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                         const newStreamCount = Math.floor(Math.random() * multiplier.streams * 50) + (multiplier.streams * 10);
                         const songWithStreams = { ...scheduledSong.song, streams: newStreamCount };
                         newGameState.releasedSongs = [...newGameState.releasedSongs, songWithStreams];
+
+                        // Add to recent activity
+                        newGameState.recentActivity = [...(newGameState.recentActivity || []), { type: 'release', day: newDay, name: scheduledSong.song.title }];
                     });
                     newGameState.scheduledSongs = newGameState.scheduledSongs.filter(s => s.releaseDay !== newDay);
                 }
 
-                const multiplier = statusTiers[newGameState.artistStatus];
-                
-                const newFollowers = Math.floor(Math.random() * multiplier.followers) + Math.floor(multiplier.followers / 5);
-                const newListeners = Math.floor(Math.random() * multiplier.streams) + Math.floor(multiplier.streams / 5);
-                
-                newGameState.followers += newFollowers;
-                newGameState.monthlyListeners += newListeners;
+                // Daily stream increases for released songs
+                newGameState.releasedSongs = newGameState.releasedSongs.map(song => {
+                    const baseDailyStreams = Math.floor(Math.random() * multiplier.streams * 0.05) + (multiplier.streams * 0.02);
+                    const dailyStreams = Math.floor(baseDailyStreams * buzzMultiplier * (song.hasVideo ? 1.5 : 1)); // 50% stream boost if video exists
+                    const royaltyShare = dailyStreams * 0.005;
+                    newGameState.accumulatedRoyalties += royaltyShare;
+                    return {
+                        ...song,
+                        streams: (song.streams || 0) + dailyStreams,
+                    };
+                });
 
-                // Month-end payout (every 4 weeks / 28 days)
+                // Daily video views increase
+                newGameState.videos = newGameState.videos.map(video => {
+                    const baseDailyViews = Math.floor(Math.random() * multiplier.streams * 0.1) + (multiplier.streams * 0.05);
+                    const dailyViews = Math.floor(baseDailyViews * buzzMultiplier);
+                    return {
+                        ...video,
+                        views: video.views + dailyViews,
+                    }
+                });
+
+                // Month-end payout (every 28 days)
                 if (newDay % 28 === 0) {
                     newGameState.money += newGameState.accumulatedRoyalties;
                     toastsToShow.push({
@@ -188,7 +233,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                     newGameState.accumulatedRoyalties = 0;
                 }
 
-                // Check for status upgrade
+                // --- Status Upgrade ---
                 const currentTier = statusTiers[newGameState.artistStatus];
                 const nextStatusIndex = Object.keys(statusTiers).indexOf(newGameState.artistStatus) + 1;
                 if (nextStatusIndex < Object.keys(statusTiers).length) {
@@ -203,26 +248,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                     }
                 }
                 
-                newGameState.releasedSongs = newGameState.releasedSongs.map(song => {
-                    const dailyStreams = Math.floor(Math.random() * multiplier.streams * 0.1) + (multiplier.streams * 0.05);
-                    const royaltyShare = dailyStreams * 0.005; // Example royalty rate
-                    newGameState.accumulatedRoyalties += royaltyShare;
-                    return {
-                        ...song,
-                        streams: (song.streams || 0) + dailyStreams,
-                    };
-                });
-
-                // Daily video views increase
-                newGameState.videos = newGameState.videos.map(video => {
-                    const dailyViews = Math.floor(Math.random() * multiplier.streams * 0.2) + (multiplier.streams * 0.1);
-                    return {
-                        ...video,
-                        views: video.views + dailyViews,
-                    }
-                });
-                
-                // Generate random event
+                // --- Random Events ---
                 if (Math.random() > 0.7) {
                     const randomEventDescription = potentialEvents[Math.floor(Math.random() * potentialEvents.length)];
                     const newEvent: GameEvent = {
@@ -234,7 +260,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                     newGameState.events = [newEvent, ...newGameState.events];
                 }
 
-                // Generate random feature request
+                // --- Random Feature Request ---
                 if (Math.random() > 0.8 && collaborationArtists.length > 0) {
                     const randomArtist = collaborationArtists[Math.floor(Math.random() * collaborationArtists.length)];
                     const offer = Math.floor(Math.random() * statusTiers[randomArtist.status].earnings) + 500;
@@ -248,9 +274,8 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                     newGameState.featureRequests = [newRequest, ...newGameState.featureRequests];
                 }
 
-
-                const buzzMultiplier = statusTiers[newGameState.artistStatus].buzzModifier;
-                const buzzChange = (Math.random() > 0.5 ? 1 : -1) * (Math.floor(Math.random() * 3) + 1) * buzzMultiplier;
+                // --- Buzz Fluctuation ---
+                const buzzChange = (Math.random() - 0.45) * 5 * (activityBoost / 2); // Random fluctuation, pushed positive by activity
                 newGameState.buzz = Math.min(100, Math.max(0, newGameState.buzz + buzzChange));
 
                 return newGameState;
@@ -287,21 +312,27 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
     if (!request) return;
 
     let moneyGained = 0;
+    let newActivity = {};
     if (response === 'accepted') {
         moneyGained = request.offer;
-        toast({
-            title: 'Feature Accepted!',
-            description: `You've agreed to feature on ${request.artist.name}'s track. You'll receive $${moneyGained.toLocaleString()}.`,
-            className: "bg-green-500 text-white border-green-500",
-        });
+        newActivity = { type: 'feature', day: gameState.currentDay, name: request.artist.name };
+        
+        setTimeout(() => {
+            toast({
+                title: 'Feature Accepted!',
+                description: `You've agreed to feature on ${request.artist.name}'s track. You'll receive $${moneyGained.toLocaleString()}.`,
+                className: "bg-green-500 text-white border-green-500",
+            });
+        }, 0);
     }
 
     setGameState(prev => ({
         ...prev,
         featureRequests: prev.featureRequests.map(r => r.id === requestId ? { ...r, status: response } : r),
-        money: prev.money + moneyGained
+        money: prev.money + moneyGained,
+        recentActivity: response === 'accepted' ? [...(prev.recentActivity || []), newActivity] : prev.recentActivity
     }));
-  }, [gameState.featureRequests, toast]);
+  }, [gameState.featureRequests, gameState.currentDay, toast]);
 
   const handleBuyProperty = useCallback((property: Property) => {
     if (gameState.money >= property.price) {
@@ -310,16 +341,20 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
             money: prev.money - property.price,
             ownedProperties: [...prev.ownedProperties, property],
         }));
-        toast({
-            title: "Property Purchased!",
-            description: `Congratulations on your new ${property.name}!`,
-        });
+        setTimeout(() => {
+            toast({
+                title: "Property Purchased!",
+                description: `Congratulations on your new ${property.name}!`,
+            });
+        }, 0);
     } else {
-        toast({
-            variant: "destructive",
-            title: "Insufficient Funds",
-            description: `You can't afford the ${property.name}.`,
-        });
+        setTimeout(() => {
+            toast({
+                variant: "destructive",
+                title: "Insufficient Funds",
+                description: `You can't afford the ${property.name}.`,
+            });
+        }, 0);
     }
   }, [gameState.money, toast]);
 

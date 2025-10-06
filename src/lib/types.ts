@@ -15,6 +15,7 @@ export type Song = {
     writers: string;
     publisher: string;
   }
+  hasVideo?: boolean;
 };
 
 export type Video = {
@@ -76,6 +77,12 @@ export type CollaborationArtist = {
 
 import type { SocialPost } from "@/components/social-feed";
 import type { Chirp } from "@/components/chirper-app";
+
+export type RecentActivity = {
+    type: 'release' | 'video' | 'feature';
+    day: number;
+    name: string;
+}
     
 export interface GameState {
     songs: Song[];
@@ -94,4 +101,5 @@ export interface GameState {
     socialPosts: SocialPost[];
     chirps: Chirp[];
     buzz: number;
+    recentActivity?: RecentActivity[];
 }

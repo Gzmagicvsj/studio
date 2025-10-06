@@ -60,7 +60,7 @@ const marketingCampaigns = [
     { id: 'influencer', name: 'Influencer Campaign', cost: 3000, description: 'Gets your song in front of popular content creators.' },
 ];
 
-function ReleaseDetails({ song, onBack, onScheduleSong, currentDay }: { song: Song, onBack: () => void, onScheduleSong: (songTitle: string, releaseDay: number) => void, currentDay: number }) {
+function ReleaseDetails({ song, onBack, onScheduleSong, currentDay }: { song: Song, onBack: () => void, onScheduleSong: (song: Song, releaseDay: number) => void, currentDay: number }) {
     const { toast } = useToast();
     const [releaseDayOffset, setReleaseDayOffset] = useState<number | null>(null);
     const [writers, setWriters] = useState(song.credits?.writers || '');
@@ -77,7 +77,8 @@ function ReleaseDetails({ song, onBack, onScheduleSong, currentDay }: { song: So
         }
 
         const releaseDay = currentDay + releaseDayOffset;
-        onScheduleSong(song.title, releaseDay);
+        const songWithCredits = { ...song, credits: { writers, publisher } };
+        onScheduleSong(songWithCredits, releaseDay);
     };
 
     return (
@@ -131,7 +132,7 @@ interface DistributionDashboardProps {
   unreleasedSongs: Song[];
   scheduledSongs: ScheduledSong[];
   currentDay: number;
-  onScheduleSong: (songTitle: string, releaseDay: number) => void;
+  onScheduleSong: (song: Song, releaseDay: number) => void;
   onBack: () => void;
 }
 
@@ -309,7 +310,7 @@ function DistributionDashboard({ partnerName, unreleasedSongs, scheduledSongs, c
 interface MusicDistributionProps {
     unreleasedSongs: Song[];
     scheduledSongs: ScheduledSong[];
-    onScheduleSong: (songTitle: string, releaseDay: number) => void;
+    onScheduleSong: (song: Song, releaseDay: number) => void;
     currentDay: number;
 }
 

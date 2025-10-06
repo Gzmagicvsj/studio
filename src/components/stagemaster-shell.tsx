@@ -24,6 +24,7 @@ const defaultGameState: GameState = {
   socialPosts: [],
   chirps: [],
   buzz: 50,
+  recentActivity: [],
 };
 
 export default function StageMasterShell() {
