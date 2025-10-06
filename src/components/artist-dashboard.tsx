@@ -160,8 +160,8 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
     setGameState(prev => ({
         ...prev,
         releasedSongs: prev.releasedSongs.filter(s => s.title !== songTitle),
-        songs: [...prev.songs, { ...songToTakeDown, streams: 0, hasVideo: false }], // Move it back to unreleased, reset stats
-        videos: prev.videos.filter(v => v.songTitle !== songTitle), // Also remove video
+        songs: [...prev.songs, { ...songToTakeDown, streams: 0, hasVideo: false }],
+        videos: prev.videos.filter(v => v.songTitle !== songTitle),
     }));
 
     setTimeout(() => {
@@ -170,7 +170,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
         description: `"${songTitle}" has been removed from streaming platforms.`,
       });
     }, 0);
-  }, [gameState.releasedSongs]);
+  }, [gameState.releasedSongs, gameState.videos]);
 
   const handleNextDay = useCallback(() => {
     let toastsToShow: Parameters<typeof toast>[0][] = [];
