@@ -183,7 +183,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
         // --- Activity Boost Logic ---
         newGameState.recentActivity = (newGameState.recentActivity || []).filter(act => newDay - act.day <= 7);
 
-        const generalActivityBoost = newGameState.recentActivity.reduce((boost, act) => {
+        const activityBoost = newGameState.recentActivity.reduce((boost, act) => {
             if (act.type === 'marketing') return boost; // Marketing boost is song-specific
             const daysSince = newDay - act.day;
             const decay = 1 / (daysSince + 1);
@@ -201,7 +201,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
 
         // --- Follower Growth ---
         const baseFollowers = Math.floor(Math.random() * multiplier.followers) + Math.floor(multiplier.followers / 10);
-        const newFollowers = Math.floor(baseFollowers * generalActivityBoost * buzzMultiplier);
+        const newFollowers = Math.floor(baseFollowers * activityBoost * buzzMultiplier);
         newGameState.followers += newFollowers;
 
         // --- Release and Royalties Logic ---
@@ -234,7 +234,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
             }, 1) || 1;
 
             const baseDailyStreams = Math.floor(Math.random() * multiplier.streams * 0.05) + (multiplier.streams * 0.02);
-            const dailyStreams = Math.floor(baseDailyStreams * buzzMultiplier * generalActivityBoost * marketingBoost * (song.hasVideo ? 1.5 : 1));
+            const dailyStreams = Math.floor(baseDailyStreams * buzzMultiplier * activityBoost * marketingBoost * (song.hasVideo ? 1.5 : 1));
             totalDailyStreams += dailyStreams;
             const royaltyShare = dailyStreams * 0.005;
             newGameState.accumulatedRoyalties += royaltyShare;
@@ -245,15 +245,19 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
         });
         
         // --- Monthly Listeners (Rolling Average) ---
-        const listenerDecay = newGameState.monthlyListeners / 28; // ~monthly decay
-        const newListeners = totalDailyStreams * 1.5 + (newFollowers * 2); // New listeners from streams and followers
-        newGameState.monthlyListeners = Math.max(0, newGameState.monthlyListeners - listenerDecay + newListeners);
+        if (newGameState.releasedSongs.length === 0) {
+            newGameState.monthlyListeners = 0;
+        } else {
+            const listenerDecay = newGameState.monthlyListeners / 28; // ~monthly decay
+            const newListeners = totalDailyStreams * 1.5; // New listeners from streams and followers
+            newGameState.monthlyListeners = Math.max(0, newGameState.monthlyListeners - listenerDecay + newListeners);
+        }
 
 
         // Daily video views increase
         newGameState.videos = newGameState.videos.map(video => {
             const baseDailyViews = Math.floor(Math.random() * multiplier.streams * 0.1) + (multiplier.streams * 0.05);
-            const dailyViews = Math.floor(baseDailyViews * buzzMultiplier * generalActivityBoost);
+            const dailyViews = Math.floor(baseDailyViews * buzzMultiplier * activityBoost);
             const dailyLikes = Math.floor(dailyViews * (Math.random() * 0.1 + 0.02)); // 2-12% like rate
             return {
                 ...video,
@@ -338,7 +342,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
         }
 
         // --- Buzz Fluctuation ---
-        const buzzChange = (Math.random() - 0.45) * 5 * (generalActivityBoost / 2);
+        const buzzChange = (Math.random() - 0.45) * 5 * (activityBoost / 2);
         newGameState.buzz = Math.min(100, Math.max(0, newGameState.buzz + buzzChange));
 
         // --- Distributor Subscription Check ---
