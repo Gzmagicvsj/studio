@@ -76,7 +76,7 @@ const npcChirps: Chirp[] = [
     },
     {
         id: "npc5",
-        user: { name: 'Amplify', handle: '@amplify', avatar: 'https://raw.githubusercontent.com/google/prompt-gallery/main/third_party/firebase/stagemaster/amplify-logo.png' },
+        user: { name: 'Amplify', handle: '@amplify', avatar: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Spotify_icon.svg/1982px-Spotify_icon.svg.png' },
         content: "The official #AmplifyCharts are in! A new artist just broke into the Top 10. Can you guess who? 👀 See the full chart in the app. #NewMusic #BreakingArtist",
         likes: 9876, retweets: 4321, replies: 1234,
         timestamp: new Date(Date.now() - 1000 * 60 * 30).toISOString()
@@ -219,5 +219,6 @@ export default function ChirperApp({ persona, followers, chirps, onNewChirp }: C
     );
 }
 
+    
     
     

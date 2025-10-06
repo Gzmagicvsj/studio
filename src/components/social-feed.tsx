@@ -76,7 +76,7 @@ const npcPosts: SocialPost[] = [
     },
     {
         id: 4,
-        user: { name: 'Amplify', avatar: 'https://raw.githubusercontent.com/google/prompt-gallery/main/third_party/firebase/stagemaster/amplify-logo.png' },
+        user: { name: 'Amplify', avatar: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Spotify_icon.svg/1982px-Spotify_icon.svg.png' },
         image: { id: 'top-100-chart', description: 'Top 100 Global chart on Amplify', imageUrl: 'https://picsum.photos/seed/top100/600/600', imageHint: 'music chart' },
         caption: "Your weekly Top 100: Global is here. A new artist has taken the #1 spot from M83! 🔥 Check out the full chart only on Amplify.",
         likes: 15280,
@@ -285,5 +285,6 @@ const SocialFeed = memo(function SocialFeed({ persona, followers, initialPosts =
 
 export default SocialFeed;
 
+    
     
     

@@ -254,7 +254,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
             newGameState.monthlyListeners = 0;
         } else {
             const listenerDecay = newGameState.monthlyListeners / 28; // ~monthly decay
-            const newListeners = totalDailyStreams * 1.5; // New listeners from streams and followers
+            const newListeners = totalDailyStreams * 1.5; // New listeners from streams
             newGameState.monthlyListeners = Math.max(0, newGameState.monthlyListeners - listenerDecay + newListeners);
         }
 
@@ -653,8 +653,8 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 <span className="text-xs">StageGram</span>
             </button>
             <button onClick={() => setCurrentApp('amplify')} className="flex flex-col items-center gap-1 text-white">
-                <div className="w-14 h-14 bg-[#121212] rounded-full flex items-center justify-center p-1">
-                    <Image src="https://raw.githubusercontent.com/google/prompt-gallery/main/third_party/firebase/stagemaster/amplify-logo.png" width={48} height={48} alt="Amplify" />
+                 <div className="w-14 h-14 bg-[#121212] rounded-full flex items-center justify-center p-1">
+                    <Image src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Spotify_icon.svg/1982px-Spotify_icon.svg.png" width={48} height={48} alt="Amplify" />
                 </div>
                 <span className="text-xs">Amplify</span>
             </button>
@@ -788,5 +788,6 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
 });
 export default ArtistDashboard;
 
+    
     
     
