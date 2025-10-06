@@ -2,7 +2,7 @@
 
 "use client";
 
-import { Home, Library, Music, Search, User, ArrowLeft, Radio, Mic, ListMusic } from 'lucide-react';
+import { Home, Library, Music, Search, User, ArrowLeft, Radio, Mic, ListMusic, Play } from 'lucide-react';
 import { Card, CardContent } from './ui/card';
 import Image from 'next/image';
 import type { ArtistPersona, Song } from '@/lib/types';
@@ -13,6 +13,7 @@ import { Button } from './ui/button';
 import { cn } from '@/lib/utils';
 import { Separator } from './ui/separator';
 import { Waveform } from './waveform';
+import { Progress } from './ui/progress';
 
 type Platform = "Apple Music" | "Amazon Music" | "YouTube Music" | "SoundCloud";
 
@@ -29,6 +30,7 @@ const platformThemes: Record<Platform, {
     accent: string;
     secondaryText: string;
     cardBg: string;
+    nowPlayingBg: string;
     headerStyle: 'light' | 'dark';
 }> = {
     "Apple Music": {
@@ -37,6 +39,7 @@ const platformThemes: Record<Platform, {
         accent: 'text-pink-600',
         secondaryText: 'text-gray-500',
         cardBg: 'bg-gray-100',
+        nowPlayingBg: 'bg-gray-100',
         headerStyle: 'light',
     },
     "Amazon Music": {
@@ -45,6 +48,7 @@ const platformThemes: Record<Platform, {
         accent: 'text-cyan-400',
         secondaryText: 'text-gray-400',
         cardBg: 'bg-gray-800',
+        nowPlayingBg: 'bg-gray-800',
         headerStyle: 'dark',
     },
     "YouTube Music": {
@@ -53,6 +57,7 @@ const platformThemes: Record<Platform, {
         accent: 'text-red-500',
         secondaryText: 'text-gray-400',
         cardBg: 'bg-zinc-900',
+        nowPlayingBg: 'bg-zinc-900',
         headerStyle: 'dark',
     },
     "SoundCloud": {
@@ -61,6 +66,7 @@ const platformThemes: Record<Platform, {
         accent: 'text-orange-500',
         secondaryText: 'text-gray-400',
         cardBg: 'bg-zinc-900',
+        nowPlayingBg: 'bg-zinc-900',
         headerStyle: 'dark',
     },
 };
@@ -233,33 +239,59 @@ const MusicPlatformApp = memo(function MusicPlatformApp({ platform, persona, rel
 
   return (
     <div className={cn("w-full max-w-md mx-auto rounded-2xl shadow-2xl overflow-hidden flex flex-col h-[700px]", theme.bg, theme.text)}>
-      <div className="flex-grow overflow-y-auto">
+      <div className="flex-grow overflow-y-auto pb-20">
         {renderContent()}
       </div>
 
        {/* Now Playing Bar */}
-      {nowPlayingSong && platform === 'SoundCloud' ? (
-        <div className={cn("p-2 border-t", theme.headerStyle === 'dark' ? 'bg-zinc-900 border-zinc-800' : 'bg-gray-100 border-gray-200')}>
-            <div className="flex items-center gap-2">
-                 <Image 
-                    src={nowPlayingSong.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl || ''}
-                    alt={nowPlayingSong.title}
-                    width={40}
-                    height={40}
-                    className="w-10 h-10 object-cover rounded-md"
-                />
-                <div className="flex-grow overflow-hidden">
-                    <p className="text-xs truncate text-gray-400">{persona.name}</p>
-                    <p className="text-sm font-semibold truncate">{nowPlayingSong.title}</p>
-                    <Waveform className={theme.accent} />
+      {nowPlayingSong && (
+        <div className={cn("fixed bottom-0 left-0 right-0 w-full max-w-md mx-auto border-t", theme.nowPlayingBg, theme.headerStyle === 'dark' ? 'border-zinc-800' : 'border-gray-200')}>
+            {platform === 'SoundCloud' ? (
+                <div className="p-2">
+                    <div className="flex items-center gap-2">
+                        <Image 
+                            src={nowPlayingSong.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl || ''}
+                            alt={nowPlayingSong.title}
+                            width={40}
+                            height={40}
+                            className="w-10 h-10 object-cover rounded-md"
+                        />
+                        <div className="flex-grow overflow-hidden">
+                            <p className="text-xs truncate text-gray-400">{persona.name}</p>
+                            <p className="text-sm font-semibold truncate">{nowPlayingSong.title}</p>
+                            <Waveform className={theme.accent} />
+                        </div>
+                    </div>
                 </div>
-            </div>
+            ) : platform === 'YouTube Music' ? (
+                <div>
+                     <div className="p-2 flex items-center justify-between">
+                         <div className="flex items-center gap-3">
+                             <Image 
+                                src={nowPlayingSong.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl || ''}
+                                alt={nowPlayingSong.title}
+                                width={40}
+                                height={40}
+                                className="w-10 h-10 object-cover"
+                            />
+                            <div>
+                                <p className="text-sm font-semibold truncate">{nowPlayingSong.title}</p>
+                                <p className={cn("text-xs truncate", theme.secondaryText)}>{persona.name}</p>
+                            </div>
+                         </div>
+                          <Button size="icon" variant="ghost" className="text-white">
+                            <Play className="w-6 h-6" />
+                        </Button>
+                     </div>
+                     <Progress value={33} className={cn("h-1 rounded-none [&>div]:bg-red-500", theme.nowPlayingBg)} />
+                </div>
+            ) : null}
         </div>
-      ) : null}
+      )}
 
 
       {/* Bottom Navigation */}
-      <div className={cn("p-2 flex justify-around items-center border-t", theme.headerStyle === 'dark' ? 'bg-zinc-900 border-zinc-800' : 'bg-gray-100 border-gray-200')}>
+      <div className={cn("fixed bottom-0 left-0 right-0 w-full max-w-md mx-auto p-2 flex justify-around items-center border-t", theme.headerStyle === 'dark' ? 'bg-zinc-900 border-zinc-800' : 'bg-gray-100 border-gray-200')}>
         {navIcons[platform].map((icon, index) => (
             <button 
               key={index}
@@ -273,7 +305,7 @@ const MusicPlatformApp = memo(function MusicPlatformApp({ platform, persona, rel
               }}
               className={cn(
                 'flex flex-col items-center gap-1 w-20',
-                (currentView === 'home' && (navLabels[platform][index] === 'Home' || navLabels[platform][index] === 'Listen Now')) || (currentView === 'profile' && (navLabels[platform][index] === 'You' || navLabels[platform][index] === 'Profile'))
+                (currentView === 'home' && (navLabels[platform][index] === 'Home' || navLabels[platform][index] === 'Listen Now' || navLabels[platform][index] === 'Explore')) || (currentView === 'profile' && (navLabels[platform][index] === 'You' || navLabels[platform][index] === 'Profile'))
                   ? theme.accent
                   : theme.secondaryText
               )}
@@ -288,3 +320,4 @@ const MusicPlatformApp = memo(function MusicPlatformApp({ platform, persona, rel
 });
 
 export default MusicPlatformApp;
+
