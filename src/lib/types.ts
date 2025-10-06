@@ -58,6 +58,19 @@ export type SyncRequest = {
   potentialRoyalties: number;
 }
 
+export type SampleRequest = {
+    id: number;
+    day: number;
+    artist: Omit<CollaborationArtist, 'id' | 'cost' | 'avatar'>;
+    playerSong: Pick<Song, 'title' | 'album'>;
+    newSongTitle: string;
+    status: 'pending' | 'cleared' | 'denied';
+    offer: {
+        upfront: number;
+        royaltySplit: number;
+    };
+}
+
 export type FeatureRequest = {
   id: number;
   artist: Omit<CollaborationArtist, 'id' | 'cost' | 'avatar'>;
@@ -96,7 +109,7 @@ import type { SocialPost } from "@/components/social-feed";
 import type { Chirp } from "@/components/chirper-app";
 
 export type RecentActivity = {
-    type: 'release' | 'video' | 'feature' | 'leak' | 'marketing';
+    type: 'release' | 'video' | 'feature' | 'leak' | 'marketing' | 'sample';
     day: number;
     name: string; // For marketing, this is the song title. For others, it's the item name.
     campaignType?: string; // e.g., 'social', 'playlist'
@@ -111,6 +124,7 @@ export interface GameState {
     events: GameEvent[];
     featureRequests: FeatureRequest[];
     syncRequests: SyncRequest[];
+    sampleRequests: SampleRequest[];
     money: number;
     ownedProperties: Property[];
     followers: number;

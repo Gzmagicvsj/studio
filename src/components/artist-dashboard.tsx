@@ -2,10 +2,10 @@
 
 "use client";
 
-import { Guitar, Map, Users, ListMusic, CalendarCheck, Building, Smartphone, Film, Home as HomeIcon, AppWindow, Video as VideoIcon, Twitter, Handshake, Podcast, MoreHorizontal, Shield, BadgeCheck, XCircle } from 'lucide-react';
+import { Guitar, Map, Users, ListMusic, CalendarCheck, Building, Smartphone, Film, Home as HomeIcon, AppWindow, Video as VideoIcon, Twitter, Handshake, Podcast, MoreHorizontal, Shield, BadgeCheck, XCircle, FileAudio } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import type { ArtistPersona, GameEvent, Property, ArtistStatus, ScheduledSong, GameState, Video, Song, CollaborationArtist, Chirp, FeatureRequest, RecentActivity, SyncRequest } from '@/lib/types';
+import type { ArtistPersona, GameEvent, Property, ArtistStatus, ScheduledSong, GameState, Video, Song, CollaborationArtist, Chirp, FeatureRequest, RecentActivity, SyncRequest, SampleRequest } from '@/lib/types';
 import MusicCreation from './music-creation';
 import TourManager from './tour-manager';
 import FanManagement from './fan-management';
@@ -86,7 +86,7 @@ const npcVideoTemplates = [
 
 
 const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, onStateChange }: ArtistDashboardProps) {
-  const [gameState, setGameState] = useState<GameState>({...initialState, followers: initialState.followers || 0, monthlyListeners: initialState.monthlyListeners || 0, featureRequests: initialState.featureRequests || [], syncRequests: initialState.syncRequests || [] });
+  const [gameState, setGameState] = useState<GameState>({...initialState, followers: initialState.followers || 0, monthlyListeners: initialState.monthlyListeners || 0, featureRequests: initialState.featureRequests || [], syncRequests: initialState.syncRequests || [], sampleRequests: initialState.sampleRequests || [] });
   const [collaborationArtists, setCollaborationArtists] = useState<CollaborationArtist[]>(initialCollaborationArtists);
   const { toast } = useToast();
   const [currentApp, setCurrentApp] = useState<'home' | 'stagegram' | 'amplify' | 'vidstream' | 'chirper'>('home');
@@ -205,6 +205,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 case 'video': return boost + (2.0 * decay);
                 case 'feature': return boost + (1.5 * decay);
                 case 'leak': return boost + (1.2 * decay);
+                case 'sample': return boost + (1.8 * decay);
                 default: return boost;
             }
         }, 1);
@@ -239,8 +240,17 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 totalRoyaltiesFromSync += req.potentialRoyalties * 0.1; // Earn 10% of potential daily
             }
         });
-        newGameState.accumulatedRoyalties += totalRoyaltiesFromSync;
+        
+        let totalRoyaltiesFromSamples = 0;
+        newGameState.sampleRequests.forEach(req => {
+            if (req.status === 'cleared') {
+                // Earn daily royalties from the royalty split
+                const dailySampleRoyalties = (multiplier.streams * 0.001) * (req.offer.royaltySplit / 100);
+                totalRoyaltiesFromSamples += dailySampleRoyalties;
+            }
+        });
 
+        newGameState.accumulatedRoyalties += totalRoyaltiesFromSync + totalRoyaltiesFromSamples;
 
         // Daily stream increases for released songs
         let totalDailyStreams = 0;
@@ -393,6 +403,33 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 description: `${newSyncRequest.video.channel} used "${songToUse.title}" in their new video.`,
             });
         }
+        
+        // --- Random Sample Request ---
+        if (popularSongs.length > 0 && Math.random() < 0.1) { // 10% chance
+            const songToSample = popularSongs[Math.floor(Math.random() * popularSongs.length)];
+            const samplingArtist = collaborationArtists[Math.floor(Math.random() * collaborationArtists.length)];
+            
+            if(samplingArtist.name !== persona.name) {
+                const newSampleRequest: SampleRequest = {
+                    id: Date.now() + Math.random(),
+                    day: newDay,
+                    artist: { name: samplingArtist.name, genre: samplingArtist.genre, status: samplingArtist.status, origin: samplingArtist.origin },
+                    playerSong: { title: songToSample.title, album: songToSample.album },
+                    newSongTitle: `New Track ft. Sample of ${songToSample.title}`,
+                    status: 'pending',
+                    offer: {
+                        upfront: Math.floor(Math.random() * statusTiers[samplingArtist.status].earnings * 0.5) + 200,
+                        royaltySplit: Math.floor(Math.random() * 15) + 5, // 5-20% royalty split
+                    },
+                };
+                newGameState.sampleRequests = [newSampleRequest, ...newGameState.sampleRequests];
+                 toastsToShow.push({
+                    title: 'Sample Request!',
+                    description: `${samplingArtist.name} wants to sample "${songToSample.title}"!`,
+                });
+            }
+        }
+
 
         // --- Buzz Fluctuation ---
         const buzzChange = (Math.random() - 0.45) * 5 * (activityBoost / 2);
@@ -415,7 +452,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
     setTimeout(() => {
         toastsToShow.forEach(t => toast(t));
     }, 0);
-  }, [collaborationArtists, toast]);
+  }, [collaborationArtists, toast, persona.name]);
   
   const handleEventResponse = useCallback((eventId: number, response: 'accepted' | 'declined') => {
     const event = gameState.events.find(e => e.id === eventId);
@@ -485,6 +522,37 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
             syncRequests: prev.syncRequests.map(r => r.id === requestId ? { ...r, status: response } : r),
         }));
   }, [gameState.syncRequests, toast]);
+
+  const handleSampleRequestResponse = useCallback((requestId: number, response: 'cleared' | 'denied') => {
+    const request = gameState.sampleRequests.find(r => r.id === requestId);
+    if (!request) return;
+
+    let moneyChange = 0;
+    let activity: RecentActivity | null = null;
+    let toastTitle = '';
+    let toastDescription = '';
+
+    if (response === 'cleared') {
+        moneyChange = request.offer.upfront;
+        activity = { type: 'sample', day: gameState.currentDay, name: request.artist.name };
+        toastTitle = 'Sample Cleared!';
+        toastDescription = `You cleared the sample for ${request.artist.name} and earned $${request.offer.upfront.toLocaleString()}! You'll also get ${request.offer.royaltySplit}% of their new song's royalties.`;
+    } else {
+        toastTitle = 'Sample Denied';
+        toastDescription = `You denied the sample request from ${request.artist.name}.`;
+    }
+
+    setTimeout(() => {
+        toast({ title: toastTitle, description: toastDescription });
+    }, 0);
+
+    setGameState(prev => ({
+        ...prev,
+        money: prev.money + moneyChange,
+        sampleRequests: prev.sampleRequests.map(r => r.id === requestId ? { ...r, status: response } : r),
+        recentActivity: activity ? [...(prev.recentActivity || []), activity] : prev.recentActivity,
+    }));
+}, [gameState.sampleRequests, gameState.currentDay, toast]);
 
   const handleBuyProperty = useCallback((property: Property) => {
     if (gameState.money >= property.price) {
@@ -640,10 +708,11 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
     });
   }, [gameState.money, gameState.currentDay, toast]);
 
-  const { songs, releasedSongs, videos, currentDay, events, money, ownedProperties, followers, monthlyListeners, artistStatus, scheduledSongs, socialPosts, chirps, buzz, featureRequests, syncRequests, distributor, distributorSubscriptionEndDay } = gameState;
+  const { songs, releasedSongs, videos, currentDay, events, money, ownedProperties, followers, monthlyListeners, artistStatus, scheduledSongs, socialPosts, chirps, buzz, featureRequests, syncRequests, sampleRequests, distributor, distributorSubscriptionEndDay } = gameState;
   const newEventCount = events.filter(e => e.status === 'new').length;
   const newFeatRequestCount = featureRequests.filter(r => r.status === 'new').length;
   const newSyncRequestCount = syncRequests.filter(r => r.status === 'pending').length;
+  const newSampleRequestCount = sampleRequests.filter(r => r.status === 'pending').length;
   const [activeTab, setActiveTab] = useState('home');
 
   useEffect(() => {
@@ -732,7 +801,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 <Button onClick={() => setActiveTab('rights')} className="w-full justify-start relative">
                     <Shield className="mr-2 h-4 w-4" />
                     Music Rights Management
-                     {newSyncRequestCount > 0 && <span className="absolute top-1 right-1 flex h-3 w-3"><span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span><span className="relative inline-flex rounded-full h-3 w-3 bg-primary"></span></span>}
+                     {(newSyncRequestCount + newSampleRequestCount) > 0 && <span className="absolute top-1 right-1 flex h-3 w-3"><span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span><span className="relative inline-flex rounded-full h-3 w-3 bg-primary"></span></span>}
                 </Button>
             </CardContent>
         </Card>
@@ -863,35 +932,79 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
             );
         case 'rights':
              const pendingSyncRequests = syncRequests.filter(r => r.status === 'pending');
+             const pendingSampleRequests = sampleRequests.filter(r => r.status === 'pending');
             return (
                 <Card>
                     <CardHeader>
                         <CardTitle>Music Rights Management</CardTitle>
                         <CardDescription>Manage your publishing, mechanical, and performance rights. Review requests from other creators to use your music.</CardDescription>
                     </CardHeader>
-                    <CardContent className="space-y-4">
-                       {pendingSyncRequests.length > 0 ? pendingSyncRequests.map(request => (
-                           <Card key={request.id} className="p-4">
-                               <div className="flex items-start gap-4">
-                                   <Image src={request.video.thumbnail} width={128} height={72} alt={request.video.songTitle} className="w-32 h-auto rounded-md object-cover aspect-video" />
-                                   <div className="flex-grow">
-                                       <p className="text-sm text-muted-foreground">New usage request from <span className="font-bold text-foreground">{request.video.channel}</span></p>
-                                       <h3 className="font-bold text-lg leading-tight">"{request.video.songTitle}"</h3>
-                                       <p className="text-sm mt-1">Song used: <span className="font-semibold text-primary">{request.playerSong.title}</span></p>
-                                       <p className="text-xs text-muted-foreground">Potential Daily Royalties: <span className="font-bold text-green-400">${request.potentialRoyalties.toFixed(2)}</span></p>
+                    <CardContent>
+                       <Tabs defaultValue="sync">
+                            <TabsList className="grid w-full grid-cols-2">
+                                <TabsTrigger value="sync">
+                                    <VideoIcon className="w-4 h-4 mr-2" />
+                                    Sync Requests
+                                    {pendingSyncRequests.length > 0 && <Badge variant="secondary" className="ml-2">{pendingSyncRequests.length}</Badge>}
+                                </TabsTrigger>
+                                <TabsTrigger value="sample">
+                                    <FileAudio className="w-4 h-4 mr-2" />
+                                    Sample Requests
+                                    {pendingSampleRequests.length > 0 && <Badge variant="secondary" className="ml-2">{pendingSampleRequests.length}</Badge>}
+                                </TabsTrigger>
+                            </TabsList>
+                            <TabsContent value="sync" className="mt-4 space-y-4">
+                               {pendingSyncRequests.length > 0 ? pendingSyncRequests.map(request => (
+                                   <Card key={request.id} className="p-4">
+                                       <div className="flex items-start gap-4">
+                                           <Image src={request.video.thumbnail} width={128} height={72} alt={request.video.songTitle} className="w-32 h-auto rounded-md object-cover aspect-video" />
+                                           <div className="flex-grow">
+                                               <p className="text-sm text-muted-foreground">New usage request from <span className="font-bold text-foreground">{request.video.channel}</span></p>
+                                               <h3 className="font-bold text-lg leading-tight">"{request.video.songTitle}"</h3>
+                                               <p className="text-sm mt-1">Song used: <span className="font-semibold text-primary">{request.playerSong.title}</span></p>
+                                               <p className="text-xs text-muted-foreground">Potential Daily Royalties: <span className="font-bold text-green-400">${request.potentialRoyalties.toFixed(2)}</span></p>
+                                           </div>
+                                       </div>
+                                       <div className="flex justify-end gap-2 mt-4">
+                                           <Button size="sm" variant="destructive" onClick={() => handleSyncRequestResponse(request.id, 'takedown')}><XCircle className="w-4 h-4 mr-2"/>Issue Takedown</Button>
+                                           <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={() => handleSyncRequestResponse(request.id, 'approved')}><BadgeCheck className="w-4 h-4 mr-2"/>Approve & Earn</Button>
+                                       </div>
+                                   </Card>
+                               )) : (
+                                   <div className="text-center py-8 text-muted-foreground">
+                                       <p>No pending sync requests.</p>
+                                       <p className="text-xs">As your music gets more popular, other creators will want to use it in their videos!</p>
                                    </div>
-                               </div>
-                               <div className="flex justify-end gap-2 mt-4">
-                                   <Button size="sm" variant="destructive" onClick={() => handleSyncRequestResponse(request.id, 'takedown')}><XCircle className="w-4 h-4 mr-2"/>Issue Takedown</Button>
-                                   <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={() => handleSyncRequestResponse(request.id, 'approved')}><BadgeCheck className="w-4 h-4 mr-2"/>Approve & Earn</Button>
-                               </div>
-                           </Card>
-                       )) : (
-                           <div className="text-center py-8 text-muted-foreground">
-                               <p>No pending usage requests.</p>
-                               <p className="text-xs">As your music gets more popular, other creators will want to use it!</p>
-                           </div>
-                       )}
+                               )}
+                            </TabsContent>
+                             <TabsContent value="sample" className="mt-4 space-y-4">
+                               {pendingSampleRequests.length > 0 ? pendingSampleRequests.map(request => (
+                                   <Card key={request.id} className="p-4">
+                                        <div className="flex items-start gap-4">
+                                           <Image src={`https://i.pravatar.cc/150?u=${request.artist.name.replace(/\s/g, '')}`} width={72} height={72} alt={request.artist.name} className="w-18 h-18 rounded-full object-cover" />
+                                           <div className="flex-grow">
+                                               <p className="text-sm text-muted-foreground">New sample request from <span className="font-bold text-foreground">{request.artist.name}</span></p>
+                                               <h3 className="font-bold text-lg leading-tight">"{request.newSongTitle}"</h3>
+                                               <p className="text-sm mt-1">Samples your song: <span className="font-semibold text-primary">{request.playerSong.title}</span></p>
+                                                <div className="mt-2 text-xs space-y-1">
+                                                    <p>Upfront Fee: <span className="font-bold text-green-400">${request.offer.upfront.toLocaleString()}</span></p>
+                                                    <p>Royalty Split: <span className="font-bold text-green-400">{request.offer.royaltySplit}%</span></p>
+                                                </div>
+                                           </div>
+                                       </div>
+                                       <div className="flex justify-end gap-2 mt-4">
+                                           <Button size="sm" variant="destructive" onClick={() => handleSampleRequestResponse(request.id, 'denied')}><XCircle className="w-4 h-4 mr-2"/>Deny & Takedown</Button>
+                                           <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={() => handleSampleRequestResponse(request.id, 'cleared')}><BadgeCheck className="w-4 h-4 mr-2"/>Clear Sample & Earn</Button>
+                                       </div>
+                                   </Card>
+                               )) : (
+                                   <div className="text-center py-8 text-muted-foreground">
+                                       <p>No pending sample requests.</p>
+                                       <p className="text-xs">Your iconic sound will eventually inspire others to sample your work!</p>
+                                   </div>
+                               )}
+                            </TabsContent>
+                       </Tabs>
                     </CardContent>
                 </Card>
             );
@@ -926,7 +1039,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
               <NavLink value="video" icon={VideoIcon}>Video</NavLink>
               <NavLink value="distribution" icon={ListMusic}>Release</NavLink>
               <NavLink value="interviews" icon={Podcast}>Interviews</NavLink>
-              <NavLink value="more" icon={MoreHorizontal} notificationCount={newSyncRequestCount}>More</NavLink>
+              <NavLink value="more" icon={MoreHorizontal} notificationCount={newSyncRequestCount + newSampleRequestCount}>More</NavLink>
           </div>
       </footer>
     </Tabs>
