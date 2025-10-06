@@ -66,7 +66,7 @@ const MusicLicenseInfo = ({ video, persona }: { video: Video, persona: ArtistPer
                  <Separator className="bg-zinc-700" />
                 <div className="flex justify-between">
                     <span className="text-zinc-400">ALBUM</span>
-                    <span className="text-blue-400 font-semibold">{video.album}</span>
+                    <span className="text-blue-400 font-semibold">{video.album || video.songTitle}</span>
                 </div>
                  <Separator className="bg-zinc-700" />
                 <div className="flex flex-col gap-2">
@@ -340,5 +340,3 @@ const VidStreamApp = memo(function VidStreamApp({ persona, videos, followers }: 
 });
 
 export default VidStreamApp;
-
-    
