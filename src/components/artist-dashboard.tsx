@@ -91,6 +91,8 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
     if (!song) return;
 
     const distributorName = gameState.distributor || 'Live Life Distro';
+    const publisherName = song.credits?.publisher || 'Self-Published';
+    const license = `${distributorName} (on behalf of ${persona.name}); ${publisherName}, BMI - Broadcast Music Inc.`;
 
     const newVideo: Video = {
       id: Date.now(),
@@ -101,7 +103,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
       thumbnail: `https://picsum.photos/seed/${songTitle.replace(/\s/g, '')}/320/180`,
       comments: [],
       album: song.album,
-      licenses: `${distributorName} (on behalf of ${persona.name}); ${song.credits?.publisher || 'Self-Published'}, BMI - Broadcast Music Inc.`
+      licenses: license,
     };
     
     setGameState(prev => ({
@@ -117,7 +119,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
           description: `The music video for "${songTitle}" is now on VidStream.`,
       });
     }, 0);
-  }, [persona.name, toast, gameState.currentDay, gameState.releasedSongs, gameState.distributor]);
+  }, [persona.name, toast, gameState]);
 
   const slugify = (text: string) => text.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]+/g, '');
 
@@ -158,7 +160,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
     setGameState(prev => ({
         ...prev,
         releasedSongs: prev.releasedSongs.filter(s => s.title !== songTitle),
-        songs: [...prev.songs, songToTakeDown], // Move it back to unreleased
+        songs: [...prev.songs, { ...songToTakeDown, streams: 0, hasVideo: false }], // Move it back to unreleased, reset stats
         videos: prev.videos.filter(v => v.songTitle !== songTitle), // Also remove video
     }));
 
@@ -197,15 +199,10 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
         const multiplier = statusTiers[newGameState.artistStatus];
         const buzzMultiplier = 1 + (newGameState.buzz / 100);
 
-        // --- Follower and Listener Growth ---
+        // --- Follower Growth ---
         const baseFollowers = Math.floor(Math.random() * multiplier.followers) + Math.floor(multiplier.followers / 10);
-        const baseListeners = Math.floor(Math.random() * multiplier.streams * 0.5) + Math.floor(multiplier.streams / 10);
-
         const newFollowers = Math.floor(baseFollowers * generalActivityBoost * buzzMultiplier);
-        
         newGameState.followers += newFollowers;
-        let newListenerGrowth = Math.floor(baseListeners * generalActivityBoost * buzzMultiplier);
-
 
         // --- Release and Royalties Logic ---
         const songsToReleaseToday = newGameState.scheduledSongs.filter(s => s.releaseDay === newDay);
@@ -246,8 +243,12 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 streams: (song.streams || 0) + dailyStreams,
             };
         });
-        newListenerGrowth += totalDailyStreams;
-        newGameState.monthlyListeners += newListenerGrowth;
+        
+        // --- Monthly Listeners (Rolling Average) ---
+        const listenerDecay = newGameState.monthlyListeners / 28; // ~monthly decay
+        const newListeners = totalDailyStreams * 1.5 + (newFollowers * 2); // New listeners from streams and followers
+        newGameState.monthlyListeners = Math.max(0, newGameState.monthlyListeners - listenerDecay + newListeners);
+
 
         // Daily video views increase
         newGameState.videos = newGameState.videos.map(video => {
