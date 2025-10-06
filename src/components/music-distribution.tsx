@@ -21,6 +21,18 @@ import { Input } from './ui/input';
 import { Label } from './ui/label';
 import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+
 
 const getPlaceholderImage = (id: string) => {
     return PlaceHolderImages.find(p => p.id === id);
@@ -324,18 +336,36 @@ function DistributionDashboard({ partnerName, unreleasedSongs, scheduledSongs, c
                                     </CardHeader>
                                     <CardContent className="flex flex-col justify-between h-full pt-4">
                                         <p className="font-bold text-primary">${campaign.cost.toLocaleString()}</p>
-                                        <Button 
-                                            className="mt-4 w-full" 
-                                            onClick={() => handleRunCampaign(campaign.id, campaign.cost)}
-                                            disabled={runningCampaigns.includes(campaign.id)}
-                                        >
-                                            {runningCampaigns.includes(campaign.id) ? (
-                                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                            ) : (
-                                                <Megaphone className="w-4 h-4 mr-2" />
-                                            )}
-                                            {runningCampaigns.includes(campaign.id) ? 'Running...' : 'Run Campaign'}
-                                        </Button>
+                                        <AlertDialog>
+                                            <AlertDialogTrigger asChild>
+                                                <Button 
+                                                    className="mt-4 w-full" 
+                                                    variant="outline"
+                                                    disabled={runningCampaigns.includes(campaign.id)}
+                                                >
+                                                    {runningCampaigns.includes(campaign.id) ? (
+                                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                                    ) : (
+                                                        <Megaphone className="w-4 h-4 mr-2" />
+                                                    )}
+                                                    {runningCampaigns.includes(campaign.id) ? 'Running...' : 'Select Package'}
+                                                </Button>
+                                            </AlertDialogTrigger>
+                                            <AlertDialogContent>
+                                                <AlertDialogHeader>
+                                                <AlertDialogTitle>Confirm Marketing Campaign</AlertDialogTitle>
+                                                <AlertDialogDescription>
+                                                    Are you sure you want to purchase the "{campaign.name}" package for ${campaign.cost.toLocaleString()}? This action cannot be undone.
+                                                </AlertDialogDescription>
+                                                </AlertDialogHeader>
+                                                <AlertDialogFooter>
+                                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                <AlertDialogAction onClick={() => handleRunCampaign(campaign.id, campaign.cost)}>
+                                                    Run Campaign
+                                                </AlertDialogAction>
+                                                </AlertDialogFooter>
+                                            </AlertDialogContent>
+                                        </AlertDialog>
                                     </CardContent>
                                 </Card>
                             ))}
