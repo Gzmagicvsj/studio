@@ -147,7 +147,7 @@ const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs
                     {scheduledSongs.map((item, index) => (
                         <Card key={index} className="bg-[#2a2a2a] border-0 p-4 flex items-center gap-4">
                              <Image 
-                                src={getPlaceholderImage('playlist-cover')?.imageUrl || ''} 
+                                src={item.song.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl || ''} 
                                 alt={item.song.title} 
                                 width={64} 
                                 height={64} 
@@ -170,6 +170,13 @@ const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs
                     popularSongs.map((song, index) => (
                         <div key={index} className="flex items-center gap-4 hover:bg-[#2a2a2a] p-2 rounded-md cursor-pointer">
                             <span className="w-6 text-center text-muted-foreground">{index + 1}</span>
+                             <Image 
+                                src={song.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl || ''}
+                                alt={song.title} 
+                                width={40} 
+                                height={40} 
+                                className="w-10 h-10 object-cover rounded-md"
+                            />
                             <div className="flex-grow">
                                 <p className="font-semibold">{song.title}</p>
                                 <p className="text-xs text-muted-foreground">{song.streams ? formatNumber(song.streams) : 'N/A'}</p>
@@ -201,7 +208,7 @@ const AmplifyHome = memo(function AmplifyHome({ persona, onNavigateToProfile, on
             {scheduledSongs.length > 0 && (
                  <Card className="bg-gradient-to-r from-purple-500 to-indigo-600 border-0 p-4 flex items-center gap-4">
                     <Image 
-                        src={getPlaceholderImage('playlist-cover')?.imageUrl || ''}
+                        src={scheduledSongs[0].song.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl || ''}
                         alt={scheduledSongs[0].song.title} 
                         width={64} 
                         height={64} 
@@ -314,7 +321,7 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
       <div className="bg-zinc-800 p-2 border-t border-zinc-700">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-             <Image src={getPlaceholderImage('playlist-cover')?.imageUrl || "https://picsum.photos/seed/nowplaying/64"} alt={nowPlayingSong?.title || 'Your First Hit'} width={48} height={48} className="w-12 h-12 rounded-md" />
+             <Image src={nowPlayingSong?.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl || "https://picsum.photos/seed/nowplaying/64"} alt={nowPlayingSong?.title || 'Your First Hit'} width={48} height={48} className="w-12 h-12 rounded-md" />
             <div>
               <p className="font-semibold text-sm">{nowPlayingSong?.title || 'Your First Hit'}</p>
               <p className="text-xs text-zinc-400">{persona.name}</p>
@@ -361,5 +368,3 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
 });
 
 export default AmplifyApp;
-
-    

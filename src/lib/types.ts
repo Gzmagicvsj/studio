@@ -11,6 +11,7 @@ export type Song = {
   album: string;
   producer: string;
   duration: string;
+  coverArt?: string;
   featuredArtist?: string;
   streams?: number;
   credits?: {
@@ -110,5 +111,3 @@ export interface GameState {
     distributor?: string;
     distributorSubscriptionEndDay?: number;
 }
-
-    

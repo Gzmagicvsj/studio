@@ -6,12 +6,13 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { Disc, Mic, Music, User, Library } from 'lucide-react';
+import { Disc, Mic, Music, User, Library, Image as ImageIcon } from 'lucide-react';
 import type { ArtistPersona, Song, CollaborationArtist } from '@/lib/types';
 import { Input } from './ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Label } from './ui/label';
 import { Combobox } from '@/components/ui/combobox';
+import Image from 'next/image';
 
 interface MusicCreationProps {
   persona: ArtistPersona;
@@ -29,13 +30,25 @@ export default function MusicCreation({ persona, onSongSaved, collaborationArtis
   const [songGenre, setSongGenre] = useState('');
   const [songProducer, setSongProducer] = useState('');
   const [featuredArtist, setFeaturedArtist] = useState('');
+  const [coverArt, setCoverArt] = useState<string | null>(null);
+
+  const handleCoverArtChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setCoverArt(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
 
   const handleSaveSong = () => {
-    if (!songTitle || !songGenre || !songProducer || !songAlbum) {
+    if (!songTitle || !songGenre || !songProducer) {
         toast({
             variant: 'destructive',
             title: 'Missing Information',
-            description: 'Please fill out the title, album, genre, and producer to save the song.',
+            description: 'Please fill out the title, genre, and producer to save the song.',
         });
         return;
     }
@@ -47,6 +60,7 @@ export default function MusicCreation({ persona, onSongSaved, collaborationArtis
       producer: songProducer,
       featuredArtist: featuredArtist && featuredArtist !== 'none' ? featuredArtist : undefined,
       duration: `${Math.floor(Math.random() * 3) + 2}:${Math.floor(Math.random() * 60).toString().padStart(2, '0')}`,
+      coverArt: coverArt || undefined,
     };
     
     onSongSaved(newSong);
@@ -62,6 +76,7 @@ export default function MusicCreation({ persona, onSongSaved, collaborationArtis
     setSongGenre('');
     setSongProducer('');
     setFeaturedArtist('');
+    setCoverArt(null);
   };
 
   const artistOptions = [
@@ -86,7 +101,7 @@ export default function MusicCreation({ persona, onSongSaved, collaborationArtis
                 />
             </div>
             <div className="space-y-2">
-                <Label className="flex items-center gap-2"><Library /> Album Name</Label>
+                <Label className="flex items-center gap-2"><Library /> Album Name (Optional)</Label>
                 <Input 
                     placeholder="Enter album name" 
                     value={songAlbum}
@@ -131,6 +146,26 @@ export default function MusicCreation({ persona, onSongSaved, collaborationArtis
             />
         </div>
 
+        <div className="space-y-2">
+            <Label className="flex items-center gap-2"><ImageIcon /> Cover Art (Optional)</Label>
+            <div className="flex items-center gap-4">
+              <Input 
+                  type="file" 
+                  accept="image/*" 
+                  onChange={handleCoverArtChange}
+                  className="flex-grow"
+              />
+              {coverArt && (
+                <Image 
+                  src={coverArt} 
+                  alt="Cover art preview" 
+                  width={64} 
+                  height={64} 
+                  className="w-16 h-16 object-cover rounded-md" 
+                />
+              )}
+            </div>
+        </div>
 
         <div className="flex justify-end pt-4">
             <Button onClick={handleSaveSong} className="bg-primary text-primary-foreground hover:bg-primary/90">

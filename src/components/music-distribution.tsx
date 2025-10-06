@@ -19,6 +19,12 @@ import { addDays, format, differenceInCalendarDays, startOfDay } from 'date-fns'
 import { cn } from '@/lib/utils';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
+import Image from 'next/image';
+import { PlaceHolderImages } from '@/lib/placeholder-images';
+
+const getPlaceholderImage = (id: string) => {
+    return PlaceHolderImages.find(p => p.id === id);
+}
 
 const distributors = [
     {
@@ -235,6 +241,7 @@ function DistributionDashboard({ partnerName, unreleasedSongs, scheduledSongs, c
                                         <Table>
                                             <TableHeader>
                                                 <TableRow>
+                                                    <TableHead>Cover</TableHead>
                                                     <TableHead>Release Day</TableHead>
                                                     <TableHead>Title</TableHead>
                                                     <TableHead>Genre</TableHead>
@@ -243,6 +250,15 @@ function DistributionDashboard({ partnerName, unreleasedSongs, scheduledSongs, c
                                             <TableBody>
                                                 {scheduledSongs.sort((a,b) => a.releaseDay - b.releaseDay).map((item) => (
                                                     <TableRow key={item.song.title}>
+                                                         <TableCell>
+                                                            <Image 
+                                                                src={item.song.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl || ''} 
+                                                                alt={item.song.title}
+                                                                width={40}
+                                                                height={40}
+                                                                className="w-10 h-10 object-cover rounded-md"
+                                                            />
+                                                        </TableCell>
                                                         <TableCell>Day {item.releaseDay}</TableCell>
                                                         <TableCell className="font-medium">{item.song.title}</TableCell>
                                                         <TableCell>{item.song.genre}</TableCell>
