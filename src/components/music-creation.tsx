@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { Disc, Mic, Music, User } from 'lucide-react';
+import { Disc, Mic, Music, User, Library } from 'lucide-react';
 import type { ArtistPersona, Song, CollaborationArtist } from '@/lib/types';
 import { Input } from './ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
@@ -25,22 +25,24 @@ const producers = ['Rick Rubin', 'Max Martin', 'Pharrell Williams', 'Linda Perry
 export default function MusicCreation({ persona, onSongSaved, collaborationArtists }: MusicCreationProps) {
   const { toast } = useToast();
   const [songTitle, setSongTitle] = useState('');
+  const [songAlbum, setSongAlbum] = useState('');
   const [songGenre, setSongGenre] = useState('');
   const [songProducer, setSongProducer] = useState('');
   const [featuredArtist, setFeaturedArtist] = useState('');
 
   const handleSaveSong = () => {
-    if (!songTitle || !songGenre || !songProducer) {
+    if (!songTitle || !songGenre || !songProducer || !songAlbum) {
         toast({
             variant: 'destructive',
             title: 'Missing Information',
-            description: 'Please fill out the title, genre, and producer to save the song.',
+            description: 'Please fill out the title, album, genre, and producer to save the song.',
         });
         return;
     }
 
     const newSong: Song = {
       title: songTitle,
+      album: songAlbum,
       genre: songGenre,
       producer: songProducer,
       featuredArtist: featuredArtist && featuredArtist !== 'none' ? featuredArtist : undefined,
@@ -56,6 +58,7 @@ export default function MusicCreation({ persona, onSongSaved, collaborationArtis
 
     // Reset form
     setSongTitle('');
+    setSongAlbum('');
     setSongGenre('');
     setSongProducer('');
     setFeaturedArtist('');
@@ -73,13 +76,23 @@ export default function MusicCreation({ persona, onSongSaved, collaborationArtis
         <CardDescription>Craft your next hit single from scratch.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
-        <div className="space-y-2">
-            <Label className="flex items-center gap-2"><Disc /> Song Title</Label>
-            <Input 
-                placeholder="Enter your song title" 
-                value={songTitle}
-                onChange={(e) => setSongTitle(e.target.value)}
-            />
+        <div className="grid md:grid-cols-2 gap-6">
+            <div className="space-y-2">
+                <Label className="flex items-center gap-2"><Disc /> Song Title</Label>
+                <Input 
+                    placeholder="Enter your song title" 
+                    value={songTitle}
+                    onChange={(e) => setSongTitle(e.target.value)}
+                />
+            </div>
+            <div className="space-y-2">
+                <Label className="flex items-center gap-2"><Library /> Album Name</Label>
+                <Input 
+                    placeholder="Enter album name" 
+                    value={songAlbum}
+                    onChange={(e) => setSongAlbum(e.target.value)}
+                />
+            </div>
         </div>
 
         <div className="grid md:grid-cols-2 gap-6">

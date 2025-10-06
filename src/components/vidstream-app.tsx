@@ -2,7 +2,7 @@
 "use client";
 
 import Image from 'next/image';
-import { ThumbsUp, MessageCircle, ChevronDown, User, Search, Home, Clapperboard, ChevronLeft, MoreHorizontal } from 'lucide-react';
+import { ThumbsUp, MessageCircle, ChevronDown, User, Search, Home, Clapperboard, ChevronLeft, MoreHorizontal, Music } from 'lucide-react';
 import { Button } from './ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { Separator } from './ui/separator';
@@ -23,11 +23,11 @@ const formatNumber = (num: number) => {
 };
 
 const suggestedVideos: Video[] = [
-    { id: 101, songTitle: "How to Write a Hit Song (In 10 Minutes)", channel: "MusicTheoryPro", views: 1200000, likes: 54000, thumbnail: "https://picsum.photos/seed/vid1/320/180", comments: [] },
-    { id: 102, songTitle: "The Rise of Indie Pop: A Documentary", channel: "IndieVibes", views: 780000, likes: 32000, thumbnail: "https://picsum.photos/seed/vid2/320/180", comments: [] },
-    { id: 103, songTitle: "Live at The Grand Arena - Full Concert", channel: "Vex", views: 2500000, likes: 180000, thumbnail: "https://picsum.photos/seed/vid3/320/180", comments: [] },
-    { id: 104, songTitle: "Studio Session: Creating 'Neon Pulse'", channel: "Vex", views: 980000, likes: 75000, thumbnail: "https://picsum.photos/seed/vid4/320/180", comments: [] },
-    { id: 105, songTitle: "My Top 5 Tips for Aspiring Artists", channel: "Luna", views: 500000, likes: 45000, thumbnail: "https://picsum.photos/seed/vid5/320/180", comments: [] },
+    { id: 101, songTitle: "How to Write a Hit Song (In 10 Minutes)", channel: "MusicTheoryPro", views: 1200000, likes: 54000, thumbnail: "https://picsum.photos/seed/vid1/320/180", comments: [], album: 'Tutorials', licenses: 'N/A' },
+    { id: 102, songTitle: "The Rise of Indie Pop: A Documentary", channel: "IndieVibes", views: 780000, likes: 32000, thumbnail: "https://picsum.photos/seed/vid2/320/180", comments: [], album: 'Documentaries', licenses: 'N/A' },
+    { id: 103, songTitle: "Live at The Grand Arena - Full Concert", channel: "Vex", views: 2500000, likes: 180000, thumbnail: "https://picsum.photos/seed/vid3/320/180", comments: [], album: 'Neon Dystopia (Live)', licenses: 'RouteNote (on behalf of Vex)' },
+    { id: 104, songTitle: "Studio Session: Creating 'Neon Pulse'", channel: "Vex", views: 980000, likes: 75000, thumbnail: "https://picsum.photos/seed/vid4/320/180", comments: [], album: 'Neon Dystopia', licenses: 'RouteNote (on behalf of Vex)' },
+    { id: 105, songTitle: "My Top 5 Tips for Aspiring Artists", channel: "Luna", views: 500000, likes: 45000, thumbnail: "https://picsum.photos/seed/vid5/320/180", comments: [], album: 'Vlogs', licenses: 'N/A' },
 ];
 
 const npcComments = [
@@ -42,6 +42,40 @@ const npcComments = [
 
 const getPlaceholderImage = (id: string) => {
     return PlaceHolderImages.find(p => p.id === id);
+}
+
+const MusicLicenseInfo = ({ video, persona }: { video: Video, persona: ArtistPersona }) => {
+    const isUserVideo = video.channel === persona.name;
+    return (
+        <div className="bg-[#181818] p-3 rounded-lg text-sm space-y-3">
+             <div className="flex items-center gap-4">
+                <Music className="w-6 h-6 text-zinc-400" />
+                <h3 className="font-bold text-lg">Music</h3>
+            </div>
+            <Separator className="bg-zinc-700" />
+            <div className="space-y-4 text-xs">
+                <div className="flex justify-between">
+                    <span className="text-zinc-400">SONG</span>
+                    <span className="text-blue-400 font-semibold">{video.songTitle}</span>
+                </div>
+                <Separator className="bg-zinc-700" />
+                <div className="flex justify-between">
+                    <span className="text-zinc-400">ARTIST</span>
+                    <span className="text-blue-400 font-semibold">{isUserVideo ? persona.name : video.channel}</span>
+                </div>
+                 <Separator className="bg-zinc-700" />
+                <div className="flex justify-between">
+                    <span className="text-zinc-400">ALBUM</span>
+                    <span className="text-blue-400 font-semibold">{video.album}</span>
+                </div>
+                 <Separator className="bg-zinc-700" />
+                <div className="flex flex-col gap-2">
+                    <span className="text-zinc-400">LICENSES</span>
+                    <span className="text-blue-400 font-semibold text-right">{video.licenses}</span>
+                </div>
+            </div>
+        </div>
+    )
 }
 
 const VideoPlayerView = memo(function VideoPlayerView({ video, persona, subscribers, allVideos, onVideoSelect, onBack }: { video: Video, persona: ArtistPersona, subscribers: number, allVideos: Video[], onVideoSelect: (video: Video) => void, onBack: () => void }) {
@@ -84,6 +118,8 @@ const VideoPlayerView = memo(function VideoPlayerView({ video, persona, subscrib
                             Official music video for "{video.songTitle}" by {video.channel}.
                             Listen now on Amplify!
                         </p>
+                        <Separator className="bg-zinc-700 my-4" />
+                        <MusicLicenseInfo video={video} persona={persona} />
                     </AccordionContent>
                   </AccordionItem>
                 </Accordion>
@@ -256,7 +292,16 @@ const VidStreamApp = memo(function VidStreamApp({ persona, videos, followers }: 
         switch(currentView) {
             case 'video':
                 const videoToPlay = allVideos.find(v => v.id === selectedVideo?.id) || null;
-                return videoToPlay && <VideoPlayerView video={videoToPlay} persona={persona} subscribers={followers} allVideos={allVideos} onVideoSelect={handleVideoSelect} onBack={resetView} />;
+                if (!videoToPlay) {
+                  return (
+                    <div className="flex flex-col items-center justify-center h-full p-4 text-center">
+                        <h2 className="text-xl font-bold">Video not found</h2>
+                        <p className="text-muted-foreground">This video may have been removed.</p>
+                        <Button onClick={resetView} variant="outline" className="mt-4"><ChevronLeft className="w-4 h-4 mr-2" />Back to Feed</Button>
+                    </div>
+                  );
+                }
+                return <VideoPlayerView video={videoToPlay} persona={persona} subscribers={followers} allVideos={allVideos} onVideoSelect={handleVideoSelect} onBack={resetView} />;
             case 'channel':
                 return <ChannelView persona={persona} videos={videos} followers={followers} onVideoSelect={handleVideoSelect} onBack={resetView} />;
             case 'home':
@@ -295,5 +340,3 @@ const VidStreamApp = memo(function VidStreamApp({ persona, videos, followers }: 
 });
 
 export default VidStreamApp;
-
-    

@@ -72,7 +72,7 @@ const initialCollaborationArtists: CollaborationArtist[] = [
 ];
 
 const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, onStateChange }: ArtistDashboardProps) {
-  const [gameState, setGameState] = useState<GameState>({...initialState, featureRequests: initialState.featureRequests || [] });
+  const [gameState, setGameState] = useState<GameState>({...initialState, followers: initialState.followers || 0, monthlyListeners: initialState.monthlyListeners || 0, featureRequests: initialState.featureRequests || [] });
   const [collaborationArtists, setCollaborationArtists] = useState<CollaborationArtist[]>(initialCollaborationArtists);
   const { toast } = useToast();
   const [currentApp, setCurrentApp] = useState<'home' | 'stagegram' | 'amplify' | 'vidstream' | 'chirper'>('home');
@@ -87,6 +87,9 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
   }, []);
 
   const handleShootVideo = useCallback((songTitle: string) => {
+    const song = gameState.releasedSongs.find(s => s.title === songTitle);
+    if (!song) return;
+
     const newVideo: Video = {
       id: Date.now(),
       songTitle,
@@ -95,6 +98,8 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
       likes: 0,
       thumbnail: `https://picsum.photos/seed/${songTitle.replace(/\s/g, '')}/320/180`,
       comments: [],
+      album: song.album,
+      licenses: `RouteNote (on behalf of ${persona.name}); ${song.credits?.publisher || 'Self-Published'}, BMI - Broadcast Music Inc.`
     };
     
     setGameState(prev => ({
@@ -108,7 +113,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
         title: "Video Shoot Complete!",
         description: `The music video for "${songTitle}" is now on VidStream.`,
     });
-  }, [persona.name, toast, gameState.currentDay]);
+  }, [persona.name, toast, gameState.currentDay, gameState.releasedSongs]);
 
   const slugify = (text: string) => text.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]+/g, '');
 
@@ -147,7 +152,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
   useEffect(() => {
     if (isProcessingDay) {
         const processDay = () => {
-            const toastsToShow: Parameters<typeof toast>[0][] = [];
+            let toastsToShow: Parameters<typeof toast>[0][] = [];
 
             setGameState(prev => {
                 let newGameState = {...prev};
@@ -176,10 +181,9 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 const baseListeners = Math.floor(Math.random() * multiplier.streams * 0.5) + Math.floor(multiplier.streams / 10);
 
                 const newFollowers = Math.floor(baseFollowers * activityBoost * buzzMultiplier);
-                const newListeners = Math.floor(baseListeners * activityBoost * buzzMultiplier);
-
+                
                 newGameState.followers += newFollowers;
-                newGameState.monthlyListeners += newListeners;
+                newGameState.monthlyListeners += Math.floor(baseListeners * activityBoost * buzzMultiplier);
 
 
                 // --- Release and Royalties Logic ---
@@ -220,9 +224,11 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 newGameState.videos = newGameState.videos.map(video => {
                     const baseDailyViews = Math.floor(Math.random() * multiplier.streams * 0.1) + (multiplier.streams * 0.05);
                     const dailyViews = Math.floor(baseDailyViews * buzzMultiplier);
+                    const dailyLikes = Math.floor(dailyViews * (Math.random() * 0.1 + 0.02)); // 2-12% like rate
                     return {
                         ...video,
                         views: video.views + dailyViews,
+                        likes: video.likes + dailyLikes,
                     }
                 });
 
@@ -586,7 +592,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
             return (
                 <div className="bg-black rounded-lg h-[700px] flex flex-col">
                     {currentApp === 'home' && <PhoneHomeScreen />}
-                    {currentApp === 'stagegram' && <SocialFeed persona={persona} followers={followers} initialPosts={socialPosts} onNewPost={handleNewSocialPost} />}
+                    {currentApp === 'stagegram' && <SocialFeed persona={persona} followers={followers} initialPosts={socialPosts} onNewPost={handleNewPost} />}
                     {currentApp === 'amplify' && <AmplifyApp persona={persona} releasedSongs={releasedSongs} scheduledSongs={scheduledSongs} monthlyListeners={monthlyListeners} />}
                     {currentApp === 'vidstream' && <VidStreamApp persona={persona} videos={videos} followers={followers} />}
                     {currentApp === 'chirper' && <ChirperApp persona={persona} followers={followers} chirps={chirps} onNewChirp={handleNewChirp} />}

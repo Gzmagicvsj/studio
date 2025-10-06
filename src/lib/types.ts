@@ -8,6 +8,7 @@ export type ArtistPersona = {
 export type Song = {
   title: string;
   genre: string;
+  album: string;
   producer: string;
   duration: string;
   featuredArtist?: string;
@@ -27,6 +28,8 @@ export type Video = {
   likes: number;
   thumbnail: string;
   comments: { user: string; text: string; }[];
+  album: string;
+  licenses: string;
 }
 
 export type ScheduledSong = {
