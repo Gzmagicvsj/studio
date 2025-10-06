@@ -174,7 +174,7 @@ const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs
                                 <p className="text-xs text-muted-foreground">{song.streams ? formatNumber(song.streams) : 'N/A'}</p>
                             </div>
                             <MoreHorizontal className="w-5 h-5 text-muted-foreground" />
-                            <span className="text-sm text-muted-foreground">3:45</span>
+                            <span className="text-sm text-muted-foreground">{song.duration}</span>
                         </div>
                     ))
                 ) : (

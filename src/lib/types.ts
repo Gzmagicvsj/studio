@@ -9,6 +9,7 @@ export type Song = {
   title: string;
   genre: string;
   producer: string;
+  duration: string;
   featuredArtist?: string;
   streams?: number;
   credits?: {

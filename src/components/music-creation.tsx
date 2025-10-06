@@ -44,6 +44,7 @@ export default function MusicCreation({ persona, onSongSaved, collaborationArtis
       genre: songGenre,
       producer: songProducer,
       featuredArtist: featuredArtist && featuredArtist !== 'none' ? featuredArtist : undefined,
+      duration: `${Math.floor(Math.random() * 3) + 2}:${Math.floor(Math.random() * 60).toString().padStart(2, '0')}`,
     };
     
     onSongSaved(newSong);
