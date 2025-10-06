@@ -35,11 +35,11 @@ const getPlaceholderImage = (id: string) => {
     return PlaceHolderImages.find(p => p.id === id);
 }
 
-const VideoPlayerView = memo(function VideoPlayerView({ video, channelName, subscribers, onBack }: { video: Video, channelName: string, subscribers: number, onBack: () => void }) {
+const VideoPlayerView = memo(function VideoPlayerView({ video, persona, subscribers, onBack }: { video: Video, persona: ArtistPersona, subscribers: number, onBack: () => void }) {
     const music = {
         song: video.songTitle,
-        artist: channelName,
-        licensedTo: 'Amplify Music (on behalf of Vex); UMG Publishing, and 2 Music Rights Societies',
+        artist: video.channel,
+        licensedTo: `Amplify Music (on behalf of ${video.channel}); UMG Publishing, and 2 Music Rights Societies`,
         licenseId: 'HRA987213012'
     };
     
@@ -60,8 +60,8 @@ const VideoPlayerView = memo(function VideoPlayerView({ video, channelName, subs
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                         <Avatar>
-                            <AvatarImage src={video.channel === channelName ? getPlaceholderImage('persona')?.imageUrl : `https://i.pravatar.cc/150?u=${video.channel}`} alt={channelName} />
-                            <AvatarFallback>{channelName.charAt(0)}</AvatarFallback>
+                            <AvatarImage src={video.channel === persona.name ? getPlaceholderImage('persona')?.imageUrl : `https://i.pravatar.cc/150?u=${video.channel}`} alt={video.channel} />
+                            <AvatarFallback>{video.channel.charAt(0)}</AvatarFallback>
                         </Avatar>
                         <div>
                             <p className="font-semibold">{video.channel}</p>
@@ -190,7 +190,7 @@ export default function VidStreamApp({ persona, videos }: { persona: ArtistPerso
     const renderContent = () => {
         switch(currentView) {
             case 'video':
-                return selectedVideo && <VideoPlayerView video={selectedVideo} channelName={persona.name} subscribers={1200000} onBack={resetView} />;
+                return selectedVideo && <VideoPlayerView video={selectedVideo} persona={persona} subscribers={1200000} onBack={resetView} />;
             case 'channel':
                 return <ChannelView persona={persona} videos={videos} onVideoSelect={handleVideoSelect} onBack={resetView} />;
             case 'home':
