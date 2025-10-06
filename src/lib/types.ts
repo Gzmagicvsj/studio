@@ -1,4 +1,5 @@
 
+
 export type ArtistPersona = {
   name: string;
   genre: string;
@@ -10,6 +11,10 @@ export type Song = {
   producer: string;
   featuredArtist?: string;
   streams?: number;
+  credits?: {
+    writers: string;
+    publisher: string;
+  }
 };
 
 export type Video = {

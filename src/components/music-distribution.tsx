@@ -17,6 +17,8 @@ import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { Calendar } from './ui/calendar';
 import { addDays, format, differenceInCalendarDays, startOfDay } from 'date-fns';
 import { cn } from '@/lib/utils';
+import { Input } from './ui/input';
+import { Label } from './ui/label';
 
 const distributors = [
     {
@@ -58,6 +60,93 @@ const marketingCampaigns = [
     { id: 'influencer', name: 'Influencer Campaign', cost: 3000, description: 'Gets your song in front of popular content creators.' },
 ];
 
+function ReleaseDetails({ song, onBack, onScheduleSong, currentDay }: { song: Song, onBack: () => void, onScheduleSong: (songTitle: string, releaseDay: number) => void, currentDay: number }) {
+    const { toast } = useToast();
+    const [releaseDate, setReleaseDate] = useState<Date | undefined>();
+    const [writers, setWriters] = useState(song.credits?.writers || '');
+    const [publisher, setPublisher] = useState(song.credits?.publisher || '');
+
+    const gameStartDate = startOfDay(new Date(2022, 6, 1));
+    const today = addDays(gameStartDate, currentDay - 1);
+
+    const handleScheduleRelease = () => {
+        if (!releaseDate) {
+            toast({
+                variant: 'destructive',
+                title: 'Select a Date',
+                description: 'Please select a release date for your song.'
+            });
+            return;
+        }
+
+        const diffDays = differenceInCalendarDays(releaseDate, today);
+        onScheduleSong(song.title, currentDay + diffDays);
+    };
+
+    return (
+        <Card>
+            <CardHeader>
+                <div className="flex items-center gap-2">
+                    <Button variant="ghost" size="icon" onClick={onBack}>
+                        <ChevronLeft className="w-5 h-5" />
+                    </Button>
+                    <div>
+                        <CardTitle>Release Details: {song.title}</CardTitle>
+                        <CardDescription>Finalize the details before sending your song to the world.</CardDescription>
+                    </div>
+                </div>
+            </CardHeader>
+            <CardContent className="space-y-6">
+                <div className="space-y-2">
+                    <Label htmlFor="release-date">Release Date</Label>
+                    <Popover>
+                        <PopoverTrigger asChild>
+                            <Button
+                                id="release-date"
+                                variant={"outline"}
+                                className={cn(
+                                    "w-full justify-start text-left font-normal",
+                                    !releaseDate && "text-muted-foreground"
+                                )}
+                            >
+                                <CalendarIcon className="mr-2 h-4 w-4" />
+                                {releaseDate ? format(releaseDate, "PPP") : <span>Pick a date</span>}
+                            </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0">
+                            <Calendar
+                                mode="single"
+                                selected={releaseDate}
+                                onSelect={setReleaseDate}
+                                disabled={(date) => date < today || date > addDays(today, 90)}
+                                initialFocus
+                            />
+                        </PopoverContent>
+                    </Popover>
+                </div>
+                <div className="space-y-4">
+                    <h3 className="text-lg font-medium">Credits & Rights</h3>
+                    <div className="space-y-2">
+                        <Label htmlFor="writers">Writers</Label>
+                        <Input id="writers" placeholder="e.g., John Doe, Jane Smith" value={writers} onChange={(e) => setWriters(e.target.value)} />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="publisher">Publisher</Label>
+                        <Input id="publisher" placeholder="e.g., Your Music Publishing" value={publisher} onChange={(e) => setPublisher(e.target.value)} />
+                    </div>
+                </div>
+
+                <div className="flex justify-end pt-4">
+                    <Button onClick={handleScheduleRelease} disabled={!releaseDate}>
+                        <Rocket className="w-4 h-4 mr-2" />
+                        Schedule Release
+                    </Button>
+                </div>
+            </CardContent>
+        </Card>
+    );
+}
+
 interface DistributionDashboardProps {
   partnerName: string;
   unreleasedSongs: Song[];
@@ -70,8 +159,7 @@ interface DistributionDashboardProps {
 function DistributionDashboard({ partnerName, unreleasedSongs, scheduledSongs, currentDay, onScheduleSong, onBack }: DistributionDashboardProps) {
     const { toast } = useToast();
     const [runningCampaigns, setRunningCampaigns] = useState<string[]>([]);
-    const [releaseDate, setReleaseDate] = useState<Date | undefined>();
-    const [selectedSongForScheduling, setSelectedSongForScheduling] = useState<string | null>(null);
+    const [songToEdit, setSongToEdit] = useState<Song | null>(null);
 
     const handleRunCampaign = (campaignId: string) => {
         setRunningCampaigns(prev => [...prev, campaignId]);
@@ -87,26 +175,9 @@ function DistributionDashboard({ partnerName, unreleasedSongs, scheduledSongs, c
         }, 5000);
     }
     
-    // This is the start date of the game simulation.
-    const gameStartDate = new Date(2022, 6, 1);
-    const today = addDays(startOfDay(gameStartDate), currentDay - 1);
-
-    const handleScheduleRelease = (songTitle: string) => {
-        if (!releaseDate) {
-            toast({
-                variant: 'destructive',
-                title: 'Select a Date',
-                description: 'Please select a release date for your song.'
-            });
-            return;
-        }
-
-        const diffDays = differenceInCalendarDays(releaseDate, today);
-
-        onScheduleSong(songTitle, currentDay + diffDays);
-        setReleaseDate(undefined);
-        setSelectedSongForScheduling(null);
-    };
+    if (songToEdit) {
+        return <ReleaseDetails song={songToEdit} onBack={() => setSongToEdit(null)} onScheduleSong={onScheduleSong} currentDay={currentDay} />;
+    }
     
     return (
         <Card className="bg-background/50">
@@ -151,35 +222,10 @@ function DistributionDashboard({ partnerName, unreleasedSongs, scheduledSongs, c
                                                         <TableCell className="font-medium">{song.title}</TableCell>
                                                         <TableCell>{song.genre}</TableCell>
                                                         <TableCell className="text-right">
-                                                            <Popover open={selectedSongForScheduling === song.title} onOpenChange={(isOpen) => setSelectedSongForScheduling(isOpen ? song.title : null)}>
-                                                                <PopoverTrigger asChild>
-                                                                    <Button variant="ghost" size="sm">
-                                                                        <CalendarIcon className="w-4 h-4 mr-2" />
-                                                                        Schedule Release
-                                                                    </Button>
-                                                                </PopoverTrigger>
-                                                                <PopoverContent className="w-auto p-0">
-                                                                    <Calendar
-                                                                        mode="single"
-                                                                        selected={releaseDate}
-                                                                        onSelect={setReleaseDate}
-                                                                        disabled={(date) =>
-                                                                            date < today || date > addDays(today, 90)
-                                                                        }
-                                                                        initialFocus
-                                                                    />
-                                                                    <div className="p-2 border-t">
-                                                                        <Button 
-                                                                            disabled={!releaseDate} 
-                                                                            onClick={() => handleScheduleRelease(song.title)}
-                                                                            size="sm"
-                                                                            className="w-full"
-                                                                        >
-                                                                            Confirm Release for {releaseDate ? format(releaseDate, 'PPP') : ''}
-                                                                        </Button>
-                                                                    </div>
-                                                                </PopoverContent>
-                                                            </Popover>
+                                                            <Button variant="ghost" size="sm" onClick={() => setSongToEdit(song)}>
+                                                                <Rocket className="w-4 h-4 mr-2" />
+                                                                Release Song
+                                                            </Button>
                                                         </TableCell>
                                                     </TableRow>
                                                 ))}
