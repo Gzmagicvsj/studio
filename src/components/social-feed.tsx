@@ -247,7 +247,7 @@ const Feed = memo(function Feed({ posts, persona }: { posts: SocialPost[], perso
 
 const SocialFeed = memo(function SocialFeed({ persona, followers, initialPosts = [], onNewPost }: SocialFeedProps) {
     const artistImage = getPlaceholderImage('persona');
-    const [posts, setPosts] = useState<SocialPost[]>([...initialPosts, ...npcPosts]);
+    const allPosts = [...initialPosts, ...npcPosts].sort((a,b) => b.id - a.id);
 
     return (
         <div className="max-w-2xl mx-auto bg-card rounded-lg h-full flex flex-col">
@@ -270,10 +270,10 @@ const SocialFeed = memo(function SocialFeed({ persona, followers, initialPosts =
               </TabsList>
               <div className="flex-grow overflow-y-auto">
                 <TabsContent value="feed">
-                  <Feed posts={posts.sort((a,b) => b.id - a.id)} persona={persona} />
+                  <Feed posts={allPosts} persona={persona} />
                 </TabsContent>
                 <TabsContent value="profile">
-                  <ArtistProfile persona={persona} followers={followers} posts={posts} />
+                  <ArtistProfile persona={persona} followers={followers} posts={allPosts} />
                 </TabsContent>
               </div>
             </Tabs>
@@ -284,4 +284,5 @@ const SocialFeed = memo(function SocialFeed({ persona, followers, initialPosts =
 
 export default SocialFeed;
 
+    
     

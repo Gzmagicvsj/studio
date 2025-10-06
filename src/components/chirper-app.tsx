@@ -219,3 +219,4 @@ export default function ChirperApp({ persona, followers, chirps, onNewChirp }: C
 }
 
     
+    
