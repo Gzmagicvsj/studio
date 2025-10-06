@@ -36,6 +36,15 @@ const getPlaceholderImage = (id: string) => {
 }
 
 const VideoPlayerView = memo(function VideoPlayerView({ video, persona, subscribers, onBack }: { video: Video, persona: ArtistPersona, subscribers: number, onBack: () => void }) {
+    if (!video) {
+        return (
+            <div className="flex items-center justify-center h-full">
+                <p>Video not found.</p>
+                <Button onClick={onBack} variant="ghost" className="absolute top-2 left-2"><ChevronLeft className="w-5 h-5 mr-2" />Back</Button>
+            </div>
+        );
+    }
+    
     const music = {
         song: video.songTitle,
         artist: video.channel,
@@ -227,3 +236,5 @@ export default function VidStreamApp({ persona, videos }: { persona: ArtistPerso
         </div>
     );
 }
+
+    

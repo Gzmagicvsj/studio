@@ -120,6 +120,7 @@ const AmplifyPlaylistView = memo(function AmplifyPlaylistView({ playlist, onBack
 
 const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs, monthlyListeners, scheduledSongs }: { persona: ArtistPersona, songs: Song[], monthlyListeners: number, scheduledSongs: ScheduledSong[] }) {
     const artistImage = getPlaceholderImage('persona');
+    const popularSongs = [...songs].sort((a, b) => (b.streams || 0) - (a.streams || 0));
 
     return (
         <div className="p-4 space-y-6">
@@ -165,8 +166,8 @@ const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs
 
             <div className="space-y-4">
                 <h2 className="text-xl font-bold">Popular</h2>
-                {songs.length > 0 ? (
-                    songs.sort((a,b) => (b.streams || 0) - (a.streams || 0)).map((song, index) => (
+                {popularSongs.length > 0 ? (
+                    popularSongs.map((song, index) => (
                         <div key={index} className="flex items-center gap-4 hover:bg-[#2a2a2a] p-2 rounded-md cursor-pointer">
                             <span className="w-6 text-center text-muted-foreground">{index + 1}</span>
                             <div className="flex-grow">
@@ -222,7 +223,7 @@ const AmplifyHome = memo(function AmplifyHome({ persona, onNavigateToProfile, on
                         playlist.image && (
                             <Card 
                                 key={index} 
-                                className="bg-[#2a2a2a] border-0 flex items-center gap-2 overflow-hidden cursor-pointer hover:bg-[#3a3a3a] transition-colors"
+                                className="bg-[#2a2a2a] border-0 flex items-center gap-2 overflow-hidden cursor-pointer hover:bg-[#3a3a2a] transition-colors"
                                 onClick={() => {
                                     if (playlist.name === thisIsArtistPlaylist.name) {
                                         onNavigateToProfile();
@@ -295,6 +296,8 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
     }
   };
 
+  const nowPlayingSong = releasedSongs && releasedSongs.length > 0 ? [...releasedSongs].sort((a, b) => (b.streams || 0) - (a.streams || 0))[0] : null;
+
   return (
     <div className="w-full max-w-md mx-auto bg-[#121212] text-white rounded-2xl shadow-2xl overflow-hidden flex flex-col h-[700px]">
       {/* Main Content */}
@@ -311,9 +314,9 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
       <div className="bg-zinc-800 p-2 border-t border-zinc-700">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-             <Image src="https://picsum.photos/seed/nowplaying/64" alt="Cybernetic Dreams" width={48} height={48} className="w-12 h-12 rounded-md" />
+             <Image src={getPlaceholderImage('playlist-cover')?.imageUrl || "https://picsum.photos/seed/nowplaying/64"} alt={nowPlayingSong?.title || 'Your First Hit'} width={48} height={48} className="w-12 h-12 rounded-md" />
             <div>
-              <p className="font-semibold text-sm">{releasedSongs[0]?.title || 'Your First Hit'}</p>
+              <p className="font-semibold text-sm">{nowPlayingSong?.title || 'Your First Hit'}</p>
               <p className="text-xs text-zinc-400">{persona.name}</p>
             </div>
           </div>
@@ -358,3 +361,5 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
 });
 
 export default AmplifyApp;
+
+    
