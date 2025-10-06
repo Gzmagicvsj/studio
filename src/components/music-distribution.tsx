@@ -86,8 +86,10 @@ function DistributionDashboard({ partnerName, unreleasedSongs, scheduledSongs, c
              setRunningCampaigns(prev => prev.filter(id => id !== campaignId));
         }, 5000);
     }
-
-    const today = startOfDay(addDays(new Date(2022, 6, 1), currentDay - 1));
+    
+    // This is the start date of the game simulation.
+    const gameStartDate = new Date(2022, 6, 1);
+    const today = startOfDay(addDays(gameStartDate, currentDay - 1));
 
     const handleScheduleRelease = (songTitle: string) => {
         if (!releaseDate) {
@@ -321,3 +323,4 @@ export default function MusicDistribution({ unreleasedSongs, scheduledSongs, onS
     </Card>
   );
 }
+
