@@ -96,7 +96,8 @@ function ReleaseDetails({ song, onBack, onScheduleSong, currentDay }: { song: So
             <CardContent className="space-y-6">
                 <div className="space-y-2">
                     <Label htmlFor="release-date">Release Date</Label>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
+                        <Button variant={releaseDayOffset === 1 ? "default" : "outline"} onClick={() => setReleaseDayOffset(1)}>In 24 Hours</Button>
                         <Button variant={releaseDayOffset === 7 ? "default" : "outline"} onClick={() => setReleaseDayOffset(7)}>In 7 Days</Button>
                         <Button variant={releaseDayOffset === 14 ? "default" : "outline"} onClick={() => setReleaseDayOffset(14)}>In 14 Days</Button>
                         <Button variant={releaseDayOffset === 30 ? "default" : "outline"} onClick={() => setReleaseDayOffset(30)}>In 30 Days</Button>
