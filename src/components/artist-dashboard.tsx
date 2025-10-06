@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { Guitar, Map, Users, ListMusic, CalendarCheck, Building, Smartphone, Film, Home as HomeIcon, AppWindow, Video as VideoIcon, Twitter, Handshake } from 'lucide-react';
@@ -145,6 +144,51 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
   const handleNextDay = useCallback(() => {
     setIsProcessingDay(true);
   }, []);
+  
+  // Real-time streams/views simulation
+  useEffect(() => {
+    if (isProcessingDay) return;
+
+    const realTimeUpdate = setInterval(() => {
+      setGameState(prev => {
+        if (prev.releasedSongs.length === 0 && prev.videos.length === 0) return prev;
+
+        const multiplier = statusTiers[prev.artistStatus];
+        const buzzMultiplier = 1 + (prev.buzz / 100);
+
+        let totalNewStreams = 0;
+
+        const updatedReleasedSongs = prev.releasedSongs.map(song => {
+          const baseTickStreams = Math.floor(Math.random() * multiplier.streams * 0.005) + 1;
+          const tickStreams = Math.floor(baseTickStreams * buzzMultiplier * (song.hasVideo ? 1.5 : 1));
+          totalNewStreams += tickStreams;
+          return {
+            ...song,
+            streams: (song.streams || 0) + tickStreams,
+          };
+        });
+
+        const updatedVideos = prev.videos.map(video => {
+          const baseTickViews = Math.floor(Math.random() * multiplier.streams * 0.01) + 1;
+          const tickViews = Math.floor(baseTickViews * buzzMultiplier);
+          return {
+            ...video,
+            views: video.views + tickViews,
+          };
+        });
+
+        return {
+          ...prev,
+          releasedSongs: updatedReleasedSongs,
+          videos: updatedVideos,
+          monthlyListeners: prev.monthlyListeners + totalNewStreams
+        };
+      });
+    }, 3000); // Update every 3 seconds
+
+    return () => clearInterval(realTimeUpdate);
+  }, [isProcessingDay]);
+
 
   useEffect(() => {
     if (isProcessingDay) {
