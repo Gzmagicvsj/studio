@@ -98,12 +98,19 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
       thumbnail: `https://picsum.photos/seed/${songTitle.replace(/\s/g, '')}/320/180`,
       comments: [],
     };
+    
     setGameState(prev => ({
       ...prev,
       videos: [...prev.videos, newVideo],
+      releasedSongs: prev.releasedSongs.map(s => s.title === songTitle ? { ...s, hasVideo: true } : s),
       recentActivity: [...(prev.recentActivity || []), { type: 'video', day: prev.currentDay, name: songTitle }],
     }));
-  }, [gameState.artistStatus, persona.name]);
+
+    toast({
+        title: "Video Shoot Complete!",
+        description: `The music video for "${songTitle}" is now on VidStream.`,
+    });
+  }, [gameState.artistStatus, persona.name, toast]);
 
   const slugify = (text: string) => text.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]+/g, '');
 
@@ -201,9 +208,11 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 }
 
                 // Daily stream increases for released songs
+                let totalDailyStreams = 0;
                 newGameState.releasedSongs = newGameState.releasedSongs.map(song => {
                     const baseDailyStreams = Math.floor(Math.random() * multiplier.streams * 0.05) + (multiplier.streams * 0.02);
                     const dailyStreams = Math.floor(baseDailyStreams * buzzMultiplier * (song.hasVideo ? 1.5 : 1)); // 50% stream boost if video exists
+                    totalDailyStreams += dailyStreams;
                     const royaltyShare = dailyStreams * 0.005;
                     newGameState.accumulatedRoyalties += royaltyShare;
                     return {
@@ -211,6 +220,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                         streams: (song.streams || 0) + dailyStreams,
                     };
                 });
+                newGameState.monthlyListeners += totalDailyStreams;
 
                 // Daily video views increase
                 newGameState.videos = newGameState.videos.map(video => {

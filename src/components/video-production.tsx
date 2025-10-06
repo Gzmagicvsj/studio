@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import type { Song, Video } from '@/lib/types';
 import { Video as VideoIcon, Film } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
 
 interface VideoProductionProps {
   releasedSongs: Song[];
@@ -15,18 +14,8 @@ interface VideoProductionProps {
 }
 
 export default function VideoProduction({ releasedSongs, videos, onShootVideo }: VideoProductionProps) {
-  const { toast } = useToast();
-
-  const hasVideo = (songTitle: string) => {
-    return videos.some(v => v.songTitle === songTitle);
-  }
-
   const handleShoot = (songTitle: string) => {
     onShootVideo(songTitle);
-    toast({
-        title: "Video Shoot Complete!",
-        description: `The music video for "${songTitle}" is now on VidStream.`,
-    });
   }
 
   return (
