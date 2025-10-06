@@ -26,6 +26,7 @@ import Image from 'next/image';
 import ChirperApp from './chirper-app';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Input } from './ui/input';
+import MusicPlatformApp from './music-platform-app';
 
 
 interface ArtistDashboardProps {
@@ -978,10 +979,10 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                     {currentApp === 'vidstream' && <VidStreamApp persona={persona} videos={videos} followers={followers} allSyncRequests={syncRequests} />}
                     {currentApp === 'chirper' && <ChirperApp persona={persona} followers={followers} chirps={chirps} onNewChirp={handleNewChirp} />}
                     {currentApp === 'search' && <SearchApp />}
-                    {currentApp === 'applemusic' && <AppPlaceholder appName="Music" icon={Music2} color="#f94c57" />}
-                    {currentApp === 'amazonmusic' && <AppPlaceholder appName="Music" icon={Headphones} color="#00d1db" />}
-                    {currentApp === 'youtubemusic' && <AppPlaceholder appName="YT Music" icon={Disc} color="#ff0000" />}
-                    {currentApp === 'soundcloud' && <AppPlaceholder appName="SoundCloud" icon={Cloud} color="#ff5500" />}
+                    {currentApp === 'applemusic' && <MusicPlatformApp platform="Apple Music" persona={persona} releasedSongs={releasedSongs} monthlyListeners={monthlyListeners} />}
+                    {currentApp === 'amazonmusic' && <MusicPlatformApp platform="Amazon Music" persona={persona} releasedSongs={releasedSongs} monthlyListeners={monthlyListeners} />}
+                    {currentApp === 'youtubemusic' && <MusicPlatformApp platform="YouTube Music" persona={persona} releasedSongs={releasedSongs} monthlyListeners={monthlyListeners} />}
+                    {currentApp === 'soundcloud' && <MusicPlatformApp platform="SoundCloud" persona={persona} releasedSongs={releasedSongs} monthlyListeners={monthlyListeners} />}
                 </div>
             );
         case 'artists':
