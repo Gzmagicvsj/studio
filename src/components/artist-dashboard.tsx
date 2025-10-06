@@ -2,7 +2,7 @@
 
 "use client";
 
-import { Guitar, Map, Users, ListMusic, CalendarCheck, Building, Smartphone, Film, Home as HomeIcon, AppWindow, Video as VideoIcon, Twitter, Handshake, Podcast, MoreHorizontal } from 'lucide-react';
+import { Guitar, Map, Users, ListMusic, CalendarCheck, Building, Smartphone, Film, Home as HomeIcon, AppWindow, Video as VideoIcon, Twitter, Handshake, Podcast, MoreHorizontal, Shield } from 'lucide-react';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import type { ArtistPersona, GameEvent, Property, ArtistStatus, ScheduledSong, GameState, Video, Song, CollaborationArtist, Chirp, FeatureRequest, RecentActivity } from '@/lib/types';
@@ -655,6 +655,10 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                     <Smartphone className="mr-2 h-4 w-4" />
                     Apps
                 </Button>
+                <Button onClick={() => setActiveTab('rights')} className="w-full justify-start mt-2">
+                    <Shield className="mr-2 h-4 w-4" />
+                    Music Rights Management
+                </Button>
             </CardContent>
         </Card>
     </div>
@@ -670,8 +674,8 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 <span className="text-xs">StageGram</span>
             </button>
             <button onClick={() => setCurrentApp('amplify')} className="flex flex-col items-center gap-1 text-white">
-                 <div className="w-14 h-14 bg-black rounded-full flex items-center justify-center p-1 border-2 border-green-500">
-                    <Image src="https://storage.googleapis.com/genkit-assets/stagemaster-amplify-logo.png" width={48} height={48} alt="Amplify" />
+                 <div className="w-14 h-14 bg-black rounded-full flex items-center justify-center p-1">
+                    <Image src="https://storage.googleapis.com/genkit-assets/stagemaster-amplify-logo-new.png" width={56} height={56} alt="Amplify" />
                 </div>
                 <span className="text-xs">Amplify</span>
             </button>
@@ -776,6 +780,18 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                     <CardHeader>
                         <CardTitle>Media Center</CardTitle>
                         <CardDescription>Manage your interviews and radio appearances.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <p className="text-muted-foreground">This feature is coming soon!</p>
+                    </CardContent>
+                </Card>
+            );
+        case 'rights':
+            return (
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Music Rights Management</CardTitle>
+                        <CardDescription>Manage your publishing, mechanical, and performance rights.</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <p className="text-muted-foreground">This feature is coming soon!</p>
