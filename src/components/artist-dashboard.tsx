@@ -653,8 +653,8 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 <span className="text-xs">StageGram</span>
             </button>
             <button onClick={() => setCurrentApp('amplify')} className="flex flex-col items-center gap-1 text-white">
-                <div className="w-14 h-14 bg-[#1DB954] rounded-full flex items-center justify-center">
-                    <svg role="img" width="32" height="32" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><title>Spotify icon</title><path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.922 17.51c-.202.32-.58.425-.9.222-2.625-1.62-5.92-1.98-9.84-1.08-.39.09-.79-.134-.88-.523-.09-.39.134-.79.524-.88 4.24-.99 7.855-.57 10.74 1.23.32.203.426.58.22.9zM17.2 14.2c-.25.398-.71.53-1.107.28-2.9-1.84-7.27-2.35-10.97-1.28-.448.108-.9-.13-1.007-.577-.107-.448.13-.9.576-1.008 4.1-.97 8.84.44 12.02 2.47.4.25.53.71.28 1.107zm.12-3.36C12.98 8.08 7.37 7.83 4.29 8.75c-.52.15-1.05-.16-1.2-.68-.15-.52.16-1.05.68-1.2C7.75 5.8 13.88 6.08 17.9 8.6c.45.28.6.85.32 1.3-.28.45-.85.6-1.3.32z"/></svg>
+                <div className="w-14 h-14 bg-[#121212] rounded-full flex items-center justify-center p-1">
+                    <Image src="https://raw.githubusercontent.com/google/prompt-gallery/main/third_party/firebase/stagemaster/amplify-logo.png" width={48} height={48} alt="Amplify" />
                 </div>
                 <span className="text-xs">Amplify</span>
             </button>
