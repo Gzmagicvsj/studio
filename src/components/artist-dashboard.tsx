@@ -153,158 +153,172 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
   }, [persona.name, toast]);
 
   const handleNextDay = useCallback(() => {
-    setIsProcessingDay(true);
-  }, []);
-  
-  useEffect(() => {
-    if (isProcessingDay) {
-        const processDay = () => {
-            let toastsToShow: Parameters<typeof toast>[0][] = [];
+    let toastsToShow: Parameters<typeof toast>[0][] = [];
 
-            setGameState(prev => {
-                let newGameState = {...prev};
-                const newDay = newGameState.currentDay + 1;
-                newGameState.currentDay = newDay;
+    setGameState(prev => {
+        let newGameState = {...prev};
+        const newDay = newGameState.currentDay + 1;
+        newGameState.currentDay = newDay;
 
-                // --- Activity Boost Logic ---
-                newGameState.recentActivity = (newGameState.recentActivity || []).filter(act => newDay - act.day <= 7);
+        // --- Activity Boost Logic ---
+        newGameState.recentActivity = (newGameState.recentActivity || []).filter(act => newDay - act.day <= 7);
 
-                const activityBoost = newGameState.recentActivity.reduce((boost, act) => {
-                    const daysSince = newDay - act.day;
-                    const decay = 1 / (daysSince + 1);
-                    switch (act.type) {
-                        case 'release': return boost + (3.0 * decay);
-                        case 'video': return boost + (2.0 * decay);
-                        case 'feature': return boost + (1.5 * decay);
-                        default: return boost;
-                    }
-                }, 1);
+        const activityBoost = newGameState.recentActivity.reduce((boost, act) => {
+            const daysSince = newDay - act.day;
+            const decay = 1 / (daysSince + 1);
+            switch (act.type) {
+                case 'release': return boost + (3.0 * decay);
+                case 'video': return boost + (2.0 * decay);
+                case 'feature': return boost + (1.5 * decay);
+                case 'leak': return boost + (1.2 * decay);
+                default: return boost;
+            }
+        }, 1);
 
-                const multiplier = statusTiers[newGameState.artistStatus];
-                const buzzMultiplier = 1 + (newGameState.buzz / 100);
+        const multiplier = statusTiers[newGameState.artistStatus];
+        const buzzMultiplier = 1 + (newGameState.buzz / 100);
 
-                // --- Follower and Listener Growth ---
-                const baseFollowers = Math.floor(Math.random() * multiplier.followers) + Math.floor(multiplier.followers / 10);
-                const baseListeners = Math.floor(Math.random() * multiplier.streams * 0.5) + Math.floor(multiplier.streams / 10);
+        // --- Follower and Listener Growth ---
+        const baseFollowers = Math.floor(Math.random() * multiplier.followers) + Math.floor(multiplier.followers / 10);
+        const baseListeners = Math.floor(Math.random() * multiplier.streams * 0.5) + Math.floor(multiplier.streams / 10);
 
-                const newFollowers = Math.floor(baseFollowers * activityBoost * buzzMultiplier);
-                
-                newGameState.followers += newFollowers;
-                let newListenerGrowth = Math.floor(baseListeners * activityBoost * buzzMultiplier);
+        const newFollowers = Math.floor(baseFollowers * activityBoost * buzzMultiplier);
+        
+        newGameState.followers += newFollowers;
+        let newListenerGrowth = Math.floor(baseListeners * activityBoost * buzzMultiplier);
 
 
-                // --- Release and Royalties Logic ---
-                const songsToReleaseToday = newGameState.scheduledSongs.filter(s => s.releaseDay === newDay);
-                if (songsToReleaseToday.length > 0) {
-                    songsToReleaseToday.forEach(scheduledSong => {
-                        toastsToShow.push({
-                            title: "Song Released!",
-                            description: `"${scheduledSong.song.title}" is out!`,
-                        });
-
-                        const songWithStreams = { ...scheduledSong.song, streams: 0 };
-                        newGameState.releasedSongs = [...newGameState.releasedSongs, songWithStreams];
-                        newGameState.recentActivity = [...(newGameState.recentActivity || []), { type: 'release', day: newDay, name: scheduledSong.song.title }];
-                    });
-                    newGameState.scheduledSongs = newGameState.scheduledSongs.filter(s => s.releaseDay !== newDay);
-                }
-
-                // Daily stream increases for released songs
-                let totalDailyStreams = 0;
-                newGameState.releasedSongs = newGameState.releasedSongs.map(song => {
-                    const baseDailyStreams = Math.floor(Math.random() * multiplier.streams * 0.05) + (multiplier.streams * 0.02);
-                    const dailyStreams = Math.floor(baseDailyStreams * buzzMultiplier * (song.hasVideo ? 1.5 : 1));
-                    totalDailyStreams += dailyStreams;
-                    const royaltyShare = dailyStreams * 0.005;
-                    newGameState.accumulatedRoyalties += royaltyShare;
-                    return {
-                        ...song,
-                        streams: (song.streams || 0) + dailyStreams,
-                    };
-                });
-                newListenerGrowth += totalDailyStreams;
-                newGameState.monthlyListeners += newListenerGrowth;
-
-                // Daily video views increase
-                newGameState.videos = newGameState.videos.map(video => {
-                    const baseDailyViews = Math.floor(Math.random() * multiplier.streams * 0.1) + (multiplier.streams * 0.05);
-                    const dailyViews = Math.floor(baseDailyViews * buzzMultiplier);
-                    const dailyLikes = Math.floor(dailyViews * (Math.random() * 0.1 + 0.02)); // 2-12% like rate
-                    return {
-                        ...video,
-                        views: video.views + dailyViews,
-                        likes: video.likes + dailyLikes,
-                    }
+        // --- Release and Royalties Logic ---
+        const songsToReleaseToday = newGameState.scheduledSongs.filter(s => s.releaseDay === newDay);
+        if (songsToReleaseToday.length > 0) {
+            songsToReleaseToday.forEach(scheduledSong => {
+                toastsToShow.push({
+                    title: "Song Released!",
+                    description: `"${scheduledSong.song.title}" is out!`,
                 });
 
-                // Month-end payout (every 28 days)
-                if (newDay % 28 === 0) {
-                    newGameState.money += newGameState.accumulatedRoyalties;
-                    toastsToShow.push({
-                        title: "Payday!",
-                        description: `You received $${newGameState.accumulatedRoyalties.toLocaleString()} in royalties for the month.`,
-                        className: "bg-green-500 text-white border-green-500",
-                    });
-                    newGameState.accumulatedRoyalties = 0;
-                }
-
-                // --- Status Upgrade ---
-                const currentTier = statusTiers[newGameState.artistStatus];
-                const nextStatusIndex = Object.keys(statusTiers).indexOf(newGameState.artistStatus) + 1;
-                if (nextStatusIndex < Object.keys(statusTiers).length) {
-                    const nextStatusName = Object.keys(statusTiers)[nextStatusIndex] as ArtistStatus;
-                    if (newGameState.followers >= currentTier.nextFollowerGoal) {
-                        newGameState.artistStatus = nextStatusName;
-                        toastsToShow.push({
-                            title: "Status Upgrade!",
-                            description: `Congratulations! You are now a ${nextStatusName}!`,
-                            className: "bg-green-500 text-white border-green-500",
-                        });
-                    }
-                }
-                
-                // --- Random Events ---
-                if (Math.random() > 0.7) {
-                    const randomEventDescription = potentialEvents[Math.floor(Math.random() * potentialEvents.length)];
-                    const newEvent: GameEvent = {
-                        id: Date.now(),
-                        day: newDay,
-                        description: randomEventDescription,
-                        status: 'new'
-                    };
-                    newGameState.events = [newEvent, ...newGameState.events];
-                }
-
-                // --- Random Feature Request ---
-                if (Math.random() > 0.8 && collaborationArtists.length > 0) {
-                    const randomArtist = collaborationArtists[Math.floor(Math.random() * collaborationArtists.length)];
-                    const offer = Math.floor(Math.random() * statusTiers[randomArtist.status].earnings) + 500;
-                    const newRequest: FeatureRequest = {
-                        id: Date.now() + Math.random(),
-                        artist: { name: randomArtist.name, genre: randomArtist.genre, status: randomArtist.status, origin: randomArtist.origin },
-                        offer,
-                        message: "Hey, love your sound! Got a track that would be perfect with you on it.",
-                        status: 'new',
-                    };
-                    newGameState.featureRequests = [newRequest, ...newGameState.featureRequests];
-                }
-
-                // --- Buzz Fluctuation ---
-                const buzzChange = (Math.random() - 0.45) * 5 * (activityBoost / 2);
-                newGameState.buzz = Math.min(100, Math.max(0, newGameState.buzz + buzzChange));
-
-                return newGameState;
+                const songWithStreams = { ...scheduledSong.song, streams: 0 };
+                newGameState.releasedSongs = [...newGameState.releasedSongs, songWithStreams];
+                newGameState.recentActivity = [...(newGameState.recentActivity || []), { type: 'release', day: newDay, name: scheduledSong.song.title }];
             });
-            
-            setTimeout(() => {
-                toastsToShow.forEach(t => toast(t));
-                setIsProcessingDay(false);
-            }, 0);
+            newGameState.scheduledSongs = newGameState.scheduledSongs.filter(s => s.releaseDay !== newDay);
         }
-        processDay();
-    }
-  }, [isProcessingDay, collaborationArtists, toast]);
 
+        // Daily stream increases for released songs
+        let totalDailyStreams = 0;
+        newGameState.releasedSongs = newGameState.releasedSongs.map(song => {
+            const baseDailyStreams = Math.floor(Math.random() * multiplier.streams * 0.05) + (multiplier.streams * 0.02);
+            const dailyStreams = Math.floor(baseDailyStreams * buzzMultiplier * (song.hasVideo ? 1.5 : 1));
+            totalDailyStreams += dailyStreams;
+            const royaltyShare = dailyStreams * 0.005;
+            newGameState.accumulatedRoyalties += royaltyShare;
+            return {
+                ...song,
+                streams: (song.streams || 0) + dailyStreams,
+            };
+        });
+        newListenerGrowth += totalDailyStreams;
+        newGameState.monthlyListeners += newListenerGrowth;
+
+        // Daily video views increase
+        newGameState.videos = newGameState.videos.map(video => {
+            const baseDailyViews = Math.floor(Math.random() * multiplier.streams * 0.1) + (multiplier.streams * 0.05);
+            const dailyViews = Math.floor(baseDailyViews * buzzMultiplier);
+            const dailyLikes = Math.floor(dailyViews * (Math.random() * 0.1 + 0.02)); // 2-12% like rate
+            return {
+                ...video,
+                views: video.views + dailyViews,
+                likes: video.likes + dailyLikes,
+            }
+        });
+
+        // Month-end payout (every 28 days)
+        if (newDay % 28 === 0) {
+            newGameState.money += newGameState.accumulatedRoyalties;
+            toastsToShow.push({
+                title: "Payday!",
+                description: `You received $${newGameState.accumulatedRoyalties.toLocaleString()} in royalties for the month.`,
+                className: "bg-green-500 text-white border-green-500",
+            });
+            newGameState.accumulatedRoyalties = 0;
+        }
+
+        // --- Status Upgrade ---
+        const currentTier = statusTiers[newGameState.artistStatus];
+        const nextStatusIndex = Object.keys(statusTiers).indexOf(newGameState.artistStatus) + 1;
+        if (nextStatusIndex < Object.keys(statusTiers).length) {
+            const nextStatusName = Object.keys(statusTiers)[nextStatusIndex] as ArtistStatus;
+            if (newGameState.followers >= currentTier.nextFollowerGoal) {
+                newGameState.artistStatus = nextStatusName;
+                toastsToShow.push({
+                    title: "Status Upgrade!",
+                    description: `Congratulations! You are now a ${nextStatusName}!`,
+                    className: "bg-green-500 text-white border-green-500",
+                });
+            }
+        }
+        
+        // --- Song Leak Event ---
+        if (newGameState.songs.filter(s => !s.leaked).length > 0 && Math.random() < 0.05) { // 5% chance of a leak
+            const unreleasedSongs = newGameState.songs.filter(s => !s.leaked);
+            const songToLeak = unreleasedSongs[Math.floor(Math.random() * unreleasedSongs.length)];
+            
+            newGameState.songs = newGameState.songs.map(s => s.title === songToLeak.title ? { ...s, leaked: true } : s);
+
+            const leakEvent: GameEvent = {
+                id: Date.now(),
+                day: newDay,
+                description: `Disaster! Your unreleased song "${songToLeak.title}" has been leaked online!`,
+                status: 'new'
+            };
+            newGameState.events = [leakEvent, ...newGameState.events];
+            newGameState.recentActivity = [...(newGameState.recentActivity || []), { type: 'leak', day: newDay, name: songToLeak.title }];
+            toastsToShow.push({
+                variant: 'destructive',
+                title: 'Song Leaked!',
+                description: `"${songToLeak.title}" has appeared on file-sharing sites.`,
+            });
+        }
+
+
+        // --- Random Events ---
+        if (Math.random() > 0.7) {
+            const randomEventDescription = potentialEvents[Math.floor(Math.random() * potentialEvents.length)];
+            const newEvent: GameEvent = {
+                id: Date.now(),
+                day: newDay,
+                description: randomEventDescription,
+                status: 'new'
+            };
+            newGameState.events = [newEvent, ...newGameState.events];
+        }
+
+        // --- Random Feature Request ---
+        if (Math.random() > 0.8 && collaborationArtists.length > 0) {
+            const randomArtist = collaborationArtists[Math.floor(Math.random() * collaborationArtists.length)];
+            const offer = Math.floor(Math.random() * statusTiers[randomArtist.status].earnings) + 500;
+            const newRequest: FeatureRequest = {
+                id: Date.now() + Math.random(),
+                artist: { name: randomArtist.name, genre: randomArtist.genre, status: randomArtist.status, origin: randomArtist.origin },
+                offer,
+                message: "Hey, love your sound! Got a track that would be perfect with you on it.",
+                status: 'new',
+            };
+            newGameState.featureRequests = [newRequest, ...newGameState.featureRequests];
+        }
+
+        // --- Buzz Fluctuation ---
+        const buzzChange = (Math.random() - 0.45) * 5 * (activityBoost / 2);
+        newGameState.buzz = Math.min(100, Math.max(0, newGameState.buzz + buzzChange));
+
+        return newGameState;
+    });
+    
+    setTimeout(() => {
+        toastsToShow.forEach(t => toast(t));
+    }, 0);
+  }, [collaborationArtists, toast]);
+  
   const handleEventResponse = useCallback((eventId: number, response: 'accepted' | 'declined') => {
     const event = gameState.events.find(e => e.id === eventId);
     if (!event) return;
@@ -557,11 +571,11 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                   <CardTitle>Unreleased Songs</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  {songs.length > 0 ? (
+                  {songs.filter(s => !s.leaked).length > 0 ? (
                     <Table>
                       <TableHeader><TableRow><TableHead>Title</TableHead><TableHead>Genre</TableHead><TableHead>Featured Artist</TableHead></TableRow></TableHeader>
                       <TableBody>
-                        {songs.map((song, index) => (
+                        {songs.filter(s => !s.leaked).map((song, index) => (
                           <TableRow key={index}>
                             <TableCell>{song.title}</TableCell>
                             <TableCell>{song.genre}</TableCell>

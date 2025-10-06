@@ -18,6 +18,7 @@ export type Song = {
     publisher: string;
   }
   hasVideo?: boolean;
+  leaked?: boolean;
 };
 
 export type Video = {
@@ -83,7 +84,7 @@ import type { SocialPost } from "@/components/social-feed";
 import type { Chirp } from "@/components/chirper-app";
 
 export type RecentActivity = {
-    type: 'release' | 'video' | 'feature';
+    type: 'release' | 'video' | 'feature' | 'leak';
     day: number;
     name: string;
 }

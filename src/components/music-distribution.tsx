@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from './ui/button';
-import { CheckCircle, Megaphone, DollarSign, Music, BarChart, Loader2, Rocket, Calendar as CalendarIcon, ChevronLeft } from 'lucide-react';
+import { CheckCircle, Megaphone, DollarSign, Music, BarChart, Loader2, Rocket, Calendar as CalendarIcon, ChevronLeft, ShieldAlert } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartConfig } from '@/components/ui/chart';
 import { Bar } from 'recharts';
@@ -158,6 +158,9 @@ function DistributionDashboard({ partnerName, unreleasedSongs, scheduledSongs, c
     if (songToEdit) {
         return <ReleaseDetails song={songToEdit} onBack={() => setSongToEdit(null)} onScheduleSong={onScheduleSong} currentDay={currentDay} />;
     }
+
+    const availableToRelease = unreleasedSongs.filter(s => !s.leaked);
+    const leakedSongs = unreleasedSongs.filter(s => s.leaked);
     
     return (
         <Card className="bg-background/50">
@@ -174,8 +177,9 @@ function DistributionDashboard({ partnerName, unreleasedSongs, scheduledSongs, c
             </CardHeader>
             <CardContent>
                 <Tabs defaultValue="releases">
-                    <TabsList className="grid w-full grid-cols-3">
+                    <TabsList className="grid w-full grid-cols-4">
                         <TabsTrigger value="releases"><Music className="w-4 h-4 mr-2" />Releases</TabsTrigger>
+                        <TabsTrigger value="leaked"><ShieldAlert className="w-4 h-4 mr-2" />Leaked</TabsTrigger>
                         <TabsTrigger value="marketing"><Megaphone className="w-4 h-4 mr-2" />Marketing</TabsTrigger>
                         <TabsTrigger value="royalties"><DollarSign className="w-4 h-4 mr-2" />Royalties</TabsTrigger>
                     </TabsList>
@@ -186,7 +190,7 @@ function DistributionDashboard({ partnerName, unreleasedSongs, scheduledSongs, c
                                 <CardDescription>Select a song to distribute to streaming platforms.</CardDescription>
                             </CardHeader>
                             <CardContent>
-                                {unreleasedSongs.length > 0 ? (
+                                {availableToRelease.length > 0 ? (
                                     <div className="border rounded-lg">
                                         <Table>
                                             <TableHeader>
@@ -197,7 +201,7 @@ function DistributionDashboard({ partnerName, unreleasedSongs, scheduledSongs, c
                                                 </TableRow>
                                             </TableHeader>
                                             <TableBody>
-                                                {unreleasedSongs.map((song) => (
+                                                {availableToRelease.map((song) => (
                                                     <TableRow key={song.title}>
                                                         <TableCell className="font-medium">{song.title}</TableCell>
                                                         <TableCell>{song.genre}</TableCell>
@@ -250,6 +254,47 @@ function DistributionDashboard({ partnerName, unreleasedSongs, scheduledSongs, c
                                 ) : (
                                     <div className="text-center py-8">
                                         <p className="text-muted-foreground">No songs scheduled for release.</p>
+                                    </div>
+                                )}
+                            </CardContent>
+                        </Card>
+                    </TabsContent>
+                    <TabsContent value="leaked" className="mt-4 space-y-6">
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Leaked Songs</CardTitle>
+                                <CardDescription>Songs that have been leaked online. You can choose to release them immediately.</CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                {leakedSongs.length > 0 ? (
+                                    <div className="border rounded-lg">
+                                        <Table>
+                                            <TableHeader>
+                                                <TableRow>
+                                                    <TableHead>Title</TableHead>
+                                                    <TableHead>Genre</TableHead>
+                                                    <TableHead className="text-right">Action</TableHead>
+                                                </TableRow>
+                                            </TableHeader>
+                                            <TableBody>
+                                                {leakedSongs.map((song) => (
+                                                    <TableRow key={song.title}>
+                                                        <TableCell className="font-medium">{song.title}</TableCell>
+                                                        <TableCell>{song.genre}</TableCell>
+                                                        <TableCell className="text-right">
+                                                            <Button variant="destructive" size="sm" onClick={() => setSongToEdit(song)}>
+                                                                <Rocket className="w-4 h-4 mr-2" />
+                                                                Rush Release
+                                                            </Button>
+                                                        </TableCell>
+                                                    </TableRow>
+                                                ))}
+                                            </TableBody>
+                                        </Table>
+                                    </div>
+                                ) : (
+                                    <div className="text-center py-8">
+                                        <p className="text-muted-foreground">No songs have been leaked. Your security is holding up!</p>
                                     </div>
                                 )}
                             </CardContent>
