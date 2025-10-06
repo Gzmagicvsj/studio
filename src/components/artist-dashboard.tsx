@@ -72,6 +72,11 @@ const initialCollaborationArtists: CollaborationArtist[] = [
     { id: 11, name: 'Dave', genre: 'UK Hip-Hop', status: 'Established Act', avatar: 'https://i.pravatar.cc/150?u=dave', cost: 90000, origin: 'UK' }
 ];
 
+const genericComments = [
+    "This is amazing!", "Can't wait for more!", "You're so talented!", "Love this vibe.", "Instant classic.", "On repeat!", "Best one yet!"
+];
+
+
 const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, onStateChange }: ArtistDashboardProps) {
   const [gameState, setGameState] = useState<GameState>({...initialState, followers: initialState.followers || 0, monthlyListeners: initialState.monthlyListeners || 0, featureRequests: initialState.featureRequests || [] });
   const [collaborationArtists, setCollaborationArtists] = useState<CollaborationArtist[]>(initialCollaborationArtists);
@@ -469,12 +474,25 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
   }, []);
 
   const handleNewSocialPost = (caption: string) => {
+    // Likes: 10-30% of followers, with randomness
+    const likePercentage = (Math.random() * 0.2) + 0.1;
+    const likes = Math.floor(gameState.followers * likePercentage);
+    
+    // Comments: 1-5% of likes
+    const commentPercentage = (Math.random() * 0.04) + 0.01;
+    const commentCount = Math.floor(likes * commentPercentage);
+    const comments = Array.from({ length: commentCount }, (_, i) => ({
+      id: Date.now() + i,
+      user: { name: `Fan${Math.floor(Math.random() * 1000)}`, avatar: `https://i.pravatar.cc/150?u=fan${Math.random()}` },
+      text: genericComments[Math.floor(Math.random() * genericComments.length)],
+    }));
+
     const newPost: SocialPost = {
         id: Date.now(),
         user: { name: persona.name, avatar: 'persona' },
         caption: caption,
-        likes: 0,
-        comments: [],
+        likes: likes,
+        comments: comments,
     };
 
     let moneyGained = 0;
