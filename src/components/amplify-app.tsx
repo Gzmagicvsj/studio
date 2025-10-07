@@ -2,17 +2,18 @@
 
 "use client";
 
-import { Home, Library, Music, Search, User, ArrowLeft, Play, Clock } from 'lucide-react';
+import { Home, Library, Music, Search, User, ArrowLeft, Play, Clock, Plus, Download, MoreHorizontal } from 'lucide-react';
 import { Card, CardContent } from './ui/card';
 import Image from 'next/image';
 import type { ArtistPersona, Song, ReleaseProject } from '@/lib/types';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Progress } from './ui/progress';
-import { useState, memo } from 'react';
+import { useState, memo, useMemo } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { Button } from './ui/button';
-import { MoreHorizontal, Radio } from 'lucide-react';
+import { MoreHorizontal as MoreHorizontalIcon, Radio } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { format, addDays } from 'date-fns';
 
 
 interface AmplifyAppProps {
@@ -20,6 +21,8 @@ interface AmplifyAppProps {
   releasedSongs: Song[];
   scheduledSongs: (ReleaseProject & { releaseDay: number; preOrderLink: string; })[];
   monthlyListeners: number;
+  unreleasedProjects: ReleaseProject[];
+  currentDay: number;
 }
 
 const getPlaceholderImage = (id: string) => {
@@ -33,14 +36,14 @@ const formatNumber = (num: number) => {
 }
 
 const npcSongs = [
-  { title: 'Cybernetic Dreams', artist: 'Vex', album: 'Neon Dystopia', streams: 15_234_567, duration: '3:45' },
-  { title: 'Starlight', artist: 'Luna', album: 'Celestial Echoes', streams: 25_876_123, duration: '4:10' },
-  { title: 'Neon Pulse', artist: 'Vex', album: 'Neon Dystopia', streams: 8_765_432, duration: '3:15' },
-  { title: 'Ocean Deep', artist: 'Luna', album: 'Celestial Echoes', streams: 18_098_765, duration: '5:02' },
-  { title: 'Rogue AI', artist: 'Vex', album: 'Neon Dystopia', streams: 5_123_456, duration: '2:55' },
-  { title: 'Galactic Tide', artist: 'Stellara', album: 'Starfall', streams: 12_345_678, duration: '3:30' },
-  { title: 'Sunset Drive', artist: 'Sunset Cruise', album: 'Coastlines', streams: 22_987_654, duration: '4:05' },
-  { title: 'Midnight City', artist: 'M83', album: 'Hurry Up, We\'re Dreaming', streams: 987_654_321, duration: '5:25'},
+  { id: 1001, title: 'Cybernetic Dreams', artist: 'Vex', album: 'Neon Dystopia', streams: 15_234_567, duration: '3:45' },
+  { id: 1002, title: 'Starlight', artist: 'Luna', album: 'Celestial Echoes', streams: 25_876_123, duration: '4:10' },
+  { id: 1003, title: 'Neon Pulse', artist: 'Vex', album: 'Neon Dystopia', streams: 8_765_432, duration: '3:15' },
+  { id: 1004, title: 'Ocean Deep', artist: 'Luna', album: 'Celestial Echoes', streams: 18_098_765, duration: '5:02' },
+  { id: 1005, title: 'Rogue AI', artist: 'Vex', album: 'Neon Dystopia', streams: 5_123_456, duration: '2:55' },
+  { id: 1006, title: 'Galactic Tide', artist: 'Stellara', album: 'Starfall', streams: 12_345_678, duration: '3:30' },
+  { id: 1007, title: 'Sunset Drive', artist: 'Sunset Cruise', album: 'Coastlines', streams: 22_987_654, duration: '4:05' },
+  { id: 1008, title: 'Midnight City', artist: 'M83', album: 'Hurry Up, We\'re Dreaming', streams: 987_654_321, duration: '5:25'},
 ];
 
 type Playlist = {
@@ -66,6 +69,99 @@ const madeForYou: Playlist[] = [
   { name: 'Release Radar', description: 'Catch all the latest music from artists you follow.', image: { imageUrl: 'https://picsum.photos/seed/radar/300/300' }, songs: npcSongs.slice(1,5) },
   { name: 'On Repeat', description: 'Songs you can\'t get enough of right now.', image: { imageUrl: 'https://picsum.photos/seed/repeat/300/300' }, songs: npcSongs.slice(3,7) },
 ];
+
+const AmplifySingleView = memo(function AmplifySingleView({
+    project,
+    persona,
+    onBack,
+    currentDay
+}: {
+    project: ReleaseProject;
+    persona: ArtistPersona;
+    onBack: () => void;
+    currentDay: number;
+}) {
+    const artistImage = getPlaceholderImage('persona');
+    const releaseDate = useMemo(() => {
+        const startDate = new Date(2022, 6, 1);
+        const date = addDays(startDate, currentDay - 1); // Assuming the project was released today for demo
+        return format(date, "d MMMM yyyy");
+    }, [currentDay]);
+
+    const totalDuration = useMemo(() => {
+        const totalSeconds = project.songs.reduce((acc, song) => {
+            const parts = song.duration.split(':');
+            return acc + (parseInt(parts[0]) * 60) + parseInt(parts[1]);
+        }, 0);
+        return Math.ceil(totalSeconds / 60);
+    }, [project.songs]);
+
+    return (
+        <div className="h-full overflow-y-auto">
+            <div className="relative h-72">
+                <Image
+                    src={project.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl || ''}
+                    alt={project.title}
+                    className="object-cover w-full h-full"
+                    fill
+                />
+                <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#121212]" />
+                <Button onClick={onBack} variant="ghost" size="icon" className="absolute top-4 left-4 bg-black/30 hover:bg-black/50 rounded-full">
+                    <ArrowLeft className="w-5 h-5" />
+                </Button>
+            </div>
+            <div className="p-4 space-y-6 -mt-16 relative">
+                 <h1 className="text-4xl font-bold">{project.title}</h1>
+                 <p className="text-sm text-zinc-300">
+                    {project.type} • {new Date().getFullYear()}
+                </p>
+
+                <div className="flex items-center gap-4">
+                    <Image
+                        src={project.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl || ''}
+                        alt={project.title}
+                        width={40} height={40} className="w-10 h-10 object-cover"
+                    />
+                    <div className="flex items-center gap-5 text-zinc-400">
+                        <Plus className="w-6 h-6" />
+                        <Download className="w-6 h-6" />
+                        <MoreHorizontal className="w-6 h-6" />
+                    </div>
+                    <div className="flex-grow flex justify-end items-center gap-4">
+                        <Button size="icon" className="w-14 h-14 bg-green-500 hover:bg-green-600 rounded-full shadow-lg">
+                            <Play className="w-7 h-7 text-black fill-black" />
+                        </Button>
+                    </div>
+                </div>
+
+                <div className="space-y-4">
+                    {project.songs.map((song, index) => (
+                        <div key={song.id} className="grid grid-cols-[1fr_auto] items-center gap-4">
+                            <div>
+                                <p className="font-semibold truncate">{song.title}</p>
+                                <p className="text-xs text-muted-foreground truncate">{persona.name}</p>
+                            </div>
+                            <MoreHorizontal className="w-5 h-5 text-muted-foreground" />
+                        </div>
+                    ))}
+                </div>
+
+                <div>
+                    <p className="text-sm">{releaseDate}</p>
+                    <p className="text-xs text-zinc-400">{project.songs.length} {project.songs.length > 1 ? 'nummers' : 'nummer'} • {totalDuration} min</p>
+                </div>
+                
+                 <div className="flex items-center gap-3 cursor-pointer">
+                    <Avatar className="w-10 h-10">
+                        {artistImage && <AvatarImage src={artistImage.imageUrl} alt={persona.name} />}
+                        <AvatarFallback>{persona.name.charAt(0)}</AvatarFallback>
+                    </Avatar>
+                    <p className="font-semibold">{persona.name}</p>
+                </div>
+            </div>
+        </div>
+    );
+});
 
 
 const AmplifyPlaylistView = memo(function AmplifyPlaylistView({ playlist, onBack }: { playlist: Playlist, onBack: () => void }) {
@@ -104,7 +200,7 @@ const AmplifyPlaylistView = memo(function AmplifyPlaylistView({ playlist, onBack
                     <Clock className="w-4 h-4" />
                 </div>
                 {playlist.songs.map((song, index) => (
-                    <div key={`${song.title}-${index}`} className="grid grid-cols-[2rem_1fr_2fr_5rem] items-center gap-4 hover:bg-[#2a2a2a] p-2 rounded-md cursor-pointer text-sm">
+                    <div key={`${song.id}-${song.title}`} className="grid grid-cols-[2rem_1fr_2fr_5rem] items-center gap-4 hover:bg-[#2a2a2a] p-2 rounded-md cursor-pointer text-sm">
                         <span className="w-6 text-center text-muted-foreground">{index + 1}</span>
                         <div className="flex-grow truncate">
                             <p className="font-semibold truncate">{song.title}</p>
@@ -119,9 +215,13 @@ const AmplifyPlaylistView = memo(function AmplifyPlaylistView({ playlist, onBack
     );
 });
 
-const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs, monthlyListeners, scheduledSongs }: { persona: ArtistPersona, songs: Song[], monthlyListeners: number, scheduledSongs: (ReleaseProject & { releaseDay: number; preOrderLink: string; })[] }) {
+const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs, monthlyListeners, scheduledSongs, onNavigateToSingle, allProjects }: { persona: ArtistPersona, songs: Song[], monthlyListeners: number, scheduledSongs: (ReleaseProject & { releaseDay: number; preOrderLink: string; })[], onNavigateToSingle: (project: ReleaseProject) => void, allProjects: ReleaseProject[] }) {
     const artistImage = getPlaceholderImage('persona');
     const popularSongs = [...songs].sort((a, b) => (b.streams || 0) - (a.streams || 0));
+
+    const findProjectForSong = (songId: number) => {
+        return allProjects.find(p => p.songs.some(s => s.id === songId));
+    };
 
     return (
         <div className="p-4 space-y-6">
@@ -168,24 +268,27 @@ const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs
             <div className="space-y-4">
                 <h2 className="text-xl font-bold">Popular</h2>
                 {popularSongs.length > 0 ? (
-                    popularSongs.map((song, index) => (
-                        <div key={index} className="flex items-center gap-4 hover:bg-[#2a2a2a] p-2 rounded-md cursor-pointer">
-                            <span className="w-6 text-center text-muted-foreground">{index + 1}</span>
-                             <Image 
-                                src={getPlaceholderImage('playlist-cover')?.imageUrl || ''}
-                                alt={song.title} 
-                                width={40} 
-                                height={40} 
-                                className="w-10 h-10 object-cover rounded-md"
-                            />
-                            <div className="flex-grow">
-                                <p className="font-semibold">{song.title}</p>
-                                <p className="text-xs text-muted-foreground">{song.streams ? formatNumber(song.streams) : 'N/A'}</p>
+                    popularSongs.map((song, index) => {
+                        const project = findProjectForSong(song.id);
+                        return (
+                            <div key={`${song.id}-${index}`} className="flex items-center gap-4 hover:bg-[#2a2a2a] p-2 rounded-md cursor-pointer" onClick={() => project && onNavigateToSingle(project)}>
+                                <span className="w-6 text-center text-muted-foreground">{index + 1}</span>
+                                 <Image 
+                                    src={project?.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl || ''}
+                                    alt={song.title} 
+                                    width={40} 
+                                    height={40} 
+                                    className="w-10 h-10 object-cover rounded-md"
+                                />
+                                <div className="flex-grow">
+                                    <p className="font-semibold">{song.title}</p>
+                                    <p className="text-xs text-muted-foreground">{song.streams ? formatNumber(song.streams) : 'N/A'}</p>
+                                </div>
+                                <MoreHorizontalIcon className="w-5 h-5 text-muted-foreground" />
+                                <span className="text-sm text-muted-foreground">{song.duration}</span>
                             </div>
-                            <MoreHorizontal className="w-5 h-5 text-muted-foreground" />
-                            <span className="text-sm text-muted-foreground">{song.duration}</span>
-                        </div>
-                    ))
+                        )
+                    })
                 ) : (
                     <div className="text-center py-8 text-muted-foreground">
                         <p>No songs released yet.</p>
@@ -278,26 +381,51 @@ const AmplifyHome = memo(function AmplifyHome({ persona, onNavigateToProfile, on
     );
 });
 
-const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledSongs, monthlyListeners }: AmplifyAppProps) {
-  const [currentView, setCurrentView] = useState<'home' | 'profile' | 'playlist'>('home');
+const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledSongs, monthlyListeners, unreleasedProjects, currentDay }: AmplifyAppProps) {
+  const [currentView, setCurrentView] = useState<'home' | 'profile' | 'playlist' | 'single'>('home');
   const [selectedPlaylist, setSelectedPlaylist] = useState<Playlist | null>(null);
+  const [selectedProject, setSelectedProject] = useState<ReleaseProject | null>(null);
 
   const handleNavigateToPlaylist = (playlist: Playlist) => {
     setSelectedPlaylist(playlist);
     setCurrentView('playlist');
   };
 
+  const handleNavigateToSingle = (project: ReleaseProject) => {
+    setSelectedProject(project);
+    setCurrentView('single');
+  };
+
   const resetView = () => {
     setCurrentView('home');
     setSelectedPlaylist(null);
+    setSelectedProject(null);
   };
+  
+  const allProjects = useMemo(() => {
+    const projects: ReleaseProject[] = [...unreleasedProjects, ...scheduledSongs];
+    const releasedSongIdsInProjects = new Set(projects.flatMap(p => p.songs.map(s => s.id)));
+    const standaloneSongs = releasedSongs.filter(s => !releasedSongIdsInProjects.has(s.id));
+    
+    const standaloneProjects: ReleaseProject[] = standaloneSongs.map(song => ({
+      id: song.id,
+      title: song.title,
+      type: 'Single',
+      songs: [song],
+      coverArt: song.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl,
+    }));
+    
+    return [...projects, ...standaloneProjects];
+  }, [unreleasedProjects, scheduledSongs, releasedSongs]);
 
   const renderContent = () => {
     switch (currentView) {
       case 'profile':
-        return <AmplifyArtistProfile persona={persona} songs={releasedSongs} monthlyListeners={monthlyListeners} scheduledSongs={scheduledSongs} />;
+        return <AmplifyArtistProfile persona={persona} songs={releasedSongs} monthlyListeners={monthlyListeners} scheduledSongs={scheduledSongs} onNavigateToSingle={handleNavigateToSingle} allProjects={allProjects} />;
       case 'playlist':
         return selectedPlaylist && <AmplifyPlaylistView playlist={selectedPlaylist} onBack={resetView} />;
+      case 'single':
+        return selectedProject && <AmplifySingleView project={selectedProject} persona={persona} onBack={resetView} currentDay={currentDay} />;
       case 'home':
       default:
         return <AmplifyHome persona={persona} onNavigateToProfile={() => setCurrentView('profile')} onNavigateToPlaylist={handleNavigateToPlaylist} scheduledSongs={scheduledSongs} />;
@@ -310,7 +438,7 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
     <div className="w-full max-w-md mx-auto bg-[#121212] text-white rounded-2xl shadow-2xl overflow-hidden flex flex-col h-[700px]">
       {/* Main Content */}
       <div className="flex-grow overflow-y-auto">
-        {currentView !== 'home' && currentView !== 'playlist' && (
+        {currentView !== 'home' && currentView !== 'playlist' && currentView !== 'single' && (
              <Button onClick={resetView} variant="ghost" size="icon" className="absolute top-6 left-6 z-10 bg-black/30 hover:bg-black/50">
                 <ArrowLeft className="w-5 h-5" />
             </Button>

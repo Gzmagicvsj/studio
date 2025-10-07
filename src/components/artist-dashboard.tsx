@@ -90,7 +90,7 @@ const npcVideoTemplates = [
 ];
 
 const createThumbnailUrl = (title: string) => {
-    const cleanTitle = title.replace(/-/g, ' ');
+    const cleanTitle = title ? title.replace(/-/g, ' ') : '';
     return `https://placehold.co/400x225/000000/FFFFFF/png?text=${encodeURIComponent(cleanTitle)}&font=lato`;
 }
 
@@ -185,11 +185,8 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
       // Remove songs from the main unreleased pool if they are in this project
       const updatedUnreleasedSongs = prev.songs.filter(s => !songIdsInProject.includes(s.id));
       
-      // If this is a single release, the project might not be in unreleasedProjects yet
-      const projectExists = prev.unreleasedProjects.some(p => p.id === project.id);
-      const updatedUnreleasedProjects = projectExists 
-        ? prev.unreleasedProjects.filter(p => p.id !== project.id)
-        : prev.unreleasedProjects;
+      const updatedUnreleasedProjects = prev.unreleasedProjects.filter(p => p.id !== project.id);
+
 
       return {
         ...prev,
@@ -1136,7 +1133,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 <div className="bg-black rounded-lg h-[700px] flex flex-col">
                     {currentApp === 'home' && <PhoneHomeScreen />}
                     {currentApp === 'stagegram' && <SocialFeed persona={persona} followers={followers} initialPosts={socialPosts} onNewPost={handleNewSocialPost} />}
-                    {currentApp === 'amplify' && <AmplifyApp persona={persona} releasedSongs={releasedSongs} scheduledSongs={scheduledProjects} monthlyListeners={monthlyListeners} />}
+                    {currentApp === 'amplify' && <AmplifyApp persona={persona} releasedSongs={releasedSongs} scheduledSongs={scheduledProjects} monthlyListeners={monthlyListeners} unreleasedProjects={unreleasedProjects} currentDay={currentDay} />}
                     {currentApp === 'vidstream' && <VidStreamApp persona={persona} videos={videos} followers={followers} allSyncRequests={syncRequests} />}
                     {currentApp === 'chirper' && <ChirperApp persona={persona} followers={followers} chirps={chirps} onNewChirp={handleNewChirp} />}
                     {currentApp === 'search' && <SearchApp />}
@@ -1310,7 +1307,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                                {pendingSyncRequests.length > 0 ? pendingSyncRequests.map(request => (
                                    <Card key={request.id} className="p-4">
                                        <div className="flex items-start gap-4">
-                                           <Image src={request.video.thumbnail} width={128} height={72} alt={request.video.title} className="w-32 h-auto rounded-md object-cover aspect-video" />
+                                           <Image src={request.video.thumbnail} width={128} height={72} alt={request.video.title || ''} className="w-32 h-auto rounded-md object-cover aspect-video" />
                                            <div className="flex-grow">
                                                <p className="text-sm text-muted-foreground">New usage request from <span className="font-bold text-foreground">{request.video.channel}</span></p>
                                                <h3 className="font-bold text-lg leading-tight">"{request.video.title}"</h3>
