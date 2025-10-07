@@ -206,6 +206,37 @@ function CreateProjectForm({ unreleasedSongs, releasedSongs, onProjectCreated }:
         </div>
     );
     
+    const renderSongList = () => {
+        const hasUnreleased = unreleasedSongs.length > 0;
+        const hasReleased = releasedSongs.length > 0;
+
+        if (!hasUnreleased && !hasReleased) {
+            return <p className="p-4 text-center text-sm text-muted-foreground">No songs available. Create some singles first!</p>;
+        }
+
+        return (
+            <div>
+                {hasUnreleased && (
+                    <div>
+                        <h4 className="font-semibold px-2 pt-2 text-sm text-muted-foreground">Unreleased</h4>
+                        {unreleasedSongs.map(song => (
+                            <SongListItem key={`unreleased-${song.id}`} song={song} isSelected={selectedSongs.includes(song.id)} onToggle={toggleSongSelection} />
+                        ))}
+                    </div>
+                )}
+                {hasReleased && (
+                    <div>
+                        {hasUnreleased && <Separator className="my-2" />}
+                        <h4 className="font-semibold px-2 text-sm text-muted-foreground">Released</h4>
+                        {releasedSongs.map(song => (
+                           <SongListItem key={`released-${song.id}`} song={song} isSelected={selectedSongs.includes(song.id)} onToggle={toggleSongSelection} />
+                        ))}
+                    </div>
+                )}
+            </div>
+        );
+    };
+
     return (
         <div className="space-y-6">
             <div className="grid md:grid-cols-2 gap-6">
@@ -233,30 +264,8 @@ function CreateProjectForm({ unreleasedSongs, releasedSongs, onProjectCreated }:
             <div className="space-y-2">
                 <Label className="flex items-center gap-2"><Music /> Select Songs</Label>
                 <Card className="max-h-60 overflow-y-auto">
-                    <CardContent className="p-2 space-y-2">
-                      {(unreleasedSongs.length === 0 && releasedSongs.length === 0) ? (
-                          <p className="p-4 text-center text-sm text-muted-foreground">No songs available. Create some singles first!</p>
-                      ) : (
-                        <>
-                          {unreleasedSongs.length > 0 && (
-                            <div>
-                                <h4 className="font-semibold px-2 pt-2 text-sm text-muted-foreground">Unreleased</h4>
-                                {unreleasedSongs.map(song => (
-                                    <SongListItem key={song.id} song={song} isSelected={selectedSongs.includes(song.id)} onToggle={toggleSongSelection} />
-                                ))}
-                            </div>
-                          )}
-                          {releasedSongs.length > 0 && (
-                            <div>
-                                <Separator className="my-2" />
-                                <h4 className="font-semibold px-2 text-sm text-muted-foreground">Released</h4>
-                                {releasedSongs.map(song => (
-                                    <SongListItem key={song.id} song={song} isSelected={selectedSongs.includes(song.id)} onToggle={toggleSongSelection} />
-                                ))}
-                            </div>
-                          )}
-                        </>
-                      )}
+                    <CardContent className="p-2">
+                        {renderSongList()}
                     </CardContent>
                 </Card>
             </div>
