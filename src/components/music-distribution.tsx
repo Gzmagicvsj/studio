@@ -266,7 +266,7 @@ function DistributionDashboard({ partnerName, unreleasedProjects, releasedSongs,
                             <CardContent>
                                 {releasedSongs.length > 0 ? (
                                     <Accordion type="multiple" className="w-full">
-                                        {unreleasedProjects.concat(scheduledProjects).map(p => (
+                                        {[...unreleasedProjects, ...scheduledProjects].map(p => (
                                             p.songs.some(s => releasedSongs.find(rs => rs.id === s.id)) && (
                                             <AccordionItem key={p.id} value={`project-${p.id}`}>
                                                 <AccordionTrigger>
