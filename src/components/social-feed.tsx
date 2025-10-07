@@ -45,44 +45,44 @@ const getPlaceholderImage = (id: string) => {
 const npcPosts: SocialPost[] = [
     {
         id: 1,
-        user: { name: 'Vex', avatar: 'https://i.pravatar.cc/150?u=vex' },
+        user: { name: 'Vex', avatar: 'V' },
         image: getPlaceholderImage('studio-session'),
         caption: "In the lab, cooking up something special. New album 'Cybernetic Dreams' is gonna be a game-changer. 🤖",
         likes: 1204,
         comments: [
-            { id: 1, user: { name: 'SynthwaveFan', avatar: 'https://i.pravatar.cc/150?u=musiclover' }, text: "Let's gooo! The world is ready." },
-            { id: 2, user: { name: 'ProducerPro', avatar: 'https://i.pravatar.cc/150?u=superfan' }, text: "That mixing board looks insane. 🔥" },
+            { id: 1, user: { name: 'SynthwaveFan', avatar: 'S' }, text: "Let's gooo! The world is ready." },
+            { id: 2, user: { name: 'ProducerPro', avatar: 'P' }, text: "That mixing board looks insane. 🔥" },
         ],
     },
     {
         id: 2,
-        user: { name: 'Luna', avatar: 'https://i.pravatar.cc/150?u=luna' },
+        user: { name: 'Luna', avatar: 'L' },
         image: getPlaceholderImage('on-the-road'),
         caption: "Tour bus views. ✨ So grateful for every single one of you who comes out to sing with me. Next stop: The Garden!",
         likes: 3456,
         comments: [
-            { id: 1, user: { name: 'StarlightDreamer', avatar: 'https://i.pravatar.cc/150?u=nycfan' }, text: "You were amazing last night! Cried during 'Starlight'." },
+            { id: 1, user: { name: 'StarlightDreamer', avatar: 'S' }, text: "You were amazing last night! Cried during 'Starlight'." },
         ],
     },
     {
         id: 3,
-        user: { name: 'DJ Riff', avatar: 'https://i.pravatar.cc/150?u=djriff' },
+        user: { name: 'DJ Riff', avatar: 'D' },
         image: getPlaceholderImage('new-merch'),
         caption: "Fresh threads just dropped. Rock the look. Link in bio.",
         likes: 893,
         comments: [
-            { id: 1, user: { name: 'MerchCollector', avatar: 'https://i.pravatar.cc/150?u=merchcollector' }, text: "Just ordered the hoodie! So sick." },
+            { id: 1, user: { name: 'MerchCollector', avatar: 'M' }, text: "Just ordered the hoodie! So sick." },
         ],
     },
     {
         id: 4,
-        user: { name: 'Amplify', avatar: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Spotify_icon.svg/1982px-Spotify_icon.svg.png' },
+        user: { name: 'Amplify', avatar: 'A' },
         image: { id: 'top-100-chart', description: 'Top 100 Global chart on Amplify', imageUrl: 'https://picsum.photos/seed/top100/600/600', imageHint: 'music chart' },
         caption: "Your weekly Top 100: Global is here. A new artist has taken the #1 spot from M83! 🔥 Check out the full chart only on Amplify.",
         likes: 15280,
         comments: [
-            { id: 1, user: { name: 'MusicFan', avatar: 'https://i.pravatar.cc/150?u=fan1' }, text: "NO WAY! So deserved." },
-            { id: 2, user: { name: 'ChartWatcher', avatar: 'https://i.pravatar.cc/150?u=fan2' }, text: "The charts are wild this week!" },
+            { id: 1, user: { name: 'MusicFan', avatar: 'M' }, text: "NO WAY! So deserved." },
+            { id: 2, user: { name: 'ChartWatcher', avatar: 'C' }, text: "The charts are wild this week!" },
         ],
     },
 ];
@@ -202,15 +202,13 @@ const Feed = memo(function Feed({ posts, persona }: { posts: SocialPost[], perso
            const postImage = post.user.name === persona.name 
                 ? (post.image || getPlaceholderImage('playlist-cover'))
                 : post.image;
-           const userAvatar = post.user.name === persona.name
-                ? getPlaceholderImage('persona')
-                : { imageUrl: post.user.avatar };
+           const isPlayerPost = post.user.name === persona.name;
            
            return (
              <Card key={post.id} className="rounded-none border-x-0">
                 <CardHeader className="flex-row items-center gap-3 p-3">
                     <Avatar>
-                        {userAvatar && <AvatarImage src={userAvatar.imageUrl} alt={post.user.name} />}
+                        {isPlayerPost && <AvatarImage src={getPlaceholderImage('persona')?.imageUrl} alt={post.user.name} />}
                         <AvatarFallback>{post.user.name.charAt(0)}</AvatarFallback>
                     </Avatar>
                     <h4 className="font-bold">{post.user.name}</h4>
@@ -284,7 +282,3 @@ const SocialFeed = memo(function SocialFeed({ persona, followers, initialPosts =
 });
 
 export default SocialFeed;
-
-    
-    
-    

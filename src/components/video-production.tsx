@@ -8,14 +8,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import type { Song, Video } from '@/lib/types';
 import { Video as VideoIcon, Film } from 'lucide-react';
 
-interface VideoProductionProps {
-  releasedSongs: Song[];
-  videos: Video[];
-  onShootVideo: (songTitle: string) => void;
-}
-
 const createThumbnailUrl = (title: string) => {
-    return `https://placehold.co/320x180/000000/FFFFFF/png?text=${encodeURIComponent(title)}&font=lato`;
+    const cleanTitle = title.replace(/-/g, ' ');
+    return `https://placehold.co/400x225/000000/FFFFFF/png?text=${encodeURIComponent(cleanTitle)}&font=lato`;
 }
 
 export default function VideoProduction({ releasedSongs, videos, onShootVideo }: VideoProductionProps) {
@@ -50,7 +45,7 @@ export default function VideoProduction({ releasedSongs, videos, onShootVideo }:
                             </TableHeader>
                             <TableBody>
                                 {releasedSongs.map((song) => (
-                                    <TableRow key={song.title}>
+                                    <TableRow key={song.id}>
                                         <TableCell className="font-medium">{song.title}</TableCell>
                                         <TableCell>{(song.streams || 0).toLocaleString()}</TableCell>
                                         <TableCell className="text-right">
@@ -95,7 +90,7 @@ export default function VideoProduction({ releasedSongs, videos, onShootVideo }:
                         </TableHeader>
                         <TableBody>
                             {musicVideos.map((video) => (
-                                <TableRow key={video.title}>
+                                <TableRow key={video.id}>
                                     <TableCell className="font-medium">{video.title}</TableCell>
                                     <TableCell>{video.views.toLocaleString()}</TableCell>
                                     <TableCell>{video.likes.toLocaleString()}</TableCell>
@@ -111,5 +106,3 @@ export default function VideoProduction({ releasedSongs, videos, onShootVideo }:
     </Card>
   );
 }
-
-    

@@ -63,18 +63,18 @@ const formatNumber = (num: number) => {
     return num.toLocaleString();
 }
 
-const initialCollaborationArtists: CollaborationArtist[] = [
-    { id: 1, name: 'Vex', genre: 'Synthwave', status: 'Rising Star', avatar: 'https://i.pravatar.cc/150?u=vex', cost: 2500, origin: 'USA' },
-    { id: 2, name: 'Luna', genre: 'Dream Pop', status: 'Established Act', avatar: 'https://i.pravatar.cc/150?u=luna', cost: 10000, origin: 'USA' },
-    { id: 3, name: 'Blade', genre: 'UK Drill', status: 'Rising Star', avatar: 'https://i.pravatar.cc/150?u=blade', cost: 7000, origin: 'UK' },
-    { id: 4, name: 'Burna Boy', genre: 'Afro-Fusion', status: 'Global Superstar', avatar: 'https://i.pravatar.cc/150?u=burna', cost: 200000, origin: 'Nigeria' },
-    { id: 5, name: 'Stellara', genre: 'Cosmic Funk', status: 'Local Act', avatar: 'https://i.pravatar.cc/150?u=stellara', cost: 500, origin: 'USA' },
-    { id: 6, name: 'DJ Riff', genre: 'Hip-Hop', status: 'Global Superstar', avatar: 'https://i.pravatar.cc/150?u=djriff', cost: 100000, origin: 'USA' },
-    { id: 7, name: 'Zara Larsson', genre: 'Pop', status: 'Mainstream Artist', avatar: 'https://i.pravatar.cc/150?u=zara', cost: 50000, origin: 'Sweden' },
-    { id: 8, name: 'Jimin', genre: 'K-Pop', status: 'Global Superstar', avatar: 'https://i.pravatar.cc/150?u=jimin', cost: 250000, origin: 'South Korea' },
-    { id: 9, name: 'J Balvin', genre: 'Reggaeton', status: 'Global Superstar', avatar: 'https://i.pravatar.cc/150?u=jbalvin', cost: 180000, origin: 'Colombia' },
-    { id: 10, name: 'Tems', genre: 'Alt-R&B', status: 'Established Act', avatar: 'https://i.pravatar.cc/150?u=tems', cost: 75000, origin: 'Nigeria' },
-    { id: 11, name: 'Dave', genre: 'UK Hip-Hop', status: 'Established Act', avatar: 'https://i.pravatar.cc/150?u=dave', cost: 90000, origin: 'UK' }
+const initialCollaborationArtists: Omit<CollaborationArtist, 'avatar'>[] = [
+    { id: 1, name: 'Vex', genre: 'Synthwave', status: 'Rising Star', cost: 2500, origin: 'USA' },
+    { id: 2, name: 'Luna', genre: 'Dream Pop', status: 'Established Act', cost: 10000, origin: 'USA' },
+    { id: 3, name: 'Blade', genre: 'UK Drill', status: 'Rising Star', cost: 7000, origin: 'UK' },
+    { id: 4, name: 'Burna Boy', genre: 'Afro-Fusion', status: 'Global Superstar', cost: 200000, origin: 'Nigeria' },
+    { id: 5, name: 'Stellara', genre: 'Cosmic Funk', status: 'Local Act', cost: 500, origin: 'USA' },
+    { id: 6, name: 'DJ Riff', genre: 'Hip-Hop', status: 'Global Superstar', cost: 100000, origin: 'USA' },
+    { id: 7, name: 'Zara Larsson', genre: 'Pop', status: 'Mainstream Artist', cost: 50000, origin: 'Sweden' },
+    { id: 8, name: 'Jimin', genre: 'K-Pop', status: 'Global Superstar', cost: 250000, origin: 'South Korea' },
+    { id: 9, name: 'J Balvin', genre: 'Reggaeton', status: 'Global Superstar', cost: 180000, origin: 'Colombia' },
+    { id: 10, name: 'Tems', genre: 'Alt-R&B', status: 'Established Act', cost: 75000, origin: 'Nigeria' },
+    { id: 11, name: 'Dave', genre: 'UK Hip-Hop', status: 'Established Act', cost: 90000, origin: 'UK' }
 ];
 
 const genericComments = [
@@ -89,12 +89,13 @@ const npcVideoTemplates = [
 ];
 
 const createThumbnailUrl = (title: string) => {
-    return `https://placehold.co/320x180/000000/FFFFFF/png?text=${encodeURIComponent(title)}&font=lato`;
+    const cleanTitle = title.replace(/-/g, ' ');
+    return `https://placehold.co/400x225/000000/FFFFFF/png?text=${encodeURIComponent(cleanTitle)}&font=lato`;
 }
 
 const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, onStateChange }: ArtistDashboardProps) {
   const [gameState, setGameState] = useState<GameState>({...initialState, followers: initialState.followers || 0, monthlyListeners: initialState.monthlyListeners || 0, featureRequests: initialState.featureRequests || [], syncRequests: initialState.syncRequests || [], sampleRequests: initialState.sampleRequests || [], interviews: initialState.interviews || [], onTheRadarRequests: initialState.onTheRadarRequests || [] });
-  const [collaborationArtists, setCollaborationArtists] = useState<CollaborationArtist[]>(initialCollaborationArtists);
+  const [collaborationArtists, setCollaborationArtists] = useState<CollaborationArtist[]>(initialCollaborationArtists.map(a => ({...a, avatar: a.name.charAt(0)})));
   const { toast } = useToast();
   const [currentApp, setCurrentApp] = useState<'home' | 'stagegram' | 'amplify' | 'vidstream' | 'chirper' | 'search' | 'amazonmusic' | 'youtubemusic' | 'soundcloud'>('home');
   
@@ -133,8 +134,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
     if (!song) return;
 
     const distributorName = gameState.distributor || 'Live Life Distro';
-    const publisherName = song.credits?.publisher || 'Self-Published';
-    const license = `${distributorName} (on behalf of ${persona.name}); ${publisherName}, BMI - Broadcast Music Inc.`;
+    const publisherName = song.credits?.publisher || `${persona.name} Music Publishing`;
 
     const newVideo: Video = {
       id: Date.now(),
@@ -142,10 +142,10 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
       channel: persona.name,
       views: 0,
       likes: 0,
-      thumbnail: createThumbnailUrl(songTitle),
+      thumbnail: createThumbnailUrl(`${songTitle} - Official Video`),
       comments: [],
       album: gameState.unreleasedProjects.find(p => p.songs.some(s => s.id === song.id))?.title || gameState.scheduledProjects.find(p => p.songs.some(s => s.id === song.id))?.title,
-      licenses: license,
+      licenses: `${distributorName} (on behalf of ${persona.name}); ${publisherName}`,
       artistSong: song.title,
     };
     
@@ -705,10 +705,11 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
     }
   }, [gameState.money, toast]);
 
-  const handleAddArtist = (artist: Omit<CollaborationArtist, 'id'>) => {
+  const handleAddArtist = (artist: Omit<CollaborationArtist, 'id' | 'avatar'>) => {
     const newArtist: CollaborationArtist = {
       ...artist,
-      id: Date.now()
+      id: Date.now(),
+      avatar: artist.name.charAt(0)
     }
     setCollaborationArtists(prev => [...prev, newArtist]);
   };
@@ -751,7 +752,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
     const commentCount = Math.floor(likes * commentPercentage);
     const comments = Array.from({ length: commentCount }, (_, i) => ({
       id: Date.now() + i,
-      user: { name: `Fan${Math.floor(Math.random() * 1000)}`, avatar: `https://i.pravatar.cc/150?u=fan${Math.random()}` },
+      user: { name: `Fan${Math.floor(Math.random() * 1000)}`, avatar: `F` },
       text: genericComments[Math.floor(Math.random() * genericComments.length)],
     }));
 
@@ -1332,7 +1333,9 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                                {pendingSampleRequests.length > 0 ? pendingSampleRequests.map(request => (
                                    <Card key={request.id} className="p-4">
                                         <div className="flex items-start gap-4">
-                                           <Image src={`https://i.pravatar.cc/150?u=${request.artist.name.replace(/\s/g, '')}`} width={72} height={72} alt={request.artist.name} className="w-18 h-18 rounded-full object-cover" />
+                                           <Avatar className="w-18 h-18 rounded-full">
+                                                <AvatarFallback>{request.artist.name.charAt(0)}</AvatarFallback>
+                                           </Avatar>
                                            <div className="flex-grow">
                                                <p className="text-sm text-muted-foreground">New sample request from <span className="font-bold text-foreground">{request.artist.name}</span></p>
                                                <h3 className="font-bold text-lg leading-tight">"{request.newSongTitle}"</h3>
@@ -1397,7 +1400,3 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
   );
 });
 export default ArtistDashboard;
-
-  
-
-    

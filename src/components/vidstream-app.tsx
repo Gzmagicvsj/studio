@@ -24,15 +24,16 @@ const formatNumber = (num: number) => {
 };
 
 const createThumbnailUrl = (title: string) => {
-    return `https://placehold.co/400x225/000000/FFFFFF/png?text=${encodeURIComponent(title)}&font=lato`;
+    const cleanTitle = title.replace(/-/g, ' ');
+    return `https://placehold.co/400x225/000000/FFFFFF/png?text=${encodeURIComponent(cleanTitle)}&font=lato`;
 }
 
 const suggestedVideos: Omit<Video, 'artistSong'>[] = [
     { id: 101, title: "How to Write a Hit Song (In 10 Minutes)", channel: "MusicTheoryPro", views: 1200000, likes: 54000, thumbnail: createThumbnailUrl("How to Write a Hit Song"), comments: [], album: 'Tutorials' },
     { id: 102, title: "The Rise of Indie Pop: A Documentary", channel: "IndieVibes", views: 780000, likes: 32000, thumbnail: createThumbnailUrl("The Rise of Indie Pop"), comments: [], album: 'Documentaries' },
-    { id: 103, title: "Live at The Grand Arena - Full Concert", channel: "Vex", views: 2500000, likes: 180000, thumbnail: createThumbnailUrl("Live at The Grand Arena"), comments: [], album: 'Neon Dystopia (Live)', licenses: 'RouteNote (on behalf of Vex)' },
-    { id: 104, title: "Studio Session: Creating 'Neon Pulse'", channel: "Vex", views: 980000, likes: 75000, thumbnail: createThumbnailUrl("Studio Session"), comments: [], album: 'Neon Dystopia', licenses: 'RouteNote (on behalf of Vex)' },
-    { id: 105, title: "My Top 5 Tips for Aspiring Artists", channel: "Luna", views: 500000, likes: 45000, thumbnail: createThumbnailUrl("Top 5 Tips"), comments: [], album: 'Vlogs' },
+    { id: 103, title: "Live at The Grand Arena - Full Concert", channel: "Vex", views: 2500000, likes: 180000, thumbnail: createThumbnailUrl("Live at The Grand Arena"), comments: [], album: 'Neon Dystopia (Live)', licenses: 'Vex Records' },
+    { id: 104, title: "Studio Session: Creating 'Neon Pulse'", channel: "Vex", views: 980000, likes: 75000, thumbnail: createThumbnailUrl("Studio Session: Neon Pulse"), comments: [], album: 'Neon Dystopia', licenses: 'Vex Records' },
+    { id: 105, title: "My Top 5 Tips for Aspiring Artists", channel: "Luna", views: 500000, likes: 45000, thumbnail: createThumbnailUrl("Top 5 Artist Tips"), comments: [], album: 'Vlogs' },
 ];
 
 const npcComments = [
@@ -50,30 +51,32 @@ const getPlaceholderImage = (id: string) => {
 }
 
 const MusicLicenseInfo = ({ video, persona }: { video: Video, persona: ArtistPersona }) => {
-    const isUserVideo = video.channel === persona.name;
+    const isUgc = !!video.artistSong && video.channel !== persona.name;
     const isInterview = video.channel === 'Amplify';
     const isOnTheRadar = video.channel === 'On The Radar';
     
     let songTitle = video.artistSong || video.title;
-    let artistName = video.artistSong ? (video.channel === persona.name ? persona.name : video.channel) : persona.name;
-    let albumName = video.album || songTitle;
-    let licenses = video.licenses;
-
-    if (isInterview) {
+    let artistName = persona.name;
+    let albumName = video.album || 'Single';
+    let licenses = video.licenses || `${persona.name} Music Publishing`;
+    
+    if (isUgc) {
+        artistName = persona.name;
+        licenses = `${persona.name} (under license to ${video.channel})`;
+    } else if (isInterview) {
         songTitle = `Interview with ${persona.name}`;
         artistName = 'Amplify';
         albumName = 'Amplify Presents';
+        licenses = 'Amplify Studios';
     } else if (isOnTheRadar) {
         songTitle = `Live Performance by ${persona.name}`;
         artistName = 'On The Radar';
         albumName = 'On The Radar Sessions';
-    } else if (video.artistSong) { // UGC content
-        artistName = persona.name; // The song artist is the player
-        licenses = `${persona.name} (under license to ${video.channel})`
-    } else if (isUserVideo) { // Official Music Video
-        artistName = persona.name;
+        licenses = 'On The Radar';
+    } else if(video.channel !== persona.name) {
+        // This is for suggested videos from other artists like Vex or Luna
+        artistName = video.channel;
     }
-
 
     return (
         <div className="bg-[#181818] p-3 rounded-lg text-sm space-y-3">
@@ -121,26 +124,22 @@ const VideoPlayerView = memo(function VideoPlayerView({ video, persona, subscrib
         );
     }
     
-    const isUserVideo = video.channel === persona.name;
     const commentsForVideo = (video.comments && video.comments.length > 0) ? video.comments : npcComments.slice(0, Math.floor(Math.random() * 3) + 1);
 
     const otherVideos = allVideos.filter(v => v.id !== video.id).sort((a, b) => b.views - a.views);
     
     const videoTitle = video.title;
 
-    const getChannelAvatar = (channel: string) => {
-        if (channel === persona.name) return getPlaceholderImage('persona')?.imageUrl;
-        if (channel === 'Amplify') return "https://storage.googleapis.com/genkit-assets/stagemaster-amplify-logo-new.png";
-        if (channel === 'On The Radar') return "https://picsum.photos/seed/ontheradarlogo/150/150";
-        return `https://i.pravatar.cc/150?u=${channel}`;
-    };
-
     const getChannelSubscribers = (channel: string) => {
         if (channel === persona.name) return subscribers;
-        if (channel === 'Amplify') return 5_000_000;
-        if (channel === 'On The Radar') return 2_500_000;
-        return 1200000;
+        if (channel === 'Amplify') return 5000000;
+        if (channel === 'On The Radar') return 2500000;
+        if (channel === 'Vex') return 450000;
+        if (channel === 'Luna') return 1200000;
+        return 120000; // Generic subscriber count
     }
+    
+    const isPlayerChannel = video.channel === persona.name;
 
     return (
         <div className="flex-grow overflow-y-auto bg-black">
@@ -175,7 +174,7 @@ const VideoPlayerView = memo(function VideoPlayerView({ video, persona, subscrib
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                         <Avatar className="w-10 h-10">
-                            <AvatarImage src={getChannelAvatar(video.channel)} alt={video.channel} />
+                            {isPlayerChannel && <AvatarImage src={getPlaceholderImage('persona')?.imageUrl} alt={video.channel} />}
                             <AvatarFallback>{video.channel.charAt(0)}</AvatarFallback>
                         </Avatar>
                         <div>
@@ -203,7 +202,6 @@ const VideoPlayerView = memo(function VideoPlayerView({ video, persona, subscrib
                     {commentsForVideo.slice(0, 1).map((comment, index) => (
                         <div key={index} className="flex items-start gap-2">
                              <Avatar className="w-6 h-6">
-                                <AvatarImage src={`https://i.pravatar.cc/150?u=${comment.user}`} alt={comment.user} />
                                 <AvatarFallback>{comment.user.charAt(0)}</AvatarFallback>
                             </Avatar>
                             <div className="text-xs">
@@ -286,11 +284,9 @@ const ChannelView = memo(function ChannelView({ persona, videos, followers, onVi
 
 const HomeView = memo(function HomeView({ allVideos, persona, onVideoSelect }: { allVideos: Video[], persona: ArtistPersona, onVideoSelect: (video: Video) => void }) {
     
-     const getChannelAvatar = (channel: string) => {
-        if (channel === persona.name) return getPlaceholderImage('persona')?.imageUrl;
-        if (channel === 'Amplify') return "https://storage.googleapis.com/genkit-assets/stagemaster-amplify-logo-new.png";
-        if (channel === 'On The Radar') return "https://picsum.photos/seed/ontheradarlogo/150/150";
-        return `https://i.pravatar.cc/150?u=${channel.replace(/\s/g, '')}`;
+    const getChannelAvatar = (channel: string) => {
+       if (channel === persona.name) return getPlaceholderImage('persona')?.imageUrl;
+       return null; // Return null for NPCs to force fallback
     };
 
     return (
@@ -306,7 +302,7 @@ const HomeView = memo(function HomeView({ allVideos, persona, onVideoSelect }: {
                     <Image src={item.thumbnail} width={400} height={225} alt={item.title} className="w-full h-auto rounded-lg object-cover aspect-video" />
                     <div className="flex gap-3 mt-2">
                         <Avatar className="w-9 h-9">
-                            <AvatarImage src={getChannelAvatar(item.channel)} alt={item.channel} />
+                            <AvatarImage src={getChannelAvatar(item.channel) || ''} alt={item.channel} />
                             <AvatarFallback>{item.channel.charAt(0)}</AvatarFallback>
                         </Avatar>
                         <div>
@@ -336,9 +332,9 @@ const VidStreamApp = memo(function VidStreamApp({ persona, videos, followers, al
                 channel: req.video.channel,
                 views: Math.floor(req.potentialRoyalties * 25000), // Approximate views based on royalties
                 likes: Math.floor(req.potentialRoyalties * 2500),
-                thumbnail: req.video.thumbnail || createThumbnailUrl(req.video.title),
+                thumbnail: createThumbnailUrl(req.video.title),
                 comments: [],
-                album: req.playerSong.album,
+                album: req.playerSong.title, // In UGC, the album is often just the song title
                 licenses: `${persona.name} (under license to ${req.video.channel})`,
                 artistSong: req.playerSong.title,
             }));
@@ -376,13 +372,15 @@ const VidStreamApp = memo(function VidStreamApp({ persona, videos, followers, al
                 }
                 return <VideoPlayerView video={videoToPlay} persona={persona} subscribers={followers} allVideos={allVideos} onVideoSelect={handleVideoSelect} onBack={resetView} />;
             case 'channel':
-                return <ChannelView persona={persona} videos={videos.filter(v => v.channel === persona.name)} followers={followers} onVideoSelect={handleVideoSelect} onBack={resetView} />;
+                const userVideosOnly = allVideos.filter(v => v.channel === persona.name);
+                return <ChannelView persona={persona} videos={userVideosOnly} followers={followers} onVideoSelect={handleVideoSelect} onBack={resetView} />;
             case 'home':
             default:
                 return <HomeView allVideos={allVideos} persona={persona} onVideoSelect={handleVideoSelect} />;
         }
     }
 
+    const userAvatarUrl = getPlaceholderImage('persona')?.imageUrl || '';
 
     return (
         <div className="w-full max-w-md mx-auto bg-black text-white rounded-2xl shadow-2xl overflow-hidden flex flex-col h-[700px]">
@@ -402,7 +400,7 @@ const VidStreamApp = memo(function VidStreamApp({ persona, videos, followers, al
                 </button>
                  <button onClick={handleChannelSelect} className="flex flex-col items-center text-zinc-400 gap-1">
                     <Avatar className="w-6 h-6">
-                         {getPlaceholderImage('persona') && <AvatarImage src={getPlaceholderImage('persona')?.imageUrl} alt={persona.name} />}
+                        <AvatarImage src={userAvatarUrl} alt={persona.name} />
                         <AvatarFallback>{persona.name.charAt(0)}</AvatarFallback>
                     </Avatar>
                     <span className="text-xs">You</span>
@@ -413,5 +411,3 @@ const VidStreamApp = memo(function VidStreamApp({ persona, videos, followers, al
 });
 
 export default VidStreamApp;
-
-    

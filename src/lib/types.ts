@@ -20,6 +20,7 @@ export type Song = {
   hasVideo?: boolean;
   leaked?: boolean;
   lyrics?: string;
+  coverArt?: string;
 };
 
 export type ReleaseProject = {

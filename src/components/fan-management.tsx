@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState } from 'react';
@@ -17,7 +18,7 @@ import type { ArtistStatus, CollaborationArtist, FeatureRequest } from '@/lib/ty
 interface FanManagementProps {
     collaborationArtists: CollaborationArtist[];
     featureRequests: FeatureRequest[];
-    onAddArtist: (artist: Omit<CollaborationArtist, 'id'>) => void;
+    onAddArtist: (artist: Omit<CollaborationArtist, 'id' | 'avatar'>) => void;
     onFeatureRequestResponse: (requestId: number, response: 'accepted' | 'declined') => void;
 }
 
@@ -50,11 +51,10 @@ export default function FanManagement({ collaborationArtists, featureRequests, o
       return;
     }
 
-    const newArtist: Omit<CollaborationArtist, 'id'> = {
+    const newArtist: Omit<CollaborationArtist, 'id' | 'avatar'> = {
       name: newName,
       genre: newGenre,
       status: newStatus,
-      avatar: `https://i.pravatar.cc/150?u=${newName.replace(/\s/g, '')}`,
       cost: parseInt(newCost, 10),
       origin: newOrigin,
     };
@@ -94,7 +94,6 @@ export default function FanManagement({ collaborationArtists, featureRequests, o
                       {collaborationArtists.map(artist => (
                           <Card key={artist.id} className="flex items-center p-4 gap-4">
                               <Avatar className="w-12 h-12">
-                                  <AvatarImage src={artist.avatar} alt={artist.name} />
                                   <AvatarFallback>{artist.name.charAt(0)}</AvatarFallback>
                               </Avatar>
                               <div className="flex-grow">
@@ -118,7 +117,6 @@ export default function FanManagement({ collaborationArtists, featureRequests, o
                           <Card key={request.id} className="p-4">
                               <div className="flex items-start gap-4">
                                   <Avatar className="w-12 h-12">
-                                      <AvatarImage src={`https://i.pravatar.cc/150?u=${request.artist.name.replace(' ','')}`} alt={request.artist.name} />
                                       <AvatarFallback>{request.artist.name.charAt(0)}</AvatarFallback>
                                   </Avatar>
                                   <div className="flex-grow">
@@ -194,5 +192,3 @@ export default function FanManagement({ collaborationArtists, featureRequests, o
     </div>
   );
 }
-
-    

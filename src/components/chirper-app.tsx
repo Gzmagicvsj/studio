@@ -48,42 +48,42 @@ const getPlaceholderImage = (id: string) => {
 const npcChirps: Chirp[] = [
     {
         id: "npc1",
-        user: { name: 'Vex', handle: '@vex_audio', avatar: 'https://i.pravatar.cc/150?u=vex' },
+        user: { name: 'Vex', handle: '@vex_audio', avatar: 'V' },
         content: "Just dropped a new synthwave mix on Amplify. Go check it out! 🚀 #synthwave #newmusic",
         likes: 1234, retweets: 567, replies: 89,
         timestamp: new Date(Date.now() - 1000 * 60 * 15).toISOString()
     },
     {
         id: "npc2",
-        user: { name: 'MusicNewsDaily', handle: '@musicnews', avatar: 'https://i.pravatar.cc/150?u=news' },
+        user: { name: 'MusicNewsDaily', handle: '@musicnews', avatar: 'M' },
         content: "BREAKING: Luna announces world tour! Tickets go on sale Friday. Who's going? #luna #tour",
         likes: 5432, retweets: 2345, replies: 678,
         timestamp: new Date(Date.now() - 1000 * 60 * 55).toISOString()
     },
     {
         id: "npc3",
-        user: { name: 'StageLeaker', handle: '@stageleaker', avatar: 'https://i.pravatar.cc/150?u=tmz' },
+        user: { name: 'StageLeaker', handle: '@stageleaker', avatar: 'S' },
         content: "SPOTTED: DJ Riff and a mystery artist leaving a recording studio late last night. New collab on the way? 👀 #musicgossip",
         likes: 789, retweets: 102, replies: 45,
         timestamp: new Date(Date.now() - 1000 * 60 * 120).toISOString()
     },
     {
         id: "npc4",
-        user: { name: 'ChartTrack', handle: '@charttrack', avatar: 'https://i.pravatar.cc/150?u=chart' },
+        user: { name: 'ChartTrack', handle: '@charttrack', avatar: 'C' },
         content: "This week's Top 10 on the Amplify 100: M83's 'Midnight City' holds strong at #1. Full chart updated on our site. #chartdata #music",
         likes: 3210, retweets: 1543, replies: 210,
         timestamp: new Date(Date.now() - 1000 * 60 * 180).toISOString()
     },
     {
         id: "npc5",
-        user: { name: 'Amplify', handle: '@amplify', avatar: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Spotify_icon.svg/1982px-Spotify_icon.svg.png' },
+        user: { name: 'Amplify', handle: '@amplify', avatar: 'A' },
         content: "The official #AmplifyCharts are in! A new artist just broke into the Top 10. Can you guess who? 👀 See the full chart in the app. #NewMusic #BreakingArtist",
         likes: 9876, retweets: 4321, replies: 1234,
         timestamp: new Date(Date.now() - 1000 * 60 * 30).toISOString()
     },
     {
         id: "npc6",
-        user: { name: 'MusicNewsDaily', handle: '@musicnews', avatar: 'https://i.pravatar.cc/150?u=news' },
+        user: { name: 'MusicNewsDaily', handle: '@musicnews', avatar: 'M' },
         content: "Industry sources suggest a major label is looking to sign a new indie act. Could it be you? #recorddeal #unsignedartist",
         likes: 1500, retweets: 300, replies: 120,
         timestamp: new Date(Date.now() - 1000 * 60 * 240).toISOString()
@@ -158,7 +158,10 @@ const ChirpFeed = ({ persona, chirps, onNewChirp }: { persona: ArtistPersona, ch
             {chirps.map(chirp => (
                 <div key={chirp.id} className="p-3 flex gap-3 border-b border-gray-700">
                     <Avatar className="w-12 h-12">
-                        <AvatarImage src={chirp.user.avatar === 'persona' ? artistImage?.imageUrl : chirp.user.avatar} alt={chirp.user.name} />
+                        {chirp.user.avatar === 'persona' && artistImage ? 
+                            <AvatarImage src={artistImage.imageUrl} alt={chirp.user.name} /> :
+                            null
+                        }
                         <AvatarFallback>{chirp.user.name.charAt(0)}</AvatarFallback>
                     </Avatar>
                     <div className="flex-grow">
@@ -218,7 +221,3 @@ export default function ChirperApp({ persona, followers, chirps, onNewChirp }: C
         </div>
     );
 }
-
-    
-    
-    
