@@ -98,8 +98,8 @@ export default function UnreleasedManager({ unreleasedSongs, unreleasedProjects,
                 <div>
                     <h3 className="font-semibold mb-2">Available Unreleased Songs</h3>
                     <ScrollArea className="h-72 border rounded-md p-2">
-                        {unreleasedSongs.length > 0 ? (
-                            unreleasedSongs.map(song => (
+                        {unreleasedSongs.length > 0
+                            ? unreleasedSongs.map(song => (
                                 <div key={song.id} className="flex items-center space-x-2 p-2 rounded-md hover:bg-muted/50">
                                     <Checkbox
                                         id={`song-${song.id}`}
@@ -114,9 +114,8 @@ export default function UnreleasedManager({ unreleasedSongs, unreleasedProjects,
                                     </label>
                                 </div>
                             ))
-                        ) : (
-                             <p className="text-center text-sm text-muted-foreground p-4">No unreleased songs available.</p>
-                        )}
+                            : <p className="text-center text-sm text-muted-foreground p-4">No unreleased songs available.</p>
+                        }
                     </ScrollArea>
                 </div>
                  <div>
