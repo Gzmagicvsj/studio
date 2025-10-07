@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import Image from 'next/image';
@@ -380,5 +381,3 @@ const VidStreamApp = memo(function VidStreamApp({ persona, videos, followers, al
 });
 
 export default VidStreamApp;
-
-    
