@@ -231,7 +231,7 @@ const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs
 
     const releasedProjects = useMemo(() => {
         const releasedSongIds = new Set(songs.map(s => s.id));
-        return allProjects.filter(p => p.songs.length > 0 && p.songs.every(s => releasedSongIds.has(s.id)));
+        return allProjects.filter(p => p.type !== 'Single' && p.songs.length > 0 && p.songs.every(s => releasedSongIds.has(s.id)));
     }, [allProjects, songs]);
 
 
