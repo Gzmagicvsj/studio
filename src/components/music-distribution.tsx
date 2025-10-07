@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import * as React from 'react';
@@ -155,12 +154,11 @@ interface DistributionDashboardProps {
   currentDay: number;
   onScheduleRelease: (project: ReleaseProject, releaseDay: number) => void;
   onTakeDownSong: (songTitle: string) => void;
-  onRunCampaign: (songTitle: string, campaignId: string, cost: number) => void;
   onBack: () => void;
   onCancelSubscription: () => void;
 }
 
-function DistributionDashboard({ partnerName, unreleasedSongs, unreleasedProjects, releasedSongs, scheduledProjects, currentDay, onScheduleRelease, onTakeDownSong, onRunCampaign, onBack, onCancelSubscription }: DistributionDashboardProps) {
+function DistributionDashboard({ partnerName, unreleasedSongs, unreleasedProjects, releasedSongs, scheduledProjects, currentDay, onScheduleRelease, onTakeDownSong, onBack, onCancelSubscription }: DistributionDashboardProps) {
     const [projectToEdit, setProjectToEdit] = useState<ReleaseProject | null>(null);
     
     const handleReleaseSingle = (song: Song) => {
@@ -180,6 +178,11 @@ function DistributionDashboard({ partnerName, unreleasedSongs, unreleasedProject
     
     const songsInProjects = unreleasedProjects.flatMap(p => p.songs.map(s => s.id));
     const standaloneUnreleasedSongs = unreleasedSongs.filter(s => !songsInProjects.includes(s.id));
+
+    // Ensure releasedSongs are unique before rendering
+    const uniqueReleasedSongs = releasedSongs.filter((song, index, self) =>
+        index === self.findIndex((s) => s.id === song.id)
+    );
 
     return (
         <Card className="bg-background/50">
@@ -314,10 +317,10 @@ function DistributionDashboard({ partnerName, unreleasedSongs, unreleasedProject
                                 <CardDescription>Manage your songs currently on streaming platforms.</CardDescription>
                             </CardHeader>
                             <CardContent>
-                                {releasedSongs.length > 0 ? (
+                                {uniqueReleasedSongs.length > 0 ? (
                                     <Accordion type="multiple" className="w-full">
                                         {[...unreleasedProjects, ...scheduledProjects].map(p => (
-                                            p.songs.some(s => releasedSongs.find(rs => rs.id === s.id)) && (
+                                            p.songs.some(s => uniqueReleasedSongs.find(rs => rs.id === s.id)) && (
                                             <AccordionItem key={`live-${p.id}`} value={`project-${p.id}`}>
                                                 <AccordionTrigger>
                                                     <div className="flex items-center gap-4">
@@ -345,7 +348,7 @@ function DistributionDashboard({ partnerName, unreleasedSongs, unreleasedProject
                                                         </TableHeader>
                                                         <TableBody>
                                                             {p.songs.map((song) => {
-                                                                const releasedVersion = releasedSongs.find(s => s.id === song.id);
+                                                                const releasedVersion = uniqueReleasedSongs.find(s => s.id === song.id);
                                                                 if (!releasedVersion) return null;
                                                                 return (
                                                                     <TableRow key={song.id}>
@@ -444,7 +447,7 @@ function DistributionDashboard({ partnerName, unreleasedSongs, unreleasedProject
                                 <CardDescription>Here's how your songs are performing on streaming platforms.</CardDescription>
                             </CardHeader>
                             <CardContent>
-                                {releasedSongs.length > 0 ? (
+                                {uniqueReleasedSongs.length > 0 ? (
                                     <Table>
                                         <TableHeader>
                                             <TableRow>
@@ -453,7 +456,7 @@ function DistributionDashboard({ partnerName, unreleasedSongs, unreleasedProject
                                             </TableRow>
                                         </TableHeader>
                                         <TableBody>
-                                            {releasedSongs.sort((a,b) => (b.streams || 0) - (a.streams || 0)).map(song => (
+                                            {uniqueReleasedSongs.sort((a,b) => (b.streams || 0) - (a.streams || 0)).map(song => (
                                                 <TableRow key={song.id}>
                                                     <TableCell className="font-medium">{song.title}</TableCell>
                                                     <TableCell className="text-right">{(song.streams || 0).toLocaleString()}</TableCell>
@@ -505,11 +508,10 @@ interface MusicDistributionProps {
     onSetDistributor: (distributorName: string) => void;
     distributor?: string;
     distributorSubscriptionEndDay?: number;
-    onRunCampaign: (songTitle: string, campaignId: string, cost: number) => void;
     onCancelSubscription: () => void;
 }
 
-export default function MusicDistribution({ unreleasedSongs, unreleasedProjects, releasedSongs, scheduledProjects, onScheduleRelease, onTakeDownSong, currentDay, onSetDistributor, distributor, distributorSubscriptionEndDay, onRunCampaign, onCancelSubscription }: MusicDistributionProps) {
+export default function MusicDistribution({ unreleasedSongs, unreleasedProjects, releasedSongs, scheduledProjects, onScheduleRelease, onTakeDownSong, currentDay, onSetDistributor, distributor, distributorSubscriptionEndDay, onCancelSubscription }: MusicDistributionProps) {
   const [selectedDistributor, setSelectedDistributor] = useState<string | null>(distributor || null);
   
   const handleSelectPartner = (name: string) => {
@@ -533,7 +535,6 @@ export default function MusicDistribution({ unreleasedSongs, unreleasedProjects,
         onScheduleRelease={onScheduleRelease}
         onTakeDownSong={onTakeDownSong}
         currentDay={currentDay}
-        onRunCampaign={onRunCampaign}
         onBack={() => setSelectedDistributor(null)} // Go back to selection without ending partnership
         onCancelSubscription={onCancelSubscription}
     />;
