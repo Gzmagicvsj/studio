@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from 'react';
@@ -5,9 +6,10 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Plane } from 'lucide-react';
+import { Loader2, Plane, Play } from 'lucide-react';
 import type { ArtistPersona, ArtistStatus } from '@/lib/types';
 import { handleGenerateTourEvents } from '@/app/actions';
+import PerformanceSim from './performance-sim';
 
 interface TourManagerProps {
   persona: ArtistPersona;
@@ -24,6 +26,7 @@ export default function TourManager({ persona, artistStatus }: TourManagerProps)
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [tourEvents, setTourEvents] = useState<TourEvent[]>([]);
+  const [performingEvent, setPerformingEvent] = useState<TourEvent | null>(null);
 
   const generateEvents = async () => {
     setIsLoading(true);
@@ -45,6 +48,10 @@ export default function TourManager({ persona, artistStatus }: TourManagerProps)
     }
     setIsLoading(false);
   };
+  
+  if (performingEvent) {
+    return <PerformanceSim onFinish={() => setPerformingEvent(null)} />;
+  }
 
   return (
     <Card>
@@ -66,6 +73,7 @@ export default function TourManager({ persona, artistStatus }: TourManagerProps)
                   <TableHead>Event</TableHead>
                   <TableHead>Venue</TableHead>
                   <TableHead>Fan Engagement</TableHead>
+                  <TableHead className="text-right">Action</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -79,6 +87,12 @@ export default function TourManager({ persona, artistStatus }: TourManagerProps)
                           <li key={i}>{opp}</li>
                         ))}
                       </ul>
+                    </TableCell>
+                    <TableCell className="text-right">
+                        <Button variant="ghost" size="sm" onClick={() => setPerformingEvent(event)}>
+                            <Play className="w-4 h-4 mr-2" />
+                            Perform
+                        </Button>
                     </TableCell>
                   </TableRow>
                 ))}

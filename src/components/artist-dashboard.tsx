@@ -91,7 +91,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
   const [gameState, setGameState] = useState<GameState>({...initialState, followers: initialState.followers || 0, monthlyListeners: initialState.monthlyListeners || 0, featureRequests: initialState.featureRequests || [], syncRequests: initialState.syncRequests || [], sampleRequests: initialState.sampleRequests || [] });
   const [collaborationArtists, setCollaborationArtists] = useState<CollaborationArtist[]>(initialCollaborationArtists);
   const { toast } = useToast();
-  const [currentApp, setCurrentApp] = useState<'home' | 'stagegram' | 'amplify' | 'vidstream' | 'chirper' | 'search' | 'applemusic' | 'amazonmusic' | 'youtubemusic' | 'soundcloud'>('home');
+  const [currentApp, setCurrentApp] = useState<'home' | 'stagegram' | 'amplify' | 'vidstream' | 'chirper' | 'search' | 'amazonmusic' | 'youtubemusic' | 'soundcloud'>('home');
   
   useEffect(() => {
     onStateChange(gameState);
@@ -800,6 +800,10 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                     <Smartphone className="mr-2 h-4 w-4" />
                     Apps
                 </Button>
+                 <Button onClick={() => setActiveTab('interviews')} className="w-full justify-start">
+                    <Podcast className="mr-2 h-4 w-4" />
+                    Interviews
+                </Button>
                 <Button onClick={() => setActiveTab('rights')} className="w-full justify-start relative">
                     <Shield className="mr-2 h-4 w-4" />
                     Music Rights Management
@@ -827,18 +831,6 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
             </div>
             <Button>Search</Button>
         </div>
-    </div>
-  );
-
-  const AppPlaceholder = ({ appName, icon: Icon, color }: { appName: string, icon: React.ElementType, color: string }) => (
-    <div className="flex flex-col items-center justify-center h-full gap-4 text-white p-4 text-center">
-        <div className="w-24 h-24 rounded-3xl flex items-center justify-center" style={{ backgroundColor: color }}>
-            <Icon className="w-14 h-14 text-white" />
-        </div>
-        <h2 className="text-3xl font-bold">{appName}</h2>
-        <p className="text-muted-foreground">This app is currently under development.</p>
-        <h3 className="text-xl font-bold mt-8">Coming Soon!</h3>
-        <Button onClick={() => setCurrentApp('home')} variant="outline" className="mt-4 bg-transparent">Back to Home</Button>
     </div>
   );
 
@@ -874,12 +866,6 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                     <Search className="w-8 h-8 text-blue-500" />
                 </div>
                 <span className="text-xs">Search</span>
-            </button>
-            <button onClick={() => setCurrentApp('applemusic')} className="flex flex-col items-center gap-1 text-white">
-                <div className="w-14 h-14 bg-black rounded-xl flex items-center justify-center border border-gray-600">
-                    <Music2 className="w-8 h-8 text-red-500" />
-                </div>
-                <span className="text-xs">Apple Music</span>
             </button>
             <button onClick={() => setCurrentApp('amazonmusic')} className="flex flex-col items-center gap-1 text-white">
                 <div className="w-14 h-14 bg-gray-800 rounded-xl flex items-center justify-center">
@@ -979,7 +965,6 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                     {currentApp === 'vidstream' && <VidStreamApp persona={persona} videos={videos} followers={followers} allSyncRequests={syncRequests} />}
                     {currentApp === 'chirper' && <ChirperApp persona={persona} followers={followers} chirps={chirps} onNewChirp={handleNewChirp} />}
                     {currentApp === 'search' && <SearchApp />}
-                    {currentApp === 'applemusic' && <MusicPlatformApp platform="Apple Music" persona={persona} releasedSongs={releasedSongs} monthlyListeners={monthlyListeners} />}
                     {currentApp === 'amazonmusic' && <MusicPlatformApp platform="Amazon Music" persona={persona} releasedSongs={releasedSongs} monthlyListeners={monthlyListeners} />}
                     {currentApp === 'youtubemusic' && <MusicPlatformApp platform="YouTube Music" persona={persona} releasedSongs={releasedSongs} monthlyListeners={monthlyListeners} />}
                     {currentApp === 'soundcloud' && <MusicPlatformApp platform="SoundCloud" persona={persona} releasedSongs={releasedSongs} monthlyListeners={monthlyListeners} />}
@@ -1107,7 +1092,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
               <NavLink value="create" icon={Guitar}>Create</NavLink>
               <NavLink value="video" icon={VideoIcon}>Video</NavLink>
               <NavLink value="distribution" icon={ListMusic}>Release</NavLink>
-              <NavLink value="interviews" icon={Podcast}>Interviews</NavLink>
+              <NavLink value="tour" icon={Map}>Tour</NavLink>
               <NavLink value="more" icon={MoreHorizontal} notificationCount={newSyncRequestCount + newSampleRequestCount}>More</NavLink>
           </div>
       </footer>
