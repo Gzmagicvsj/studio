@@ -511,31 +511,11 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
     const projectMap = new Map<number, ReleaseProject>();
     
     [...unreleasedProjects, ...scheduledSongs].forEach(p => {
-        if (!projectMap.has(p.id)) {
-            projectMap.set(p.id, p);
-        }
-    });
-
-    const releasedSongIds = new Set(releasedSongs.map(s => s.id));
-    const songIdToProject = new Map<number, ReleaseProject>();
-
-    projectMap.forEach(proj => {
-        proj.songs.forEach(song => {
-            songIdToProject.set(song.id, proj);
-        });
-    });
-
-    releasedSongs.forEach(song => {
-        if (!songIdToProject.has(song.id)) {
-            const potentialProject = [...unreleasedProjects, ...scheduledSongs].find(p => p.songs.some(s => s.id === song.id));
-            if (potentialProject && !projectMap.has(potentialProject.id)) {
-                projectMap.set(potentialProject.id, potentialProject);
-            }
-        }
+        projectMap.set(p.id, p);
     });
 
     return Array.from(projectMap.values());
-  }, [unreleasedProjects, scheduledSongs, releasedSongs]);
+  }, [unreleasedProjects, scheduledSongs]);
 
 
   const renderContent = () => {
@@ -593,3 +573,5 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
 });
 
 export default AmplifyApp;
+
+    
