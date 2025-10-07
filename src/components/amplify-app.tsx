@@ -299,6 +299,20 @@ const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs
                                 </div>
                             )}
                         </div>
+                        {releasedProjects.length > 0 && (
+                            <div className="space-y-4 mt-6">
+                                <h2 className="text-xl font-bold">Albums / EPs</h2>
+                                <div className="flex gap-4 overflow-x-auto pb-2 -mx-4 px-4">
+                                    {releasedProjects.map((project, index) => (
+                                        <div key={`${project.id}-${index}`} className="w-40 shrink-0 cursor-pointer" onClick={() => onNavigateToSingle(project)}>
+                                            <Image src={project.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl || ''} alt={project.title} width={160} height={160} className="w-40 h-40 object-cover rounded-md" />
+                                            <h3 className="font-bold mt-2 truncate">{project.title}</h3>
+                                            <p className="text-xs text-muted-foreground truncate">{project.type} • {new Date().getFullYear()}</p>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
                     </TabsContent>
                     <TabsContent value="events" className="mt-4">
                         <div className="text-center py-8 text-muted-foreground">
@@ -313,21 +327,6 @@ const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs
                         </div>
                     </TabsContent>
                 </Tabs>
-
-                {releasedProjects.length > 0 && (
-                    <div className="space-y-4 mt-6">
-                        <h2 className="text-xl font-bold">Albums & EPs</h2>
-                        <div className="flex gap-4 overflow-x-auto pb-2 -mx-4 px-4">
-                            {releasedProjects.map((project, index) => (
-                                <div key={`${project.id}-${index}`} className="w-40 shrink-0 cursor-pointer" onClick={() => onNavigateToSingle(project)}>
-                                    <Image src={project.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl || ''} alt={project.title} width={160} height={160} className="w-40 h-40 object-cover rounded-md" />
-                                    <h3 className="font-bold mt-2 truncate">{project.title}</h3>
-                                    <p className="text-xs text-muted-foreground truncate">{project.type} • {new Date().getFullYear()}</p>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                )}
             </div>
         </div>
     );
@@ -435,25 +434,24 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
     setSelectedProject(null);
   };
   
-  const allProjects = useMemo(() => {
-    const combinedProjects = [...unreleasedProjects, ...scheduledSongs];
-    const uniqueProjects = Array.from(new Map(combinedProjects.map(p => [p.id, p])).values());
-    return uniqueProjects;
-  }, [unreleasedProjects, scheduledSongs]);
-
   const releasedProjects = useMemo(() => {
-    const releasedSongIds = new Set(releasedSongs.map(s => s.id));
     const allKnownProjects = [...unreleasedProjects, ...scheduledSongs];
-
+    const releasedSongIds = new Set(releasedSongs.map(s => s.id));
+    
     const fullyReleased = allKnownProjects.filter(p => 
         p.songs.length > 0 &&
         p.type !== 'Single' &&
         p.songs.every(s => releasedSongIds.has(s.id))
     );
     
-    // Ensure uniqueness
     return Array.from(new Map(fullyReleased.map(p => [p.id, p])).values());
   }, [releasedSongs, unreleasedProjects, scheduledSongs]);
+  
+  const allProjects = useMemo(() => {
+    const combinedProjects = [...unreleasedProjects, ...scheduledSongs, ...releasedProjects];
+    const uniqueProjects = Array.from(new Map(combinedProjects.map(p => [p.id, p])).values());
+    return uniqueProjects;
+  }, [unreleasedProjects, scheduledSongs, releasedProjects]);
 
 
   const renderContent = () => {
@@ -532,3 +530,5 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
 });
 
 export default AmplifyApp;
+
+    
