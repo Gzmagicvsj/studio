@@ -233,26 +233,29 @@ function CreateProjectForm({ unreleasedSongs, releasedSongs, onProjectCreated }:
             <div className="space-y-2">
                 <Label className="flex items-center gap-2"><Music /> Select Songs</Label>
                 <Card className="max-h-60 overflow-y-auto">
-                    <CardContent className="p-2">
-                        {unreleasedSongs.length > 0 && (
-                            <div className="space-y-2">
+                    <CardContent className="p-2 space-y-2">
+                      {(unreleasedSongs.length === 0 && releasedSongs.length === 0) ? (
+                          <p className="p-4 text-center text-sm text-muted-foreground">No songs available. Create some singles first!</p>
+                      ) : (
+                        <>
+                          {unreleasedSongs.length > 0 && (
+                            <div>
                                 <h4 className="font-semibold px-2 pt-2 text-sm text-muted-foreground">Unreleased</h4>
                                 {unreleasedSongs.map(song => (
                                     <SongListItem key={song.id} song={song} isSelected={selectedSongs.includes(song.id)} onToggle={toggleSongSelection} />
                                 ))}
                             </div>
-                        )}
-                        {releasedSongs.length > 0 && (
-                             <div className="space-y-2">
+                          )}
+                          {releasedSongs.length > 0 && (
+                            <div>
                                 <Separator className="my-2" />
                                 <h4 className="font-semibold px-2 text-sm text-muted-foreground">Released</h4>
                                 {releasedSongs.map(song => (
                                     <SongListItem key={song.id} song={song} isSelected={selectedSongs.includes(song.id)} onToggle={toggleSongSelection} />
                                 ))}
                             </div>
-                        )}
-                      {(unreleasedSongs.length === 0 && releasedSongs.length === 0) && (
-                          <p className="p-4 text-center text-sm text-muted-foreground">No songs available. Create some singles first!</p>
+                          )}
+                        </>
                       )}
                     </CardContent>
                 </Card>
