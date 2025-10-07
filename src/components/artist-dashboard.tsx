@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { Guitar, Map, Users, ListMusic, CalendarCheck, Building, Smartphone, Film, Home as HomeIcon, AppWindow, Video as VideoIcon, Twitter, Handshake, Podcast, MoreHorizontal, Shield, BadgeCheck, XCircle, FileAudio, Search, Music2, Headphones, Cloud, Disc, Apple, Mail, Star, Package } from 'lucide-react';
@@ -106,8 +105,8 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
     setGameState(prev => ({
       ...prev,
       unreleasedProjects: [...prev.unreleasedProjects, project],
-      // Remove songs that are now in the project from the individual unreleased list
-      songs: prev.songs.filter(s => !project.songs.some(ps => ps.id === s.id)),
+      // Remove only the unreleased songs that are now in the project
+      songs: prev.songs.filter(s => !project.songs.some(ps => ps.id === s.id && !ps.streams)),
     }));
   }, []);
 
@@ -1055,7 +1054,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
         case 'home':
             return <MainDashboard />;
         case 'create':
-            return <MusicCreation persona={persona} unreleasedSongs={songs} onSongSaved={handleSongSaved} onProjectCreated={handleProjectCreated} collaborationArtists={collaborationArtists} />;
+            return <MusicCreation persona={persona} unreleasedSongs={songs} releasedSongs={releasedSongs} onSongSaved={handleSongSaved} onProjectCreated={handleProjectCreated} collaborationArtists={collaborationArtists} />;
         case 'video':
             return <VideoProduction releasedSongs={releasedSongs} videos={videos} onShootVideo={handleShootVideo} />;
         case 'unreleased':

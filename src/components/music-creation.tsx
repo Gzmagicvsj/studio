@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { useState } from 'react';
@@ -15,10 +14,12 @@ import { Combobox } from '@/components/ui/combobox';
 import Image from 'next/image';
 import { Checkbox } from './ui/checkbox';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
+import { Separator } from './ui/separator';
 
 interface MusicCreationProps {
   persona: ArtistPersona;
   unreleasedSongs: Song[];
+  releasedSongs: Song[];
   onSongSaved: (song: Song) => void;
   onProjectCreated: (project: ReleaseProject) => void;
   collaborationArtists: CollaborationArtist[];
@@ -28,7 +29,7 @@ const genres = ['Pop', 'Rock', 'Hip-Hop', 'R&B', 'Electronic', 'Country', 'Indie
 const producers = ['Rick Rubin', 'Max Martin', 'Pharrell Williams', 'Linda Perry', 'Dr. Dre', 'Brian Eno', 'Self-produced'];
 const projectTypes = ['Album', 'EP', 'Mixtape'];
 
-function CreateSongForm({ persona, onSongSaved, collaborationArtists }: Omit<MusicCreationProps, 'unreleasedSongs' | 'onProjectCreated'>) {
+function CreateSongForm({ persona, onSongSaved, collaborationArtists }: Pick<MusicCreationProps, 'persona' | 'onSongSaved' | 'collaborationArtists'>) {
     const { toast } = useToast();
     const [songTitle, setSongTitle] = useState('');
     const [songGenre, setSongGenre] = useState(persona.genre);
@@ -130,7 +131,7 @@ function CreateSongForm({ persona, onSongSaved, collaborationArtists }: Omit<Mus
     );
 }
 
-function CreateProjectForm({ unreleasedSongs, onProjectCreated }: { unreleasedSongs: Song[], onProjectCreated: (project: ReleaseProject) => void }) {
+function CreateProjectForm({ unreleasedSongs, releasedSongs, onProjectCreated }: { unreleasedSongs: Song[], releasedSongs: Song[], onProjectCreated: (project: ReleaseProject) => void }) {
     const { toast } = useToast();
     const [projectTitle, setProjectTitle] = useState('');
     const [projectType, setProjectType] = useState<ReleaseProject['type']>('Album');
@@ -166,11 +167,12 @@ function CreateProjectForm({ unreleasedSongs, onProjectCreated }: { unreleasedSo
             return;
         }
 
+        const allSongs = [...unreleasedSongs, ...releasedSongs];
         const newProject: ReleaseProject = {
             id: Date.now(),
             title: projectTitle,
             type: projectType,
-            songs: unreleasedSongs.filter(s => selectedSongs.includes(s.id)),
+            songs: allSongs.filter(s => selectedSongs.includes(s.id)),
             coverArt: coverArt || undefined,
         };
 
@@ -187,6 +189,22 @@ function CreateProjectForm({ unreleasedSongs, onProjectCreated }: { unreleasedSo
         setSelectedSongs([]);
         setCoverArt(null);
     };
+    
+    const SongListItem = ({ song, isSelected, onToggle }: { song: Song; isSelected: boolean; onToggle: (id: number) => void; }) => (
+        <div className="flex items-center justify-between p-2 rounded-md hover:bg-muted/50">
+            <div className="flex items-center space-x-2">
+                <Checkbox
+                    id={`song-${song.id}`}
+                    checked={isSelected}
+                    onCheckedChange={() => onToggle(song.id)}
+                />
+                <label htmlFor={`song-${song.id}`} className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                    {song.title}
+                </label>
+            </div>
+            <span className="text-xs text-muted-foreground">{song.genre}</span>
+        </div>
+    );
     
     return (
         <div className="space-y-6">
@@ -216,26 +234,25 @@ function CreateProjectForm({ unreleasedSongs, onProjectCreated }: { unreleasedSo
                 <Label className="flex items-center gap-2"><Music /> Select Songs</Label>
                 <Card className="max-h-60 overflow-y-auto">
                     <CardContent className="p-2">
-                      {unreleasedSongs.length > 0 ? (
-                          <div>
-                              {unreleasedSongs.map(song => (
-                                  <div key={song.id} className="flex items-center justify-between p-2 rounded-md hover:bg-muted/50">
-                                      <div className="flex items-center space-x-2">
-                                          <Checkbox
-                                              id={`song-${song.id}`}
-                                              checked={selectedSongs.includes(song.id)}
-                                              onCheckedChange={() => toggleSongSelection(song.id)}
-                                          />
-                                          <label htmlFor={`song-${song.id}`} className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                                              {song.title}
-                                          </label>
-                                      </div>
-                                      <span className="text-xs text-muted-foreground">{song.genre}</span>
-                                  </div>
-                              ))}
-                          </div>
-                      ) : (
-                          <p className="p-4 text-center text-sm text-muted-foreground">No unreleased songs available. Create some singles first!</p>
+                        {unreleasedSongs.length > 0 && (
+                            <div className="space-y-2">
+                                <h4 className="font-semibold px-2 pt-2 text-sm text-muted-foreground">Unreleased</h4>
+                                {unreleasedSongs.map(song => (
+                                    <SongListItem key={song.id} song={song} isSelected={selectedSongs.includes(song.id)} onToggle={toggleSongSelection} />
+                                ))}
+                            </div>
+                        )}
+                        {releasedSongs.length > 0 && (
+                             <div className="space-y-2">
+                                <Separator className="my-2" />
+                                <h4 className="font-semibold px-2 text-sm text-muted-foreground">Released</h4>
+                                {releasedSongs.map(song => (
+                                    <SongListItem key={song.id} song={song} isSelected={selectedSongs.includes(song.id)} onToggle={toggleSongSelection} />
+                                ))}
+                            </div>
+                        )}
+                      {(unreleasedSongs.length === 0 && releasedSongs.length === 0) && (
+                          <p className="p-4 text-center text-sm text-muted-foreground">No songs available. Create some singles first!</p>
                       )}
                     </CardContent>
                 </Card>
@@ -273,7 +290,7 @@ function CreateProjectForm({ unreleasedSongs, onProjectCreated }: { unreleasedSo
 }
 
 
-export default function MusicCreation({ persona, unreleasedSongs, onSongSaved, onProjectCreated, collaborationArtists }: MusicCreationProps) {
+export default function MusicCreation({ persona, unreleasedSongs, releasedSongs, onSongSaved, onProjectCreated, collaborationArtists }: MusicCreationProps) {
   return (
     <Card>
       <CardHeader>
@@ -290,7 +307,7 @@ export default function MusicCreation({ persona, unreleasedSongs, onSongSaved, o
                 <CreateSongForm persona={persona} onSongSaved={onSongSaved} collaborationArtists={collaborationArtists} />
             </TabsContent>
             <TabsContent value="project" className="mt-6">
-                <CreateProjectForm unreleasedSongs={unreleasedSongs} onProjectCreated={onProjectCreated} />
+                <CreateProjectForm unreleasedSongs={unreleasedSongs} releasedSongs={releasedSongs} onProjectCreated={onProjectCreated} />
             </TabsContent>
         </Tabs>
       </CardContent>
