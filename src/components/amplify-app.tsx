@@ -238,13 +238,15 @@ const AmplifyPlaylistView = memo(function AmplifyPlaylistView({ playlist, onBack
     );
 });
 
-const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs, monthlyListeners, scheduledSongs, onNavigateToSingle, allProjects, releasedProjects, onBack }: { persona: ArtistPersona, songs: Song[], monthlyListeners: number, scheduledSongs: (ReleaseProject & { releaseDay: number; preOrderLink: string; })[], onNavigateToSingle: (project: ReleaseProject) => void, allProjects: ReleaseProject[], releasedProjects: ReleaseProject[], onBack: () => void }) {
+const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs, monthlyListeners, onNavigateToSingle, allProjects, onBack }: { persona: ArtistPersona, songs: Song[], monthlyListeners: number, onNavigateToSingle: (project: ReleaseProject) => void, allProjects: ReleaseProject[], onBack: () => void }) {
     const artistImage = getPlaceholderImage('persona');
     const popularSongs = [...songs].sort((a, b) => (b.streams || 0) - (a.streams || 0));
 
     const findProjectForSong = (songId: number) => {
         return allProjects.find(p => p.songs.some(s => s.id === songId));
     };
+
+    const releasedProjects = allProjects.filter(p => p.type !== 'Single');
 
     return (
         <div className="h-full overflow-y-auto bg-gradient-to-b from-primary/30 to-background">
@@ -468,54 +470,37 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
     setSelectedArtist(null);
   };
   
-  const releasedProjects = useMemo(() => {
-      const projectMap = new Map<number, ReleaseProject>();
-      const allKnownProjects = [...unreleasedProjects, ...scheduledSongs];
-      
-      allKnownProjects.forEach(p => {
-          projectMap.set(p.id, p);
-      });
-
-      const releasedSongIds = new Set(releasedSongs.map(s => s.id));
-
-      const trulyReleasedProjects: ReleaseProject[] = [];
-      projectMap.forEach(p => {
-          if (p.songs.every(s => releasedSongIds.has(s.id)) && p.type !== 'Single') {
-              trulyReleasedProjects.push(p);
-          }
-      });
-      
-      return Array.from(new Map(trulyReleasedProjects.map(p => [p.id, p])).values());
-  }, [releasedSongs, unreleasedProjects, scheduledSongs]);
-
-  
   const allProjects = useMemo(() => {
-    const combinedProjects = [...unreleasedProjects, ...scheduledSongs, ...releasedProjects];
-    const projectMap = new Map<number, ReleaseProject>();
-    combinedProjects.forEach(p => {
-      projectMap.set(p.id, p);
-    });
-
-    const singles: ReleaseProject[] = releasedSongs
-      .filter(song => !combinedProjects.some(proj => proj.songs.some(s => s.id === song.id)))
-      .map(song => ({
-        id: song.id,
-        title: song.title,
+    const allKnownPlayerProjects = [...unreleasedProjects, ...scheduledSongs];
+    const releasedSongIds = new Set(releasedSongs.map(s => s.id));
+  
+    // Find all fully released projects (Albums, EPs, etc.)
+    const releasedPlayerProjects = allKnownPlayerProjects.filter(p =>
+      p.songs.every(s => releasedSongIds.has(s.id))
+    );
+  
+    // Create projects for released singles that are not part of any known album
+    const allSongIdsInProjects = new Set(allKnownPlayerProjects.flatMap(p => p.songs.map(s => s.id)));
+    const standaloneSingles = releasedSongs
+      .filter(s => !allSongIdsInProjects.has(s.id))
+      .map(s => ({
+        id: s.id, // Using song ID as project ID for singles
+        title: s.title,
         type: 'Single',
-        songs: [song],
-        coverArt: song.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl,
-      }));
-    
-    singles.forEach(s => projectMap.set(s.id, s));
-
-    return Array.from(projectMap.values());
-  }, [unreleasedProjects, scheduledSongs, releasedProjects, releasedSongs]);
+        songs: [s],
+        coverArt: s.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl,
+      } as ReleaseProject));
+  
+    // Combine and deduplicate
+    const combined = [...releasedPlayerProjects, ...standaloneSingles];
+    return Array.from(new Map(combined.map(p => [p.id, p])).values());
+  }, [releasedSongs, unreleasedProjects, scheduledSongs]);
 
 
   const renderContent = () => {
     switch (currentView) {
       case 'profile':
-        return <AmplifyArtistProfile persona={persona} songs={releasedSongs} monthlyListeners={monthlyListeners} scheduledSongs={scheduledSongs} onNavigateToSingle={handleNavigateToSingle} allProjects={allProjects} releasedProjects={releasedProjects} onBack={resetView} />;
+        return <AmplifyArtistProfile persona={persona} songs={releasedSongs} monthlyListeners={monthlyListeners} onNavigateToSingle={handleNavigateToSingle} allProjects={allProjects} onBack={resetView} />;
       case 'single':
         return selectedProject && <AmplifySingleView project={selectedProject} persona={persona} onBack={resetView} currentDay={currentDay} onNavigateToProfile={handleNavigateToProfile}/>;
       case 'home':
@@ -524,30 +509,11 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
     }
   };
 
-  const nowPlayingSong = releasedSongs.length > 0 ? [...releasedSongs].sort((a, b) => (b.streams || 0) - (a.streams || 0))[0] : null;
-
   return (
     <div className="w-full max-w-md mx-auto bg-background text-foreground rounded-2xl shadow-2xl overflow-hidden flex flex-col h-[700px]">
       {/* Main Content */}
       <div className="flex-grow overflow-y-auto">
         {renderContent()}
-      </div>
-
-      {/* Now Playing Bar */}
-      <div className="bg-zinc-800 p-2 border-t border-border">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-             <Image src={nowPlayingSong?.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl || "https://picsum.photos/seed/nowplaying/64"} alt={nowPlayingSong?.title || 'Your First Hit'} width={48} height={48} className="w-12 h-12 rounded-md" />
-            <div>
-              <p className="font-semibold text-sm">{nowPlayingSong?.title || 'Your First Hit'}</p>
-              <p className="text-xs text-muted-foreground">{persona.name}</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-4">
-            <Play className="w-6 h-6" />
-          </div>
-        </div>
-        <Progress value={30} className="h-1 mt-2 [&>div]:bg-foreground" />
       </div>
 
       {/* Bottom Navigation */}
