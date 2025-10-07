@@ -90,7 +90,8 @@ const AmplifySingleView = memo(function AmplifySingleView({
 
     const totalDuration = useMemo(() => {
         const totalSeconds = project.songs.reduce((acc, song) => {
-            const parts = song.duration.split(':');
+            const duration = song.duration || '0:00';
+            const parts = duration.split(':');
             return acc + (parseInt(parts[0]) * 60) + parseInt(parts[1]);
         }, 0);
         return Math.ceil(totalSeconds / 60);
