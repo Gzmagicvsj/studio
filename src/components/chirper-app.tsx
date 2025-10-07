@@ -158,10 +158,9 @@ const ChirpFeed = ({ persona, chirps, onNewChirp }: { persona: ArtistPersona, ch
             {chirps.map(chirp => (
                 <div key={chirp.id} className="p-3 flex gap-3 border-b border-gray-700">
                     <Avatar className="w-12 h-12">
-                        {chirp.user.avatar === 'persona' && artistImage ? 
-                            <AvatarImage src={artistImage.imageUrl} alt={chirp.user.name} /> :
-                            null
-                        }
+                        {chirp.user.avatar === 'persona' && artistImage ? (
+                            <AvatarImage src={artistImage.imageUrl} alt={chirp.user.name} />
+                          ) : null}
                         <AvatarFallback>{chirp.user.name.charAt(0)}</AvatarFallback>
                     </Avatar>
                     <div className="flex-grow">

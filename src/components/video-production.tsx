@@ -8,6 +8,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import type { Song, Video } from '@/lib/types';
 import { Video as VideoIcon, Film } from 'lucide-react';
 
+interface VideoProductionProps {
+    releasedSongs: Song[];
+    videos: Video[];
+    onShootVideo: (songTitle: string) => void;
+}
+
 const createThumbnailUrl = (title: string) => {
     const cleanTitle = title.replace(/-/g, ' ');
     return `https://placehold.co/400x225/000000/FFFFFF/png?text=${encodeURIComponent(cleanTitle)}&font=lato`;

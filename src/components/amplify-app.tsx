@@ -104,7 +104,7 @@ const AmplifyPlaylistView = memo(function AmplifyPlaylistView({ playlist, onBack
                     <Clock className="w-4 h-4" />
                 </div>
                 {playlist.songs.map((song, index) => (
-                    <div key={index} className="grid grid-cols-[2rem_1fr_2fr_5rem] items-center gap-4 hover:bg-[#2a2a2a] p-2 rounded-md cursor-pointer text-sm">
+                    <div key={`${song.title}-${index}`} className="grid grid-cols-[2rem_1fr_2fr_5rem] items-center gap-4 hover:bg-[#2a2a2a] p-2 rounded-md cursor-pointer text-sm">
                         <span className="w-6 text-center text-muted-foreground">{index + 1}</span>
                         <div className="flex-grow truncate">
                             <p className="font-semibold truncate">{song.title}</p>

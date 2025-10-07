@@ -140,6 +140,7 @@ const VideoPlayerView = memo(function VideoPlayerView({ video, persona, subscrib
     }
     
     const isPlayerChannel = video.channel === persona.name;
+    const playerAvatar = getPlaceholderImage('persona');
 
     return (
         <div className="flex-grow overflow-y-auto bg-black">
@@ -174,7 +175,7 @@ const VideoPlayerView = memo(function VideoPlayerView({ video, persona, subscrib
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                         <Avatar className="w-10 h-10">
-                            {isPlayerChannel && <AvatarImage src={getPlaceholderImage('persona')?.imageUrl} alt={video.channel} />}
+                            {isPlayerChannel && playerAvatar && <AvatarImage src={playerAvatar.imageUrl} alt={video.channel} />}
                             <AvatarFallback>{video.channel.charAt(0)}</AvatarFallback>
                         </Avatar>
                         <div>
@@ -284,9 +285,11 @@ const ChannelView = memo(function ChannelView({ persona, videos, followers, onVi
 
 const HomeView = memo(function HomeView({ allVideos, persona, onVideoSelect }: { allVideos: Video[], persona: ArtistPersona, onVideoSelect: (video: Video) => void }) {
     
-    const getChannelAvatar = (channel: string) => {
-       if (channel === persona.name) return getPlaceholderImage('persona')?.imageUrl;
-       return null; // Return null for NPCs to force fallback
+    const getChannelAvatar = (channelName: string) => {
+       if (channelName === persona.name) {
+           return getPlaceholderImage('persona');
+       }
+       return null; 
     };
 
     return (
@@ -297,21 +300,24 @@ const HomeView = memo(function HomeView({ allVideos, persona, onVideoSelect }: {
                     <p className="text-sm">Create and release a song, then shoot a music video to see it here.</p>
                 </div>
             )}
-             {allVideos.sort((a,b) => b.views - a.views).map(item => (
-                <div key={item.id} className="cursor-pointer" onClick={() => onVideoSelect(item)}>
-                    <Image src={item.thumbnail} width={400} height={225} alt={item.title} className="w-full h-auto rounded-lg object-cover aspect-video" />
-                    <div className="flex gap-3 mt-2">
-                        <Avatar className="w-9 h-9">
-                            <AvatarImage src={getChannelAvatar(item.channel) || ''} alt={item.channel} />
-                            <AvatarFallback>{item.channel.charAt(0)}</AvatarFallback>
-                        </Avatar>
-                        <div>
-                             <h3 className="font-semibold text-sm line-clamp-2">{item.title}</h3>
-                            <p className="text-xs text-zinc-400">{item.channel} • {formatNumber(item.views)} views</p>
+             {allVideos.sort((a,b) => b.views - a.views).map(item => {
+                const channelAvatar = getChannelAvatar(item.channel);
+                return (
+                    <div key={item.id} className="cursor-pointer" onClick={() => onVideoSelect(item)}>
+                        <Image src={item.thumbnail} width={400} height={225} alt={item.title} className="w-full h-auto rounded-lg object-cover aspect-video" />
+                        <div className="flex gap-3 mt-2">
+                            <Avatar className="w-9 h-9">
+                                {channelAvatar && <AvatarImage src={channelAvatar.imageUrl} alt={item.channel} />}
+                                <AvatarFallback>{item.channel.charAt(0)}</AvatarFallback>
+                            </Avatar>
+                            <div>
+                                 <h3 className="font-semibold text-sm line-clamp-2">{item.title}</h3>
+                                <p className="text-xs text-zinc-400">{item.channel} • {formatNumber(item.views)} views</p>
+                            </div>
                         </div>
                     </div>
-                </div>
-            ))}
+                )
+             })}
         </div>
     )
 });
