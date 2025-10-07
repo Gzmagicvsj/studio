@@ -238,15 +238,53 @@ const AmplifyPlaylistView = memo(function AmplifyPlaylistView({ playlist, onBack
     );
 });
 
-const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs, monthlyListeners, onNavigateToSingle, allProjects, onBack }: { persona: ArtistPersona, songs: Song[], monthlyListeners: number, onNavigateToSingle: (project: ReleaseProject) => void, allProjects: ReleaseProject[], onBack: () => void }) {
+const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs, monthlyListeners, onNavigateToSingle, onBack }: { persona: ArtistPersona, songs: Song[], monthlyListeners: number, onNavigateToSingle: (project: ReleaseProject | Playlist) => void, onBack: () => void, allProjects: ReleaseProject[] }) {
     const artistImage = getPlaceholderImage('persona');
     const popularSongs = [...songs].sort((a, b) => (b.streams || 0) - (a.streams || 0));
 
-    const findProjectForSong = (songId: number) => {
-        return allProjects.find(p => p.songs.some(s => s.id === songId));
-    };
+    // Combine all available playlists and filter for those featuring the artist's songs.
+    const allPlaylists = [...playlists, ...madeForYou];
+    const artistSongIds = new Set(songs.map(s => s.id));
+    const featuredPlaylists = allPlaylists.filter(p => 
+        p.songs.some(s => artistSongIds.has((s as Song).id))
+    );
 
-    const releasedProjects = allProjects.filter(p => p.type !== 'Single');
+    const findProjectForSong = (songId: number, allProjects: ReleaseProject[]) => {
+        // Find in full projects first
+        let project = allProjects.find(p => p.songs.some(s => s.id === songId));
+        if (project) return project;
+        
+        // If not in a project, create a temporary single project for it
+        const song = songs.find(s => s.id === songId);
+        if (song) {
+            return {
+                id: song.id,
+                title: song.title,
+                type: 'Single',
+                songs: [song],
+                coverArt: song.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl,
+            } as ReleaseProject;
+        }
+        return null;
+    };
+    
+    // We need all projects to find the parent of a song
+    const allKnownPlayerProjects = useMemo(() => {
+        const tempProjects = new Map<number, ReleaseProject>();
+
+        songs.forEach(song => {
+            const project = findProjectForSong(song.id, []);
+            if(project) {
+                if(!tempProjects.has(project.id)) {
+                    tempProjects.set(project.id, project)
+                }
+            }
+        });
+        return Array.from(tempProjects.values());
+    }, [songs]);
+
+
+    const releasedProjects = allKnownPlayerProjects.filter(p => p.type !== 'Single');
 
     return (
         <div className="h-full overflow-y-auto bg-gradient-to-b from-primary/30 to-background">
@@ -292,7 +330,7 @@ const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs
                             <h2 className="text-xl font-bold">Popular</h2>
                             {popularSongs.length > 0 ? (
                                 popularSongs.slice(0, 4).map((song, index) => {
-                                    const project = findProjectForSong(song.id);
+                                    const project = findProjectForSong(song.id, allKnownPlayerProjects);
                                     return (
                                         <div key={`${song.id}-${index}`} className="flex items-center gap-4 hover:bg-muted/50 p-2 rounded-md cursor-pointer" onClick={() => project && onNavigateToSingle(project)}>
                                             <span className="w-6 text-center text-muted-foreground">{index + 1}</span>
@@ -328,6 +366,22 @@ const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs
                                             <h3 className="font-bold mt-2 truncate">{project.title}</h3>
                                             <p className="text-xs text-muted-foreground truncate">{project.type} • {new Date().getFullYear()}</p>
                                         </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                        {featuredPlaylists.length > 0 && (
+                             <div className="space-y-4 mt-6">
+                                <h2 className="text-xl font-bold">Featuring {persona.name}</h2>
+                                <div className="flex gap-4 overflow-x-auto pb-2 -mx-4 px-4">
+                                    {featuredPlaylists.map((playlist, index) => (
+                                        playlist.image && (
+                                            <div key={`${playlist.name}-${index}`} className="w-40 shrink-0 cursor-pointer" onClick={() => onNavigateToSingle(playlist)}>
+                                                <Image src={playlist.image.imageUrl} alt={playlist.name} width={160} height={160} className="w-40 h-40 object-cover rounded-md" />
+                                                <h3 className="font-bold mt-2 truncate">{playlist.name}</h3>
+                                                <p className="text-xs text-muted-foreground truncate">{playlist.description || 'Playlist'}</p>
+                                            </div>
+                                        )
                                     ))}
                                 </div>
                             </div>
@@ -495,7 +549,13 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
   
     // 3. Combine them. This list is used for lookups, like finding a song's project.
     const combined = [...fullyReleasedProjects, ...standaloneSingles, ...unreleasedProjects];
-    return Array.from(new Map(combined.map(p => [p.id, p])).values());
+    const uniqueProjects = new Map<number, ReleaseProject>();
+    combined.forEach(p => {
+        if (!uniqueProjects.has(p.id)) {
+            uniqueProjects.set(p.id, p);
+        }
+    });
+    return Array.from(uniqueProjects.values());
   }, [releasedSongs, unreleasedProjects, scheduledSongs]);
 
 
