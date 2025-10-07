@@ -1,11 +1,12 @@
 
 
+
 "use client";
 
 import { Guitar, Map, Users, ListMusic, CalendarCheck, Building, Smartphone, Film, Home as HomeIcon, AppWindow, Video as VideoIcon, Twitter, Handshake, Podcast, MoreHorizontal, Shield, BadgeCheck, XCircle, FileAudio, Search, Music2, Headphones, Cloud, Disc, Apple } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import type { ArtistPersona, GameEvent, Property, ArtistStatus, ScheduledSong, GameState, Video, Song, CollaborationArtist, Chirp, FeatureRequest, RecentActivity, SyncRequest, SampleRequest } from '@/lib/types';
+import type { ArtistPersona, GameEvent, Property, ArtistStatus, ScheduledSong, GameState, Video, Song, CollaborationArtist, Chirp, FeatureRequest, RecentActivity, SyncRequest, SampleRequest, Interview } from '@/lib/types';
 import MusicCreation from './music-creation';
 import TourManager from './tour-manager';
 import FanManagement from './fan-management';
@@ -89,7 +90,7 @@ const npcVideoTemplates = [
 
 
 const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, onStateChange }: ArtistDashboardProps) {
-  const [gameState, setGameState] = useState<GameState>({...initialState, followers: initialState.followers || 0, monthlyListeners: initialState.monthlyListeners || 0, featureRequests: initialState.featureRequests || [], syncRequests: initialState.syncRequests || [], sampleRequests: initialState.sampleRequests || [] });
+  const [gameState, setGameState] = useState<GameState>({...initialState, followers: initialState.followers || 0, monthlyListeners: initialState.monthlyListeners || 0, featureRequests: initialState.featureRequests || [], syncRequests: initialState.syncRequests || [], sampleRequests: initialState.sampleRequests || [], interviews: initialState.interviews || [] });
   const [collaborationArtists, setCollaborationArtists] = useState<CollaborationArtist[]>(initialCollaborationArtists);
   const { toast } = useToast();
   const [currentApp, setCurrentApp] = useState<'home' | 'stagegram' | 'amplify' | 'vidstream' | 'chirper' | 'search' | 'amazonmusic' | 'youtubemusic' | 'soundcloud'>('home');
@@ -112,7 +113,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
 
     const newVideo: Video = {
       id: Date.now(),
-      songTitle,
+      title: `${songTitle} - Official Music Video`,
       channel: persona.name,
       views: 0,
       likes: 0,
@@ -120,6 +121,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
       comments: [],
       album: song.album,
       licenses: license,
+      artistSong: song.title,
     };
     
     setGameState(prev => ({
@@ -177,7 +179,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
         ...prev,
         releasedSongs: prev.releasedSongs.filter(s => s.title !== songTitle),
         songs: [...prev.songs, { ...songToTakeDown, streams: 0, hasVideo: false }],
-        videos: prev.videos.filter(v => v.songTitle !== songTitle),
+        videos: prev.videos.filter(v => v.artistSong !== songTitle),
     }));
 
     setTimeout(() => {
@@ -209,6 +211,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 case 'feature': return boost + (1.5 * decay);
                 case 'leak': return boost + (1.2 * decay);
                 case 'sample': return boost + (1.8 * decay);
+                case 'interview': return boost + (2.5 * decay);
                 default: return boost;
             }
         }, 1);
@@ -220,6 +223,32 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
         const baseFollowers = Math.floor(Math.random() * multiplier.followers) + Math.floor(multiplier.followers / 10);
         const newFollowers = Math.floor(baseFollowers * activityBoost * buzzMultiplier);
         newGameState.followers += newFollowers;
+
+        // --- Interview Completion ---
+        newGameState.interviews = newGameState.interviews.map(interview => {
+            if (interview.status === 'booked' && newDay >= interview.day) {
+                const videoId = Date.now() + Math.random();
+                const newInterviewVideo: Video = {
+                    id: videoId,
+                    title: `Amplify Presents: An Interview with ${persona.name}`,
+                    channel: 'Amplify',
+                    views: 0,
+                    likes: 0,
+                    thumbnail: `https://picsum.photos/seed/interview-${interview.id}/320/180`,
+                    comments: [],
+                };
+                newGameState.videos = [...newGameState.videos, newInterviewVideo];
+                newGameState.recentActivity = [...(newGameState.recentActivity || []), { type: 'interview', day: newDay, name: 'Amplify' }];
+                
+                toastsToShow.push({
+                    title: 'Interview Published!',
+                    description: `Your interview with Amplify is now live on VidStream.`,
+                });
+                
+                return { ...interview, status: 'completed', videoId: videoId };
+            }
+            return interview;
+        });
 
         // --- Release and Royalties Logic ---
         const songsToReleaseToday = newGameState.scheduledSongs.filter(s => s.releaseDay === newDay);
@@ -388,7 +417,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 day: newDay,
                 video: {
                     id: videoId,
-                    songTitle: videoTemplate.title.replace('{song}', songToUse.title),
+                    title: videoTemplate.title.replace('{song}', songToUse.title),
                     channel: videoTemplate.channel,
                     thumbnail: `https://picsum.photos/seed/${videoId}/320/180`,
                 },
@@ -510,10 +539,10 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
 
         if (response === 'approved') {
             toastTitle = 'Usage Approved';
-            toastDescription = `You will now earn royalties from "${request.video.songTitle}".`;
+            toastDescription = `You will now earn royalties from "${request.video.title}".`;
         } else {
             toastTitle = 'Takedown Issued';
-            toastDescription = `A takedown notice has been sent for "${request.video.songTitle}".`;
+            toastDescription = `A takedown notice has been sent for "${request.video.title}".`;
         }
 
         setTimeout(() => {
@@ -711,7 +740,37 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
     });
   }, [gameState.money, gameState.currentDay, toast]);
 
-  const { songs, releasedSongs, videos, currentDay, events, money, ownedProperties, followers, monthlyListeners, artistStatus, scheduledSongs, socialPosts, chirps, buzz, featureRequests, syncRequests, sampleRequests, distributor, distributorSubscriptionEndDay } = gameState;
+  const handleBookInterview = useCallback(() => {
+    const cost = 2000;
+    if (gameState.money < cost) {
+        toast({
+            variant: "destructive",
+            title: "Insufficient Funds",
+            description: `You need $${cost.toLocaleString()} to book an Amplify interview.`,
+        });
+        return;
+    }
+
+    const newInterview: Interview = {
+        id: Date.now(),
+        day: gameState.currentDay + 3, // Interview happens in 3 days
+        platform: 'Amplify',
+        status: 'booked',
+    };
+
+    setGameState(prev => ({
+        ...prev,
+        money: prev.money - cost,
+        interviews: [...prev.interviews, newInterview],
+    }));
+
+    toast({
+        title: 'Interview Booked!',
+        description: `You're scheduled to be interviewed by Amplify in 3 days. It will appear on VidStream after.`,
+    });
+  }, [gameState.money, gameState.currentDay, toast]);
+
+  const { songs, releasedSongs, videos, interviews, currentDay, events, money, ownedProperties, followers, monthlyListeners, artistStatus, scheduledSongs, socialPosts, chirps, buzz, featureRequests, syncRequests, sampleRequests, distributor, distributorSubscriptionEndDay } = gameState;
   const newEventCount = events.filter(e => e.status === 'new').length;
   const newFeatRequestCount = featureRequests.filter(r => r.status === 'new').length;
   const newSyncRequestCount = syncRequests.filter(r => r.status === 'pending').length;
@@ -974,14 +1033,62 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
         case 'artists':
             return <FanManagement collaborationArtists={collaborationArtists} onAddArtist={handleAddArtist} featureRequests={featureRequests} onFeatureRequestResponse={handleFeatureRequestResponse} />;
         case 'interviews':
+             const hasBookedInterview = interviews.some(i => i.status === 'booked');
+             const hasCompletedInterview = interviews.some(i => i.status === 'completed');
             return (
                 <Card>
                     <CardHeader>
                         <CardTitle>Media Center</CardTitle>
                         <CardDescription>Manage your interviews and radio appearances.</CardDescription>
                     </CardHeader>
-                    <CardContent>
-                        <p className="text-muted-foreground">This feature is coming soon!</p>
+                    <CardContent className="space-y-4">
+                        <Card className="flex items-center justify-between p-4">
+                            <div>
+                                <h3 className="font-bold">Amplify Interview</h3>
+                                <p className="text-sm text-muted-foreground">Get featured on the top music platform. Costs $2,000.</p>
+                            </div>
+                            <Button onClick={handleBookInterview} disabled={hasBookedInterview}>
+                                {hasBookedInterview ? 'Booked' : 'Book Interview'}
+                            </Button>
+                        </Card>
+
+                        {hasCompletedInterview && (
+                             <Card>
+                                <CardHeader>
+                                    <CardTitle>Completed Interviews</CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                    <Table>
+                                        <TableHeader>
+                                            <TableRow>
+                                                <TableHead>Platform</TableHead>
+                                                <TableHead>Status</TableHead>
+                                                <TableHead className="text-right">Action</TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                            {interviews.filter(i => i.status === 'completed').map(interview => (
+                                                <TableRow key={interview.id}>
+                                                    <TableCell>{interview.platform}</TableCell>
+                                                    <TableCell><Badge>Completed</Badge></TableCell>
+                                                    <TableCell className="text-right">
+                                                        <Button variant="outline" size="sm" onClick={() => {
+                                                            const video = videos.find(v => v.id === interview.videoId);
+                                                            if (video) {
+                                                                setActiveTab('phone');
+                                                                setCurrentApp('vidstream');
+                                                            }
+                                                        }}>
+                                                            Watch on VidStream
+                                                        </Button>
+                                                    </TableCell>
+                                                </TableRow>
+                                            ))}
+                                        </TableBody>
+                                    </Table>
+                                </CardContent>
+                             </Card>
+                        )}
                     </CardContent>
                 </Card>
             );
@@ -1012,10 +1119,10 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                                {pendingSyncRequests.length > 0 ? pendingSyncRequests.map(request => (
                                    <Card key={request.id} className="p-4">
                                        <div className="flex items-start gap-4">
-                                           <Image src={request.video.thumbnail} width={128} height={72} alt={request.video.songTitle} className="w-32 h-auto rounded-md object-cover aspect-video" />
+                                           <Image src={request.video.thumbnail} width={128} height={72} alt={request.video.title} className="w-32 h-auto rounded-md object-cover aspect-video" />
                                            <div className="flex-grow">
                                                <p className="text-sm text-muted-foreground">New usage request from <span className="font-bold text-foreground">{request.video.channel}</span></p>
-                                               <h3 className="font-bold text-lg leading-tight">"{request.video.songTitle}"</h3>
+                                               <h3 className="font-bold text-lg leading-tight">"{request.video.title}"</h3>
                                                <p className="text-sm mt-1">Song used: <span className="font-semibold text-primary">{request.playerSong.title}</span></p>
                                                <p className="text-xs text-muted-foreground">Potential Daily Royalties: <span className="font-bold text-green-400">${request.potentialRoyalties.toFixed(2)}</span></p>
                                            </div>
@@ -1036,7 +1143,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                                {pendingSampleRequests.length > 0 ? pendingSampleRequests.map(request => (
                                    <Card key={request.id} className="p-4">
                                         <div className="flex items-start gap-4">
-                                           <Image src={`https://i.pravatar.cc/150?u=${request.artist.name}`} width={72} height={72} alt={request.artist.name} className="w-18 h-18 rounded-full object-cover" />
+                                           <Image src={`https://i.pravatar.cc/150?u=${request.artist.name.replace(/\s/g, '')}`} width={72} height={72} alt={request.artist.name} className="w-18 h-18 rounded-full object-cover" />
                                            <div className="flex-grow">
                                                <p className="text-sm text-muted-foreground">New sample request from <span className="font-bold text-foreground">{request.artist.name}</span></p>
                                                <h3 className="font-bold text-lg leading-tight">"{request.newSongTitle}"</h3>
@@ -1103,4 +1210,5 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
 export default ArtistDashboard;
 
     
+
 

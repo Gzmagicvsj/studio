@@ -11,6 +11,7 @@ const defaultGameState: GameState = {
   songs: [],
   releasedSongs: [],
   videos: [],
+  interviews: [],
   currentDay: 1,
   events: [],
   featureRequests: [],

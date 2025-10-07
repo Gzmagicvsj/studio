@@ -18,6 +18,8 @@ export default function VideoProduction({ releasedSongs, videos, onShootVideo }:
     onShootVideo(songTitle);
   }
 
+  const musicVideos = videos.filter(v => v.artistSong !== undefined);
+
   return (
     <Card>
       <CardHeader>
@@ -70,7 +72,7 @@ export default function VideoProduction({ releasedSongs, videos, onShootVideo }:
             </CardContent>
         </Card>
         
-        {videos.length > 0 && (
+        {musicVideos.length > 0 && (
           <Card>
             <CardHeader>
               <CardTitle className="text-xl">Your Music Videos</CardTitle>
@@ -87,9 +89,9 @@ export default function VideoProduction({ releasedSongs, videos, onShootVideo }:
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {videos.map((video) => (
-                                <TableRow key={video.songTitle}>
-                                    <TableCell className="font-medium">{video.songTitle} - Official Video</TableCell>
+                            {musicVideos.map((video) => (
+                                <TableRow key={video.title}>
+                                    <TableCell className="font-medium">{video.title}</TableCell>
                                     <TableCell>{video.views.toLocaleString()}</TableCell>
                                     <TableCell>{video.likes.toLocaleString()}</TableCell>
                                 </TableRow>

@@ -23,11 +23,11 @@ const formatNumber = (num: number) => {
 };
 
 const suggestedVideos: Omit<Video, 'artistSong'>[] = [
-    { id: 101, songTitle: "How to Write a Hit Song (In 10 Minutes)", channel: "MusicTheoryPro", views: 1200000, likes: 54000, thumbnail: "https://picsum.photos/seed/vid1/320/180", comments: [], album: 'Tutorials', licenses: 'N/A' },
-    { id: 102, songTitle: "The Rise of Indie Pop: A Documentary", channel: "IndieVibes", views: 780000, likes: 32000, thumbnail: "https://picsum.photos/seed/vid2/320/180", comments: [], album: 'Documentaries', licenses: 'N/A' },
-    { id: 103, songTitle: "Live at The Grand Arena - Full Concert", channel: "Vex", views: 2500000, likes: 180000, thumbnail: "https://picsum.photos/seed/vid3/320/180", comments: [], album: 'Neon Dystopia (Live)', licenses: 'RouteNote (on behalf of Vex)' },
-    { id: 104, songTitle: "Studio Session: Creating 'Neon Pulse'", channel: "Vex", views: 980000, likes: 75000, thumbnail: "https://picsum.photos/seed/vid4/320/180", comments: [], album: 'Neon Dystopia', licenses: 'RouteNote (on behalf of Vex)' },
-    { id: 105, songTitle: "My Top 5 Tips for Aspiring Artists", channel: "Luna", views: 500000, likes: 45000, thumbnail: "https://picsum.photos/seed/vid5/320/180", comments: [], album: 'Vlogs', licenses: 'N/A' },
+    { id: 101, title: "How to Write a Hit Song (In 10 Minutes)", channel: "MusicTheoryPro", views: 1200000, likes: 54000, thumbnail: "https://picsum.photos/seed/vid1/320/180", comments: [], album: 'Tutorials' },
+    { id: 102, title: "The Rise of Indie Pop: A Documentary", channel: "IndieVibes", views: 780000, likes: 32000, thumbnail: "https://picsum.photos/seed/vid2/320/180", comments: [], album: 'Documentaries' },
+    { id: 103, title: "Live at The Grand Arena - Full Concert", channel: "Vex", views: 2500000, likes: 180000, thumbnail: "https://picsum.photos/seed/vid3/320/180", comments: [], album: 'Neon Dystopia (Live)', licenses: 'RouteNote (on behalf of Vex)' },
+    { id: 104, title: "Studio Session: Creating 'Neon Pulse'", channel: "Vex", views: 980000, likes: 75000, thumbnail: "https://picsum.photos/seed/vid4/320/180", comments: [], album: 'Neon Dystopia', licenses: 'RouteNote (on behalf of Vex)' },
+    { id: 105, title: "My Top 5 Tips for Aspiring Artists", channel: "Luna", views: 500000, likes: 45000, thumbnail: "https://picsum.photos/seed/vid5/320/180", comments: [], album: 'Vlogs' },
 ];
 
 const npcComments = [
@@ -47,7 +47,7 @@ const getPlaceholderImage = (id: string) => {
 const MusicLicenseInfo = ({ video, persona }: { video: Video, persona: ArtistPersona }) => {
     const isUserVideo = video.channel === persona.name;
     const artistName = video.artistSong ? persona.name : video.channel;
-    const songTitle = video.artistSong || video.songTitle;
+    const songTitle = video.artistSong || video.title;
 
     return (
         <div className="bg-[#181818] p-3 rounded-lg text-sm space-y-3">
@@ -71,11 +71,13 @@ const MusicLicenseInfo = ({ video, persona }: { video: Video, persona: ArtistPer
                     <span className="text-zinc-400">ALBUM</span>
                     <span className="text-blue-400 font-semibold">{video.album || songTitle}</span>
                 </div>
-                 <Separator className="bg-zinc-700" />
-                <div className="flex flex-col gap-2">
-                    <span className="text-zinc-400">LICENSES</span>
-                    <span className="text-blue-400 font-semibold text-right">{video.licenses}</span>
-                </div>
+                 {video.licenses && (<>
+                    <Separator className="bg-zinc-700" />
+                    <div className="flex flex-col gap-2">
+                        <span className="text-zinc-400">LICENSES</span>
+                        <span className="text-blue-400 font-semibold text-right">{video.licenses}</span>
+                    </div>
+                </>)}
             </div>
         </div>
     )
@@ -98,7 +100,7 @@ const VideoPlayerView = memo(function VideoPlayerView({ video, persona, subscrib
 
     const otherVideos = allVideos.filter(v => v.id !== video.id).sort((a, b) => b.views - a.views);
     
-    const videoTitle = video.artistSong ? video.songTitle : `${video.songTitle} - Official Music Video`;
+    const videoTitle = video.title;
 
     return (
         <div className="flex-grow overflow-y-auto bg-black">
@@ -120,11 +122,11 @@ const VideoPlayerView = memo(function VideoPlayerView({ video, persona, subscrib
                     <AccordionContent className="pt-2">
                         <p className="text-sm text-zinc-400 font-semibold">{formatNumber(video.views)} views</p>
                         <p className="text-sm text-white mt-2">
-                             {isUserVideo ? `Official music video for "${video.songTitle}" by ${video.channel}.` : `Check out this awesome video by ${video.channel} featuring the song "${video.artistSong}"!`}
-                            Listen now on Amplify!
+                             {video.artistSong ? `Check out this awesome video by ${video.channel} featuring the song "${video.artistSong}"!` : video.channel === 'Amplify' ? `Watch the full interview with ${persona.name} now.` : `Official music video for "${video.title}" by ${video.channel}.`}
+                            {video.artistSong && 'Listen now on Amplify!'}
                         </p>
                         <Separator className="bg-zinc-700 my-4" />
-                        <MusicLicenseInfo video={video} persona={persona} />
+                        {video.artistSong && <MusicLicenseInfo video={video} persona={persona} />}
                     </AccordionContent>
                   </AccordionItem>
                 </Accordion>
@@ -133,12 +135,12 @@ const VideoPlayerView = memo(function VideoPlayerView({ video, persona, subscrib
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                         <Avatar className="w-10 h-10">
-                            <AvatarImage src={isUserVideo ? getPlaceholderImage('persona')?.imageUrl : `https://i.pravatar.cc/150?u=${video.channel}`} alt={video.channel} />
+                            <AvatarImage src={isUserVideo ? getPlaceholderImage('persona')?.imageUrl : (video.channel === 'Amplify' ? "https://storage.googleapis.com/genkit-assets/stagemaster-amplify-logo-new.png" : `https://i.pravatar.cc/150?u=${video.channel}`)} alt={video.channel} />
                             <AvatarFallback>{video.channel.charAt(0)}</AvatarFallback>
                         </Avatar>
                         <div>
                             <p className="font-semibold text-white">{video.channel}</p>
-                            <p className="text-xs text-zinc-400">{formatNumber(isUserVideo ? subscribers : 1200000)} subscribers</p>
+                            <p className="text-xs text-zinc-400">{formatNumber(isUserVideo ? subscribers : video.channel === 'Amplify' ? 5_000_000 : 1200000)} subscribers</p>
                         </div>
                     </div>
                     <Button size="sm" className="bg-white text-black rounded-full px-4 text-sm h-8 hover:bg-zinc-200">Subscribe</Button>
@@ -179,10 +181,10 @@ const VideoPlayerView = memo(function VideoPlayerView({ video, persona, subscrib
                     {otherVideos.map(item => (
                         <div key={item.id} className="flex gap-2 cursor-pointer" onClick={() => onVideoSelect(item)}>
                             <div className="w-40 flex-shrink-0">
-                               <Image src={item.thumbnail} width={160} height={90} alt={item.songTitle} className="w-full h-auto rounded-lg object-cover aspect-video" />
+                               <Image src={item.thumbnail} width={160} height={90} alt={item.title} className="w-full h-auto rounded-lg object-cover aspect-video" />
                             </div>
                             <div className="flex-grow">
-                                <h3 className="font-semibold text-sm line-clamp-2 text-white">{item.artistSong ? item.songTitle : `${item.songTitle} - Official Music Video`}</h3>
+                                <h3 className="font-semibold text-sm line-clamp-2 text-white">{item.title}</h3>
                                 <p className="text-xs text-zinc-400">{item.channel}</p>
                                 <p className="text-xs text-zinc-400">{formatNumber(item.views)} views</p>
                             </div>
@@ -224,9 +226,9 @@ const ChannelView = memo(function ChannelView({ persona, videos, followers, onVi
             <div className="space-y-3">
                 {videos.length > 0 ? videos.map(item => (
                     <div key={item.id} className="flex gap-3 cursor-pointer" onClick={() => onVideoSelect(item)}>
-                        <Image src={item.thumbnail} width={160} height={90} alt={item.songTitle} className="w-40 h-auto rounded-lg object-cover aspect-video" />
+                        <Image src={item.thumbnail} width={160} height={90} alt={item.title} className="w-40 h-auto rounded-lg object-cover aspect-video" />
                         <div>
-                            <h3 className="font-semibold text-sm line-clamp-2">{item.songTitle} - Official Music Video</h3>
+                            <h3 className="font-semibold text-sm line-clamp-2">{item.title}</h3>
                             <p className="text-xs text-zinc-400">{formatNumber(item.views)} views</p>
                         </div>
                     </div>
@@ -254,14 +256,14 @@ const HomeView = memo(function HomeView({ allVideos, persona, onVideoSelect }: {
             )}
              {allVideos.sort((a,b) => b.views - a.views).map(item => (
                 <div key={item.id} className="cursor-pointer" onClick={() => onVideoSelect(item)}>
-                    <Image src={item.thumbnail} width={400} height={225} alt={item.songTitle} className="w-full h-auto rounded-lg object-cover aspect-video" />
+                    <Image src={item.thumbnail} width={400} height={225} alt={item.title} className="w-full h-auto rounded-lg object-cover aspect-video" />
                     <div className="flex gap-3 mt-2">
                         <Avatar className="w-9 h-9">
-                            <AvatarImage src={item.channel === persona.name ? getPlaceholderImage('persona')?.imageUrl : `https://i.pravatar.cc/150?u=${item.channel}`} alt={item.channel} />
+                            <AvatarImage src={item.channel === persona.name ? getPlaceholderImage('persona')?.imageUrl : (item.channel === 'Amplify' ? "https://storage.googleapis.com/genkit-assets/stagemaster-amplify-logo-new.png" : `https://i.pravatar.cc/150?u=${item.channel}`)} alt={item.channel} />
                             <AvatarFallback>{item.channel.charAt(0)}</AvatarFallback>
                         </Avatar>
                         <div>
-                             <h3 className="font-semibold text-sm line-clamp-2">{item.artistSong ? item.songTitle : `${item.songTitle} - Official Music Video`}</h3>
+                             <h3 className="font-semibold text-sm line-clamp-2">{item.title}</h3>
                             <p className="text-xs text-zinc-400">{item.channel} • {formatNumber(item.views)} views</p>
                         </div>
                     </div>
@@ -281,7 +283,7 @@ const VidStreamApp = memo(function VidStreamApp({ persona, videos, followers, al
             .filter(req => req.status !== 'takedown')
             .map(req => ({
                 id: req.id,
-                songTitle: req.video.songTitle,
+                title: req.video.title,
                 channel: req.video.channel,
                 views: Math.floor(req.potentialRoyalties * 25000), // Approximate views based on royalties
                 likes: Math.floor(req.potentialRoyalties * 2500),
@@ -325,7 +327,7 @@ const VidStreamApp = memo(function VidStreamApp({ persona, videos, followers, al
                 }
                 return <VideoPlayerView video={videoToPlay} persona={persona} subscribers={followers} allVideos={allVideos} onVideoSelect={handleVideoSelect} onBack={resetView} />;
             case 'channel':
-                return <ChannelView persona={persona} videos={videos} followers={followers} onVideoSelect={handleVideoSelect} onBack={resetView} />;
+                return <ChannelView persona={persona} videos={videos.filter(v => v.channel === persona.name)} followers={followers} onVideoSelect={handleVideoSelect} onBack={resetView} />;
             case 'home':
             default:
                 return <HomeView allVideos={allVideos} persona={persona} onVideoSelect={handleVideoSelect} />;

@@ -1,5 +1,6 @@
 
 
+
 export type ArtistPersona = {
   name: string;
   genre: string;
@@ -25,14 +26,14 @@ export type Song = {
 
 export type Video = {
   id: number;
-  songTitle: string;
+  title: string;
   channel: string;
   views: number;
   likes: number;
   thumbnail: string;
   comments: { user: string; text: string; }[];
-  album: string;
-  licenses: string;
+  album?: string;
+  licenses?: string;
   artistSong?: string; // Player song used in the video
 }
 
@@ -52,7 +53,7 @@ export type GameEvent = {
 export type SyncRequest = {
   id: number;
   day: number;
-  video: Pick<Video, 'id' | 'songTitle' | 'channel' | 'thumbnail'>;
+  video: Pick<Video, 'id' | 'title' | 'channel' | 'thumbnail'>;
   playerSong: Pick<Song, 'title' | 'album'>;
   status: 'pending' | 'approved' | 'takedown';
   potentialRoyalties: number;
@@ -105,11 +106,19 @@ export type CollaborationArtist = {
   origin: string;
 };
 
+export type Interview = {
+    id: number;
+    day: number;
+    platform: string;
+    status: 'booked' | 'completed';
+    videoId?: number;
+};
+
 import type { SocialPost } from "@/components/social-feed";
 import type { Chirp } from "@/components/chirper-app";
 
 export type RecentActivity = {
-    type: 'release' | 'video' | 'feature' | 'leak' | 'marketing' | 'sample';
+    type: 'release' | 'video' | 'feature' | 'leak' | 'marketing' | 'sample' | 'interview';
     day: number;
     name: string; // For marketing, this is the song title. For others, it's the item name.
     campaignType?: string; // e.g., 'social', 'playlist'
@@ -120,6 +129,7 @@ export interface GameState {
     songs: Song[];
     releasedSongs: Song[];
     videos: Video[];
+    interviews: Interview[];
     currentDay: number;
     events: GameEvent[];
     featureRequests: FeatureRequest[];
