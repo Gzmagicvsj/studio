@@ -28,6 +28,7 @@ import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Input } from './ui/input';
 import MusicPlatformApp from './music-platform-app';
 import PerformanceSim from './performance-sim';
+import UnreleasedManager from './unreleased-manager';
 
 
 interface ArtistDashboardProps {
@@ -106,8 +107,21 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
     setGameState(prev => ({
         ...prev,
         unreleasedProjects: [...prev.unreleasedProjects, project],
-        songs: prev.songs.filter(s => !project.songs.some(ps => ps.id === s.id)),
     }));
+  }, []);
+
+  const handleUpdateProject = useCallback((updatedProject: ReleaseProject) => {
+      setGameState(prev => {
+          const songsToMove = updatedProject.songs;
+          const newSongs = prev.songs.filter(s => !songsToMove.some(ums => ums.id === s.id));
+          const newUnreleasedProjects = prev.unreleasedProjects.map(p => p.id === updatedProject.id ? updatedProject : p);
+
+          return {
+              ...prev,
+              songs: newSongs,
+              unreleasedProjects: newUnreleasedProjects,
+          };
+      });
   }, []);
 
 
@@ -517,7 +531,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 id: Date.now() + 1,
                 platform: 'On The Radar',
                 status: 'new',
-                message: `On The Radar wants to feature you in a live performance session! This is a big deal.`
+                message: `You've been invited to perform for On The Radar! This is a big deal.`
             };
             newGameState.onTheRadarRequests = [newOnTheRadarRequest, ...newGameState.onTheRadarRequests];
             toastsToShow.push({
@@ -1054,36 +1068,17 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
         case 'home':
             return <MainDashboard />;
         case 'create':
-            return <MusicCreation persona={persona} unreleasedSongs={songs} releasedSongs={releasedSongs} onSongSaved={handleSongSaved} onProjectCreated={handleProjectCreated} collaborationArtists={collaborationArtists} />;
+            return <MusicCreation persona={persona} onSongSaved={handleSongSaved} onProjectCreated={handleProjectCreated} collaborationArtists={collaborationArtists} />;
         case 'video':
             return <VideoProduction releasedSongs={releasedSongs} videos={videos} onShootVideo={handleShootVideo} />;
         case 'unreleased':
-            return (
-              <Card>
-                <CardHeader>
-                  <CardTitle>Unreleased Projects</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {unreleasedProjects.length > 0 ? (
-                    <Table>
-                      <TableHeader><TableRow><TableHead>Title</TableHead><TableHead>Type</TableHead><TableHead>Tracks</TableHead></TableRow></TableHeader>
-                      <TableBody>
-                        {unreleasedProjects.map((project, index) => (
-                          <TableRow key={index}>
-                            <TableCell>{project.title}</TableCell>
-                            <TableCell>{project.type}</TableCell>
-                            <TableCell>{project.songs.length}</TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  ) : <p>No unreleased projects.</p>}
-                </CardContent>
-              </Card>
-            );
+            return <UnreleasedManager 
+                        unreleasedSongs={songs} 
+                        unreleasedProjects={unreleasedProjects} 
+                        onUpdateProject={handleUpdateProject} 
+                    />;
         case 'distribution':
             return <MusicDistribution 
-                unreleasedSongs={songs} 
                 unreleasedProjects={unreleasedProjects}
                 releasedSongs={releasedSongs}
                 scheduledProjects={scheduledProjects} 
@@ -1374,7 +1369,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
           <div className="flex justify-around items-center p-1">
               <NavLink value="home" icon={HomeIcon}>Home</NavLink>
               <NavLink value="create" icon={Guitar}>Create</NavLink>
-              <NavLink value="video" icon={VideoIcon}>Video</NavLink>
+              <NavLink value="unreleased" icon={Package}>Unreleased</NavLink>
               <NavLink value="distribution" icon={ListMusic}>Release</NavLink>
               <NavLink value="tour" icon={Map}>Tour</NavLink>
               <NavLink value="more" icon={MoreHorizontal} notificationCount={newSyncRequestCount + newSampleRequestCount + newInterviewRequestCount + newOnTheRadarRequestCount}>More</NavLink>

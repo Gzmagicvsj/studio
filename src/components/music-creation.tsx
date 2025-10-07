@@ -19,8 +19,6 @@ import { Separator } from './ui/separator';
 
 interface MusicCreationProps {
   persona: ArtistPersona;
-  unreleasedSongs: Song[];
-  releasedSongs: Song[];
   onSongSaved: (song: Song) => void;
   onProjectCreated: (project: ReleaseProject) => void;
   collaborationArtists: CollaborationArtist[];
@@ -132,11 +130,10 @@ function CreateSongForm({ persona, onSongSaved, collaborationArtists }: Pick<Mus
     );
 }
 
-function CreateProjectForm({ unreleasedSongs, releasedSongs, onProjectCreated }: { unreleasedSongs: Song[], releasedSongs: Song[], onProjectCreated: (project: ReleaseProject) => void }) {
+function CreateProjectForm({ onProjectCreated }: { onProjectCreated: (project: ReleaseProject) => void }) {
     const { toast } = useToast();
     const [projectTitle, setProjectTitle] = useState('');
     const [projectType, setProjectType] = useState<ReleaseProject['type']>('Album');
-    const [selectedSongs, setSelectedSongs] = useState<number[]>([]);
     const [coverArt, setCoverArt] = useState<string | null>(null);
 
     const handleCoverArtChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -150,30 +147,21 @@ function CreateProjectForm({ unreleasedSongs, releasedSongs, onProjectCreated }:
         }
     };
 
-    const toggleSongSelection = (songId: number) => {
-        setSelectedSongs(prev => 
-            prev.includes(songId) 
-            ? prev.filter(id => id !== songId)
-            : [...prev, songId]
-        );
-    };
-
     const handleCreateProject = () => {
-        if (!projectTitle || !projectType || selectedSongs.length === 0) {
+        if (!projectTitle || !projectType) {
             toast({
                 variant: 'destructive',
                 title: 'Missing Information',
-                description: 'Please provide a title, type, and select at least one song.',
+                description: 'Please provide a title and type for your project.',
             });
             return;
         }
 
-        const allSongs = [...unreleasedSongs, ...releasedSongs];
         const newProject: ReleaseProject = {
             id: Date.now(),
             title: projectTitle,
             type: projectType,
-            songs: allSongs.filter(s => selectedSongs.includes(s.id)),
+            songs: [],
             coverArt: coverArt || undefined,
         };
 
@@ -181,61 +169,13 @@ function CreateProjectForm({ unreleasedSongs, releasedSongs, onProjectCreated }:
 
         toast({
             title: 'Project Created!',
-            description: `Your ${projectType} "${projectTitle}" is now ready for distribution.`,
+            description: `Your ${projectType} "${projectTitle}" is now ready. Go to the 'Unreleased' tab to add songs.`,
         });
 
         // Reset form
         setProjectTitle('');
         setProjectType('Album');
-        setSelectedSongs([]);
         setCoverArt(null);
-    };
-    
-    const SongListItem = ({ song, isSelected, onToggle }: { song: Song; isSelected: boolean; onToggle: (id: number) => void; }) => (
-        <div className="flex items-center justify-between p-2 rounded-md hover:bg-muted/50">
-            <div className="flex items-center space-x-2">
-                <Checkbox
-                    id={`song-${song.id}`}
-                    checked={isSelected}
-                    onCheckedChange={() => onToggle(song.id)}
-                />
-                <label htmlFor={`song-${song.id}`} className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                    {song.title}
-                </label>
-            </div>
-            <span className="text-xs text-muted-foreground">{song.genre}</span>
-        </div>
-    );
-    
-    const renderSongList = () => {
-        const hasUnreleased = unreleasedSongs.length > 0;
-        const hasReleased = releasedSongs.length > 0;
-
-        if (!hasUnreleased && !hasReleased) {
-            return <p className="p-4 text-center text-sm text-muted-foreground">No songs available. Create some singles first!</p>;
-        }
-
-        return (
-             <>
-                {hasUnreleased && (
-                    <div>
-                        <h4 className="font-semibold px-2 pt-2 text-sm text-muted-foreground">Unreleased</h4>
-                        {unreleasedSongs.map(song => (
-                            <SongListItem key={`unreleased-${song.id}`} song={song} isSelected={selectedSongs.includes(song.id)} onToggle={toggleSongSelection} />
-                        ))}
-                    </div>
-                )}
-                {hasReleased && (
-                    <div>
-                        {hasUnreleased && <Separator className="my-2" />}
-                        <h4 className="font-semibold px-2 text-sm text-muted-foreground">Released</h4>
-                        {releasedSongs.map(song => (
-                           <SongListItem key={`released-${song.id}`} song={song} isSelected={selectedSongs.includes(song.id)} onToggle={toggleSongSelection} />
-                        ))}
-                    </div>
-                )}
-            </>
-        );
     };
 
     return (
@@ -260,15 +200,6 @@ function CreateProjectForm({ unreleasedSongs, releasedSongs, onProjectCreated }:
                         </SelectContent>
                     </Select>
                 </div>
-            </div>
-
-            <div className="space-y-2">
-                <Label className="flex items-center gap-2"><Music /> Select Songs</Label>
-                <Card className="max-h-60 overflow-y-auto">
-                    <CardContent className="p-2">
-                        {renderSongList()}
-                    </CardContent>
-                </Card>
             </div>
 
             <div className="space-y-2">
@@ -303,12 +234,12 @@ function CreateProjectForm({ unreleasedSongs, releasedSongs, onProjectCreated }:
 }
 
 
-export default function MusicCreation({ persona, unreleasedSongs, releasedSongs, onSongSaved, onProjectCreated, collaborationArtists }: MusicCreationProps) {
+export default function MusicCreation({ persona, onSongSaved, onProjectCreated, collaborationArtists }: MusicCreationProps) {
   return (
     <Card>
       <CardHeader>
         <CardTitle>Songwriting Studio</CardTitle>
-        <CardDescription>Craft your next hit single or compile your masterpiece album.</CardDescription>
+        <CardDescription>Craft your next hit single or create a new project shell.</CardDescription>
       </CardHeader>
       <CardContent>
         <Tabs defaultValue="single">
@@ -320,7 +251,7 @@ export default function MusicCreation({ persona, unreleasedSongs, releasedSongs,
                 <CreateSongForm persona={persona} onSongSaved={onSongSaved} collaborationArtists={collaborationArtists} />
             </TabsContent>
             <TabsContent value="project" className="mt-6">
-                <CreateProjectForm unreleasedSongs={unreleasedSongs} releasedSongs={releasedSongs} onProjectCreated={onProjectCreated} />
+                <CreateProjectForm onProjectCreated={onProjectCreated} />
             </TabsContent>
         </Tabs>
       </CardContent>
