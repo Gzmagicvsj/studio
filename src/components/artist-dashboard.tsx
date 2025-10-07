@@ -29,6 +29,7 @@ import { Input } from './ui/input';
 import MusicPlatformApp from './music-platform-app';
 import PerformanceSim from './performance-sim';
 import UnreleasedManager from './unreleased-manager';
+import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 
 
 interface ArtistDashboardProps {
