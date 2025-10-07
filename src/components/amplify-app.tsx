@@ -224,6 +224,12 @@ const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs
         return allProjects.find(p => p.songs.some(s => s.id === songId));
     };
 
+    const releasedProjects = useMemo(() => {
+        const releasedSongIds = new Set(songs.map(s => s.id));
+        return allProjects.filter(p => p.type !== 'Single' && p.songs.length > 0 && p.songs.every(s => releasedSongIds.has(s.id)));
+    }, [allProjects, songs]);
+
+
     return (
         <div className="p-4 space-y-6">
             <div className="relative h-60 w-full">
@@ -297,6 +303,21 @@ const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs
                     </div>
                 )}
             </div>
+
+            {releasedProjects.length > 0 && (
+                 <div className="space-y-4">
+                    <h2 className="text-xl font-bold">Albums & EPs</h2>
+                    <div className="flex gap-4 overflow-x-auto pb-2">
+                        {releasedProjects.map((project) => (
+                             <div key={project.id} className="w-40 shrink-0 cursor-pointer" onClick={() => onNavigateToSingle(project)}>
+                                <Image src={project.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl || ''} alt={project.title} width={160} height={160} className="w-40 h-40 object-cover rounded-md" />
+                                <h3 className="font-bold mt-2 truncate">{project.title}</h3>
+                                <p className="text-xs text-zinc-400 truncate">{project.type}</p>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
         </div>
     );
 });
@@ -498,3 +519,5 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
 });
 
 export default AmplifyApp;
+
+    
