@@ -284,7 +284,7 @@ const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs
                 <div className="space-y-4">
                     <h2 className="text-xl font-bold">Popular</h2>
                     {popularSongs.length > 0 ? (
-                        popularSongs.slice(0, 5).map((song, index) => {
+                        popularSongs.slice(0, 4).map((song, index) => {
                             const project = findProjectForSong(song.id);
                             return (
                                 <div key={`${song.id}-${index}`} className="flex items-center gap-4 hover:bg-[#2a2a2a] p-2 rounded-md cursor-pointer" onClick={() => project && onNavigateToSingle(project)}>
@@ -540,5 +540,3 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
 });
 
 export default AmplifyApp;
-
-    
