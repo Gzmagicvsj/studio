@@ -229,9 +229,12 @@ const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs
         const projectsWithReleasedSongs = allProjects
             .map(p => {
                 const releasedSongsInProject = p.songs.filter(s => releasedSongIds.has(s.id));
-                return { ...p, songs: releasedSongsInProject };
+                const originalProject = allProjects.find(ap => ap.id === p.id);
+                const allSongsInProjectReleased = originalProject && releasedSongsInProject.length === originalProject.songs.length;
+                
+                return { ...p, songs: releasedSongsInProject, allSongsReleased: allSongsInProjectReleased };
             })
-            .filter(p => p.type !== 'Single' && p.songs.length > 0 && p.songs.length === allProjects.find(ap => ap.id === p.id)?.songs.length);
+            .filter(p => p.type !== 'Single' && p.songs.length > 0 && p.allSongsReleased);
         
         const projectIds = new Set();
         return projectsWithReleasedSongs.filter(p => {
@@ -462,7 +465,13 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
         return true;
     });
 
-    return [...standaloneProjects, ...uniqueProjects];
+    // Also include projects that are fully released
+    const releasedSongIds = new Set(releasedSongs.map(s => s.id));
+    const fullyReleasedProjects = [...unreleasedProjects, ...scheduledSongs, ...standaloneProjects]
+        .filter(p => p.songs.every(s => releasedSongIds.has(s.id)));
+
+
+    return [...standaloneProjects, ...uniqueProjects, ...fullyReleasedProjects].filter((p, index, self) => index === self.findIndex(t => t.id === p.id));
   }, [unreleasedProjects, scheduledSongs, releasedSongs]);
 
 
