@@ -15,6 +15,9 @@ interface VideoProductionProps {
 }
 
 const createThumbnailUrl = (title: string) => {
+    if (typeof title !== 'string') {
+        title = '';
+    }
     const cleanTitle = title.replace(/-/g, ' ');
     return `https://placehold.co/400x225/000000/FFFFFF/png?text=${encodeURIComponent(cleanTitle)}&font=lato`;
 }
@@ -25,6 +28,13 @@ export default function VideoProduction({ releasedSongs, videos, onShootVideo }:
   }
 
   const musicVideos = videos.filter(v => v.artistSong !== undefined);
+
+  // Ensure unique songs to prevent key errors from upstream data issues
+  const uniqueReleasedSongs = releasedSongs.filter((song, index, self) =>
+    index === self.findIndex((s) => (
+      s.id === song.id
+    ))
+  );
 
   return (
     <Card>
@@ -39,7 +49,7 @@ export default function VideoProduction({ releasedSongs, videos, onShootVideo }:
                 <CardDescription>Select a released song to create a video for.</CardDescription>
             </CardHeader>
             <CardContent>
-                {releasedSongs.length > 0 ? (
+                {uniqueReleasedSongs.length > 0 ? (
                      <div className="border rounded-lg">
                         <Table>
                             <TableHeader>
@@ -50,8 +60,8 @@ export default function VideoProduction({ releasedSongs, videos, onShootVideo }:
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {releasedSongs.map((song) => (
-                                    <TableRow key={song.id}>
+                                {uniqueReleasedSongs.map((song) => (
+                                    <TableRow key={`${song.id}-${song.title}`}>
                                         <TableCell className="font-medium">{song.title}</TableCell>
                                         <TableCell>{(song.streams || 0).toLocaleString()}</TableCell>
                                         <TableCell className="text-right">
