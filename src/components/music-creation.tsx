@@ -216,25 +216,27 @@ function CreateProjectForm({ unreleasedSongs, onProjectCreated }: { unreleasedSo
                 <Label className="flex items-center gap-2"><Music /> Select Songs</Label>
                 <Card className="max-h-60 overflow-y-auto">
                     <CardContent className="p-2">
-                        {unreleasedSongs.length > 0 ? (
-                            unreleasedSongs.map(song => (
-                                <div key={song.id} className="flex items-center justify-between p-2 rounded-md hover:bg-muted/50">
-                                    <div className="flex items-center space-x-2">
-                                        <Checkbox
-                                            id={`song-${song.id}`}
-                                            checked={selectedSongs.includes(song.id)}
-                                            onCheckedChange={() => toggleSongSelection(song.id)}
-                                        />
-                                        <label htmlFor={`song-${song.id}`} className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                                            {song.title}
-                                        </label>
-                                    </div>
-                                    <span className="text-xs text-muted-foreground">{song.genre}</span>
-                                </div>
-                            ))
-                        ) : (
-                            <p className="p-4 text-center text-sm text-muted-foreground">No unreleased songs available. Create some singles first!</p>
-                        )}
+                      {unreleasedSongs.length > 0 ? (
+                          <div>
+                              {unreleasedSongs.map(song => (
+                                  <div key={song.id} className="flex items-center justify-between p-2 rounded-md hover:bg-muted/50">
+                                      <div className="flex items-center space-x-2">
+                                          <Checkbox
+                                              id={`song-${song.id}`}
+                                              checked={selectedSongs.includes(song.id)}
+                                              onCheckedChange={() => toggleSongSelection(song.id)}
+                                          />
+                                          <label htmlFor={`song-${song.id}`} className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                                              {song.title}
+                                          </label>
+                                      </div>
+                                      <span className="text-xs text-muted-foreground">{song.genre}</span>
+                                  </div>
+                              ))}
+                          </div>
+                      ) : (
+                          <p className="p-4 text-center text-sm text-muted-foreground">No unreleased songs available. Create some singles first!</p>
+                      )}
                     </CardContent>
                 </Card>
             </div>
