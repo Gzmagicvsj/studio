@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { Home, Library, Music, Search, User, ArrowLeft, Play, Clock, Plus, Download, MoreHorizontal, Heart, Shuffle } from 'lucide-react';
@@ -58,7 +57,7 @@ const playlists: Playlist[] = [
     { name: 'Today\'s Top Hits', image: { imageUrl: 'https://images.unsplash.com/photo-1506157786151-b8491531f063?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxjb25jZXJ0fGVufDB8fHx8MTc2MDMzNzU1NXww&ixlib=rb-4.1.0&q=80&w=1080' }, songs: [...npcSongs].sort((a,b) => b.streams - a.streams) },
     { name: 'RapCaviar', image: { imageUrl: 'https://images.unsplash.com/photo-1593113646773-462751a7c758?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxyYXBwZXJ8ZW58MHx8fHwxNzYwMzM3NjA3fDA&ixlib=rb-4.1.0&q=80&w=1080' }, songs: npcSongs.filter(s => ['Vex', 'DJ Riff'].includes(s.artist)) },
     { name: 'Rock This', image: { imageUrl: 'https://images.unsplash.com/photo-1498038432885-c6f3f1b912ee?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxyb2NrJTIwYmFuZHxlbnwwfHx8fDE3NjAzMzc2Mzh8MA&ixlib=rb-4.1.0&q=80&w=1080' }, songs: npcSongs },
-    { name: 'New Music Friday', image: { imageUrl: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxtdXNpYyUyMHN0dWRpb3xlbnwwfHx8fDE3NjAzMzc2ODV8MA&ixlib=rb-4.1.0&q=80&w=1080' }, songs: npcSongs.slice(0,5) },
+    { name: 'New Music Friday', image: { imageUrl: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxtdXNpYyUyMHN0dWRpb3xlbnwwfHx8fDE3NjAzMzc2ODV8&ixlib=rb-4.1.0&q=80&w=1080' }, songs: npcSongs.slice(0,5) },
     { name: 'Rock Classics', image: { imageUrl: 'https://images.unsplash.com/photo-1516271897435-0c7159868728?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHx2aW50YWdlJTIwcm9jayUyMGJhbmR8ZW58MHx8fHwxNzYwMzM3ODQwfDA&ixlib=rb-4.1.0&q=80&w=1080' }, songs: npcSongs.slice(2,6) },
     { name: 'Viva Latino', image: { imageUrl: 'https://images.unsplash.com/photo-1599839578943-7b64a2530353?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxsYXRpbiUyMG11c2ljaWFufGVufDB8fHx8fDE3NjAzMzc4OTJ8MA&ixlib=rb-4.1.0&q=80&w=1080' }, songs: npcSongs.filter(s => s.artist === 'Luna') },
     { name: 'Hot Country', image: { imageUrl: 'https://images.unsplash.com/photo-1549468057-5b7fa1a41d7a?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxjb3VudHJ5JTIwbXVzaWN8ZW58MHx8fHwxNzYwMzM3OTMxfDA&ixlib=rb-4.1.0&q=80&w=1080' }, songs: [] },
@@ -104,8 +103,18 @@ const AmplifySingleView = memo(function AmplifySingleView({
     const isReleaseProject = 'type' in project;
     const projectTitle = 'title' in project ? project.title : project.name;
     const coverArt = 'coverArt' in project ? project.coverArt : ('image' in project && project.image ? project.image.imageUrl : undefined);
-    const artistName = 'songs' in project && project.songs.length > 0 ? (project.songs[0] as any).artist || persona.name : persona.name;
     
+    let artistName: string;
+    let artistAvatar: string | undefined;
+
+    if (isReleaseProject) {
+        artistName = persona.name;
+        artistAvatar = artistImage?.imageUrl;
+    } else {
+        artistName = "Amplify";
+        artistAvatar = "https://upload.wikimedia.org/wikipedia/commons/thumb/1/19/Spotify_logo_without_text.svg/2048px-Spotify_logo_without_text.svg.png";
+    }
+
     return (
         <div className="h-full overflow-y-auto bg-gradient-to-b from-primary/30 to-background text-white">
              <div className="relative h-72">
@@ -125,7 +134,7 @@ const AmplifySingleView = memo(function AmplifySingleView({
                  <h1 className="text-3xl font-bold">{projectTitle}</h1>
                  <div className="flex items-center gap-2">
                     <Avatar className="w-6 h-6">
-                         {artistName === persona.name && artistImage && <AvatarImage src={artistImage.imageUrl} alt={persona.name} />}
+                         {artistAvatar && <AvatarImage src={artistAvatar} alt={artistName} />}
                         <AvatarFallback>{artistName.charAt(0)}</AvatarFallback>
                     </Avatar>
                     <p className="font-semibold text-sm">{artistName}</p>
@@ -174,11 +183,11 @@ const AmplifySingleView = memo(function AmplifySingleView({
 
                  <div className="flex items-center gap-4 pt-4 cursor-pointer" onClick={() => onNavigateToProfile(artistName)}>
                     <Avatar className="w-10 h-10">
-                        {artistName === persona.name && artistImage && <AvatarImage src={artistImage.imageUrl} alt={persona.name} />}
+                        {artistAvatar && <AvatarImage src={artistAvatar} alt={artistName} />}
                         <AvatarFallback>{artistName.charAt(0)}</AvatarFallback>
                     </Avatar>
                      <div>
-                        <p className="text-xs text-muted-foreground">Artist</p>
+                        <p className="text-xs text-muted-foreground">{isReleaseProject ? "Artist" : "Curator"}</p>
                         <p className="font-semibold">{artistName}</p>
                     </div>
                 </div>
@@ -340,7 +349,7 @@ const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs
                                 </div>
                             )}
                         </div>
-                         {releasedProjects.length > 0 && (
+                         {allProjects.length > 0 && (
                             <div className="space-y-4 mt-6">
                                 <h2 className="text-xl font-bold">Albums / EPs</h2>
                                 <div className="flex gap-4 overflow-x-auto pb-2 -mx-4 px-4">
@@ -496,7 +505,7 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
     if (artistName && artistName !== persona.name) {
         // In a real app, you'd fetch this artist's data. For now, we can't show their profile.
         console.log(`Navigate to ${artistName}'s profile (not implemented for NPCs)`);
-        return;
+        if (artistName !== 'Amplify') return; // Prevent navigation for other artists
     }
     setCurrentView('profile');
     setSelectedArtist(persona.name);
@@ -574,3 +583,5 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
 });
 
 export default AmplifyApp;
+
+    
