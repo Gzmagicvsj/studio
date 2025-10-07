@@ -168,7 +168,7 @@ const MusicPlatformApp = memo(function MusicPlatformApp({ platform, persona, rel
              {platform === 'SoundCloud' ? (
                 <div className="relative p-4 flex items-end gap-4">
                      <Avatar className="w-20 h-20 border-2 border-white">
-                        {artistImage && <AvatarImage src={artistImage.imageUrl} />}
+                        {artistImage && <AvatarImage src={artistImage.imageUrl} alt={persona.name} />}
                         <AvatarFallback>{persona.name.charAt(0)}</AvatarFallback>
                     </Avatar>
                     <h1 className="text-2xl font-bold text-white relative">{persona.name}</h1>
@@ -320,4 +320,3 @@ const MusicPlatformApp = memo(function MusicPlatformApp({ platform, persona, rel
 });
 
 export default MusicPlatformApp;
-
