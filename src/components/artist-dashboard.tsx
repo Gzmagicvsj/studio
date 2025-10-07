@@ -2,7 +2,7 @@
 
 "use client";
 
-import { Guitar, Map, Users, ListMusic, CalendarCheck, Building, Smartphone, Film, Home as HomeIcon, AppWindow, Video as VideoIcon, Twitter, Handshake, Podcast, MoreHorizontal, Shield, BadgeCheck, XCircle, FileAudio, Search, Music2, Headphones, Cloud, Disc, Apple, Mail, Star, Package } from 'lucide-react';
+import { Guitar, Map, Users, ListMusic, CalendarCheck, Building, Smartphone, Film, Home as HomeIcon, AppWindow, Video as VideoIcon, Twitter, Handshake, Podcast, MoreHorizontal, Shield, BadgeCheck, XCircle, FileAudio, Search, Music2, Headphones, Cloud, Disc, Mail, Star, Package } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import type { ArtistPersona, GameEvent, Property, ArtistStatus, GameState, Video, Song, CollaborationArtist, Chirp, FeatureRequest, RecentActivity, SyncRequest, SampleRequest, InterviewRequest, OnTheRadarRequest, ReleaseProject } from '@/lib/types';
@@ -1401,6 +1401,3 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
   );
 });
 export default ArtistDashboard;
-
-    
-    

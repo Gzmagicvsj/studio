@@ -226,7 +226,11 @@ const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs
 
     const releasedProjects = useMemo(() => {
         const releasedSongIds = new Set(songs.map(s => s.id));
-        return allProjects.filter(p => p.type !== 'Single' && p.songs.length > 0 && p.songs.every(s => releasedSongIds.has(s.id)));
+        return allProjects.filter(p => 
+            p.type !== 'Single' && 
+            p.songs.length > 0 && 
+            p.songs.every(s => releasedSongIds.has(s.id))
+        );
     }, [allProjects, songs]);
 
 
@@ -275,7 +279,7 @@ const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs
             <div className="space-y-4">
                 <h2 className="text-xl font-bold">Popular</h2>
                 {popularSongs.length > 0 ? (
-                    popularSongs.map((song, index) => {
+                    popularSongs.slice(0, 4).map((song, index) => {
                         const project = findProjectForSong(song.id);
                         return (
                             <div key={`${song.id}-${index}`} className="flex items-center gap-4 hover:bg-[#2a2a2a] p-2 rounded-md cursor-pointer" onClick={() => project && onNavigateToSingle(project)}>
@@ -426,8 +430,17 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
   
   const allProjects = useMemo(() => {
     const projects: ReleaseProject[] = [...unreleasedProjects, ...scheduledSongs];
-    const releasedSongIdsInProjects = new Set(projects.flatMap(p => p.songs.map(s => s.id)));
-    const standaloneSongs = releasedSongs.filter(s => !releasedSongIdsInProjects.has(s.id));
+    const releasedSongIds = new Set(releasedSongs.map(s => s.id));
+  
+    // Add scheduled projects that are now released
+    const releasedScheduledProjects = scheduledSongs.filter(p => p.songs.every(s => releasedSongIds.has(s.id)));
+    
+    // Add unreleased projects that are now fully released
+    const releasedUnreleasedProjects = unreleasedProjects.filter(p => p.songs.length > 0 && p.songs.every(s => releasedSongIds.has(s.id)));
+
+    // Create projects for standalone released singles
+    const songIdsInProjects = new Set([...unreleasedProjects, ...scheduledSongs].flatMap(p => p.songs.map(s => s.id)));
+    const standaloneSongs = releasedSongs.filter(s => !songIdsInProjects.has(s.id));
     
     const standaloneProjects: ReleaseProject[] = standaloneSongs.map(song => ({
       id: song.id,
@@ -437,8 +450,9 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
       coverArt: song.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl,
     }));
     
-    return [...projects, ...standaloneProjects];
+    return [...standaloneProjects, ...releasedScheduledProjects, ...releasedUnreleasedProjects, ...unreleasedProjects, ...scheduledSongs];
   }, [unreleasedProjects, scheduledSongs, releasedSongs]);
+
 
   const renderContent = () => {
     switch (currentView) {
@@ -519,5 +533,3 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
 });
 
 export default AmplifyApp;
-
-    
