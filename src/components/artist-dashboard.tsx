@@ -2,7 +2,7 @@
 
 "use client";
 
-import { Guitar, Map, Users, ListMusic, CalendarCheck, Building, Smartphone, Film, Home as HomeIcon, AppWindow, Video as VideoIcon, Twitter, Handshake, Podcast, MoreHorizontal, Shield, BadgeCheck, XCircle, FileAudio, Search, Music2, Headphones, Cloud, Disc } from 'lucide-react';
+import { Guitar, Map, Users, ListMusic, CalendarCheck, Building, Smartphone, Film, Home as HomeIcon, AppWindow, Video as VideoIcon, Twitter, Handshake, Podcast, MoreHorizontal, Shield, BadgeCheck, XCircle, FileAudio, Search, Music2, Headphones, Cloud, Disc, Apple } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import type { ArtistPersona, GameEvent, Property, ArtistStatus, ScheduledSong, GameState, Video, Song, CollaborationArtist, Chirp, FeatureRequest, RecentActivity, SyncRequest, SampleRequest } from '@/lib/types';
@@ -27,6 +27,7 @@ import ChirperApp from './chirper-app';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Input } from './ui/input';
 import MusicPlatformApp from './music-platform-app';
+import PerformanceSim from './performance-sim';
 
 
 interface ArtistDashboardProps {
@@ -1035,7 +1036,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                                {pendingSampleRequests.length > 0 ? pendingSampleRequests.map(request => (
                                    <Card key={request.id} className="p-4">
                                         <div className="flex items-start gap-4">
-                                           <Image src={`https://i.pravatar.cc/150?u=${request.artist.name.replace(/\s/g, '')}`} width={72} height={72} alt={request.artist.name} className="w-18 h-18 rounded-full object-cover" />
+                                           <Image src={`https://i.pravatar.cc/150?u=${request.artist.name}`} width={72} height={72} alt={request.artist.name} className="w-18 h-18 rounded-full object-cover" />
                                            <div className="flex-grow">
                                                <p className="text-sm text-muted-foreground">New sample request from <span className="font-bold text-foreground">{request.artist.name}</span></p>
                                                <h3 className="font-bold text-lg leading-tight">"{request.newSongTitle}"</h3>
@@ -1102,3 +1103,4 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
 export default ArtistDashboard;
 
     
+
