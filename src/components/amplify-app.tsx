@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { Home, Library, Music, Search, User, ArrowLeft, Play, Clock, Plus, Download, MoreHorizontal, Heart } from 'lucide-react';
@@ -311,8 +310,8 @@ const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs
                             <div className="space-y-4 mt-6">
                                 <h2 className="text-xl font-bold">Albums & EPs</h2>
                                 <div className="flex gap-4 overflow-x-auto pb-2 -mx-4 px-4">
-                                    {releasedProjects.map((project) => (
-                                        <div key={project.id} className="w-40 shrink-0 cursor-pointer" onClick={() => onNavigateToSingle(project)}>
+                                    {releasedProjects.map((project, index) => (
+                                        <div key={`${project.id}-${index}`} className="w-40 shrink-0 cursor-pointer" onClick={() => onNavigateToSingle(project)}>
                                             <Image src={project.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl || ''} alt={project.title} width={160} height={160} className="w-40 h-40 object-cover rounded-md" />
                                             <h3 className="font-bold mt-2 truncate">{project.title}</h3>
                                             <p className="text-xs text-muted-foreground truncate">{project.type} • {new Date().getFullYear()}</p>
@@ -536,3 +535,5 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
 });
 
 export default AmplifyApp;
+
+    
