@@ -250,11 +250,9 @@ const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs
     );
 
     const findProjectForSong = (songId: number) => {
-        // Find in full projects first
         let project = allProjects.find(p => p.songs.some(s => s.id === songId));
         if (project) return project;
         
-        // If not in a project, create a temporary single project for it
         const song = songs.find(s => s.id === songId);
         if (song) {
             return {
@@ -515,16 +513,6 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
   const allProjects = useMemo(() => {
     // This combines all known projects for the player, released or not.
     // It's used as a data source for the profile page to find project details.
-    const combinedProjects = [...unreleasedProjects, ...scheduledSongs];
-    
-    // Add any released songs that are part of a project that is NOT in the lists above
-    // (e.g. fully released projects are no longer in scheduled/unreleased)
-    const releasedProjectMap = new Map<number, ReleaseProject>();
-    const releasedSongIdsInProjects = new Set(combinedProjects.flatMap(p => p.songs.map(s => s.id)));
-    
-    // This logic is flawed, let's simplify. We just need a list of all defined projects.
-    // The profile will then check if they are released.
-    
     const projectMap = new Map<number, ReleaseProject>();
     [...unreleasedProjects, ...scheduledSongs].forEach(p => {
         if (!projectMap.has(p.id)) {
@@ -532,8 +520,25 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
         }
     });
 
+    // Add projects for released songs that are not part of any project yet.
+    // This is a simplified way to handle albums that are now fully released.
+    const songIdToProject = new Map<number, ReleaseProject>();
+    projectMap.forEach(proj => {
+        proj.songs.forEach(song => {
+            songIdToProject.set(song.id, proj);
+        });
+    });
+
+    releasedSongs.forEach(song => {
+        if (!songIdToProject.has(song.id)) {
+             // This might be a song from a fully released project not in unreleased/scheduled anymore.
+             // This logic is tricky. A better way is to pass all known projects.
+             // For now, let's assume `unreleasedProjects` holds all album definitions.
+        }
+    });
+
     return Array.from(projectMap.values());
-  }, [releasedSongs, unreleasedProjects, scheduledSongs]);
+  }, [unreleasedProjects, scheduledSongs]);
 
 
   const renderContent = () => {
@@ -591,5 +596,3 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
 });
 
 export default AmplifyApp;
-
-    

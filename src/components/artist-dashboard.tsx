@@ -1049,7 +1049,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
             </button>
             <button onClick={() => setCurrentApp('amplify')} className="flex flex-col items-center gap-1 text-white">
                  <div className="w-14 h-14 bg-black rounded-full flex items-center justify-center p-1">
-                    <Image src="https://storage.googleapis.com/genkit-assets/stagemaster-amplify-logo-new.png" width={56} height={56} alt="Amplify" />
+                    <Image src="https://upload.wikimedia.org/wikipedia/commons/thumb/1/19/Spotify_logo_without_text.svg/2048px-Spotify_logo_without_text.svg.png" width={56} height={56} alt="Amplify" />
                 </div>
                 <span className="text-xs">Amplify</span>
             </button>
@@ -1120,7 +1120,6 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 onSetDistributor={handleSetDistributor}
                 distributor={distributor}
                 distributorSubscriptionEndDay={distributorSubscriptionEndDay}
-                onRunCampaign={handleMarketingCampaign}
                 onCancelSubscription={handleCancelSubscription}
              />;
         case 'events':
@@ -1187,7 +1186,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                                             <Card key={request.id} className="p-4 mb-4">
                                                 <div className="flex items-start gap-4">
                                                     <Avatar className="w-12 h-12">
-                                                        <AvatarImage src="https://storage.googleapis.com/genkit-assets/stagemaster-amplify-logo-new.png" alt="Amplify" />
+                                                        <AvatarImage src="https://upload.wikimedia.org/wikipedia/commons/thumb/1/19/Spotify_logo_without_text.svg/2048px-Spotify_logo_without_text.svg.png" alt="Amplify" />
                                                         <AvatarFallback>A</AvatarFallback>
                                                     </Avatar>
                                                     <div className="flex-grow">
