@@ -122,7 +122,7 @@ const VideoPlayerView = memo(function VideoPlayerView({ video, persona, subscrib
         <div className="flex-grow overflow-y-auto bg-black">
             {/* Video Player */}
             <div className="relative aspect-video bg-zinc-900 flex items-center justify-center">
-                <Image src={video.thumbnail} fill style={{objectFit:"cover"}} alt="Video thumbnail" />
+                <Image src={video.thumbnail} fill style={{objectFit:"cover"}} alt={video.title} />
                 <div className="absolute inset-0 bg-black/20" />
                  <Button onClick={onBack} variant="ghost" size="icon" className="absolute top-2 left-2 bg-black/50 hover:bg-black/70 rounded-full z-10">
                     <ChevronLeft className="w-5 h-5" />
