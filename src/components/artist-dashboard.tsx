@@ -2,10 +2,10 @@
 
 "use client";
 
-import { Guitar, Map, Users, ListMusic, CalendarCheck, Building, Smartphone, Film, Home as HomeIcon, AppWindow, Video as VideoIcon, Twitter, Handshake, Podcast, MoreHorizontal, Shield, BadgeCheck, XCircle, FileAudio, Search, Music2, Headphones, Cloud, Disc, Apple, Mail, Star } from 'lucide-react';
+import { Guitar, Map, Users, ListMusic, CalendarCheck, Building, Smartphone, Film, Home as HomeIcon, AppWindow, Video as VideoIcon, Twitter, Handshake, Podcast, MoreHorizontal, Shield, BadgeCheck, XCircle, FileAudio, Search, Music2, Headphones, Cloud, Disc, Apple, Mail, Star, Package } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import type { ArtistPersona, GameEvent, Property, ArtistStatus, ScheduledSong, GameState, Video, Song, CollaborationArtist, Chirp, FeatureRequest, RecentActivity, SyncRequest, SampleRequest, InterviewRequest, OnTheRadarRequest } from '@/lib/types';
+import type { ArtistPersona, GameEvent, Property, ArtistStatus, GameState, Video, Song, CollaborationArtist, Chirp, FeatureRequest, RecentActivity, SyncRequest, SampleRequest, InterviewRequest, OnTheRadarRequest, ReleaseProject } from '@/lib/types';
 import MusicCreation from './music-creation';
 import TourManager from './tour-manager';
 import FanManagement from './fan-management';
@@ -102,6 +102,16 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
     setGameState(prev => ({...prev, songs: [...prev.songs, song]}));
   }, []);
 
+  const handleProjectCreated = useCallback((project: ReleaseProject) => {
+    setGameState(prev => ({
+      ...prev,
+      unreleasedProjects: [...prev.unreleasedProjects, project],
+      // Remove songs that are now in the project from the individual unreleased list
+      songs: prev.songs.filter(s => !project.songs.some(ps => ps.id === s.id)),
+    }));
+  }, []);
+
+
   const handleShootVideo = useCallback((songTitle: string) => {
     const song = gameState.releasedSongs.find(s => s.title === songTitle);
     if (!song) return;
@@ -118,7 +128,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
       likes: 0,
       thumbnail: `https://picsum.photos/seed/${songTitle.replace(/\s/g, '')}/320/180`,
       comments: [],
-      album: song.album,
+      album: gameState.unreleasedProjects.find(p => p.songs.some(s => s.id === song.id))?.title || gameState.scheduledProjects.find(p => p.songs.some(s => s.id === song.id))?.title,
       licenses: license,
       artistSong: song.title,
     };
@@ -140,32 +150,29 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
 
   const slugify = (text: string) => text.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]+/g, '');
 
-  const handleScheduleSong = useCallback((song: Song, releaseDay: number) => {
-    if (!song) return;
-
-    const preOrderLink = `${slugify(persona.name)}.ink/${slugify(song.title)}`;
-    
-    const newScheduledSong = { song, releaseDay, preOrderLink };
+  const handleScheduleRelease = useCallback((project: ReleaseProject, releaseDay: number) => {
+    const preOrderLink = `${slugify(persona.name)}.ink/${slugify(project.title)}`;
+    const newScheduledProject = { ...project, releaseDay, preOrderLink };
     
     const newPost: SocialPost = {
         id: Date.now(),
         user: { name: persona.name, avatar: 'persona' },
-        caption: `BIG NEWS! My new single "${song.title}" is coming out on Day ${releaseDay}. Pre-save it now! Let's get this to #1! ${preOrderLink}`,
+        caption: `BIG NEWS! My new ${project.type} "${project.title}" is coming out on Day ${releaseDay}. Pre-save it now! Let's get this to #1! ${preOrderLink}`,
         likes: 0,
         comments: [],
     };
 
     setGameState(prev => ({
         ...prev,
-        scheduledSongs: [...prev.scheduledSongs, newScheduledSong],
-        songs: prev.songs.filter(s => s.title !== song.title),
+        scheduledProjects: [...prev.scheduledProjects, newScheduledProject],
+        unreleasedProjects: prev.unreleasedProjects.filter(p => p.id !== project.id),
         socialPosts: [newPost, ...prev.socialPosts]
     }));
 
     setTimeout(() => {
       toast({
-        title: 'Song Scheduled!',
-        description: `"${song.title}" is scheduled for release on Day ${releaseDay}. Pre-order link is live!`,
+        title: 'Project Scheduled!',
+        description: `"${project.title}" is scheduled for release on Day ${releaseDay}. Pre-order link is live!`,
       });
     }, 0);
   }, [persona.name, toast]);
@@ -278,19 +285,19 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
 
 
         // --- Release and Royalties Logic ---
-        const songsToReleaseToday = newGameState.scheduledSongs.filter(s => s.releaseDay === newDay);
-        if (songsToReleaseToday.length > 0) {
-            songsToReleaseToday.forEach(scheduledSong => {
+        const projectsToReleaseToday = newGameState.scheduledProjects.filter(p => p.releaseDay === newDay);
+        if (projectsToReleaseToday.length > 0) {
+            projectsToReleaseToday.forEach(project => {
                 toastsToShow.push({
-                    title: "Song Released!",
-                    description: `"${scheduledSong.song.title}" is out!`,
+                    title: "Project Released!",
+                    description: `Your ${project.type} "${project.title}" is out!`,
                 });
 
-                const songWithStreams = { ...scheduledSong.song, streams: 0 };
-                newGameState.releasedSongs = [...newGameState.releasedSongs, songWithStreams];
-                newGameState.recentActivity = [...(newGameState.recentActivity || []), { type: 'release', day: newDay, name: scheduledSong.song.title }];
+                const songsWithStreams = project.songs.map(song => ({ ...song, streams: 0 }));
+                newGameState.releasedSongs = [...newGameState.releasedSongs, ...songsWithStreams];
+                newGameState.recentActivity = [...(newGameState.recentActivity || []), { type: 'release', day: newDay, name: project.title }];
             });
-            newGameState.scheduledSongs = newGameState.scheduledSongs.filter(s => s.releaseDay !== newDay);
+            newGameState.scheduledProjects = newGameState.scheduledProjects.filter(p => p.releaseDay !== newDay);
         }
 
         let totalRoyaltiesFromSync = 0;
@@ -450,7 +457,6 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 },
                 playerSong: {
                     title: songToUse.title,
-                    album: songToUse.album,
                 },
                 status: 'pending',
                 potentialRoyalties: Math.floor(Math.random() * 50) + 10,
@@ -473,7 +479,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                     id: Date.now() + Math.random(),
                     day: newDay,
                     artist: { name: samplingArtist.name, genre: samplingArtist.genre, status: samplingArtist.status, origin: samplingArtist.origin },
-                    playerSong: { title: songToSample.title, album: songToSample.album },
+                    playerSong: { title: songToSample.title },
                     newSongTitle: `New Track ft. Sample of ${songToSample.title}`,
                     status: 'pending',
                     offer: {
@@ -861,7 +867,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
         }
     }, [gameState.onTheRadarRequests, gameState.currentDay, toast]);
 
-  const { songs, releasedSongs, videos, interviews, onTheRadarRequests, currentDay, events, money, ownedProperties, followers, monthlyListeners, artistStatus, scheduledSongs, socialPosts, chirps, buzz, featureRequests, syncRequests, sampleRequests, distributor, distributorSubscriptionEndDay } = gameState;
+  const { songs, unreleasedProjects, releasedSongs, videos, interviews, onTheRadarRequests, currentDay, events, money, ownedProperties, followers, monthlyListeners, artistStatus, scheduledProjects, socialPosts, chirps, buzz, featureRequests, syncRequests, sampleRequests, distributor, distributorSubscriptionEndDay } = gameState;
   const newEventCount = events.filter(e => e.status === 'new').length;
   const newFeatRequestCount = featureRequests.filter(r => r.status === 'new').length;
   const newSyncRequestCount = syncRequests.filter(r => r.status === 'pending').length;
@@ -1049,39 +1055,40 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
         case 'home':
             return <MainDashboard />;
         case 'create':
-            return <MusicCreation persona={persona} onSongSaved={handleSongSaved} collaborationArtists={collaborationArtists} />;
+            return <MusicCreation persona={persona} unreleasedSongs={songs} onSongSaved={handleSongSaved} onProjectCreated={handleProjectCreated} collaborationArtists={collaborationArtists} />;
         case 'video':
             return <VideoProduction releasedSongs={releasedSongs} videos={videos} onShootVideo={handleShootVideo} />;
         case 'unreleased':
             return (
               <Card>
                 <CardHeader>
-                  <CardTitle>Unreleased Songs</CardTitle>
+                  <CardTitle>Unreleased Projects</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  {songs.filter(s => !s.leaked).length > 0 ? (
+                  {unreleasedProjects.length > 0 ? (
                     <Table>
-                      <TableHeader><TableRow><TableHead>Title</TableHead><TableHead>Genre</TableHead><TableHead>Featured Artist</TableHead></TableRow></TableHeader>
+                      <TableHeader><TableRow><TableHead>Title</TableHead><TableHead>Type</TableHead><TableHead>Tracks</TableHead></TableRow></TableHeader>
                       <TableBody>
-                        {songs.filter(s => !s.leaked).map((song, index) => (
+                        {unreleasedProjects.map((project, index) => (
                           <TableRow key={index}>
-                            <TableCell>{song.title}</TableCell>
-                            <TableCell>{song.genre}</TableCell>
-                            <TableCell>{song.featuredArtist || 'None'}</TableCell>
+                            <TableCell>{project.title}</TableCell>
+                            <TableCell>{project.type}</TableCell>
+                            <TableCell>{project.songs.length}</TableCell>
                           </TableRow>
                         ))}
                       </TableBody>
                     </Table>
-                  ) : <p>No unreleased songs.</p>}
+                  ) : <p>No unreleased projects.</p>}
                 </CardContent>
               </Card>
             );
         case 'distribution':
             return <MusicDistribution 
                 unreleasedSongs={songs} 
+                unreleasedProjects={unreleasedProjects}
                 releasedSongs={releasedSongs}
-                scheduledSongs={scheduledSongs} 
-                onScheduleSong={handleScheduleSong} 
+                scheduledProjects={scheduledProjects} 
+                onScheduleRelease={handleScheduleRelease} 
                 onTakeDownSong={handleTakeDownSong}
                 currentDay={currentDay} 
                 onSetDistributor={handleSetDistributor}
@@ -1115,7 +1122,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 <div className="bg-black rounded-lg h-[700px] flex flex-col">
                     {currentApp === 'home' && <PhoneHomeScreen />}
                     {currentApp === 'stagegram' && <SocialFeed persona={persona} followers={followers} initialPosts={socialPosts} onNewPost={handleNewSocialPost} />}
-                    {currentApp === 'amplify' && <AmplifyApp persona={persona} releasedSongs={releasedSongs} scheduledSongs={scheduledSongs} monthlyListeners={monthlyListeners} />}
+                    {currentApp === 'amplify' && <AmplifyApp persona={persona} releasedSongs={releasedSongs} scheduledSongs={scheduledProjects} monthlyListeners={monthlyListeners} />}
                     {currentApp === 'vidstream' && <VidStreamApp persona={persona} videos={videos} followers={followers} allSyncRequests={syncRequests} />}
                     {currentApp === 'chirper' && <ChirperApp persona={persona} followers={followers} chirps={chirps} onNewChirp={handleNewChirp} />}
                     {currentApp === 'search' && <SearchApp />}
@@ -1378,9 +1385,3 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
   );
 });
 export default ArtistDashboard;
-
-    
-
-
-
-

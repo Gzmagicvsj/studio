@@ -6,92 +6,75 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { Disc, Mic, Music, User, Library, Image as ImageIcon, Save } from 'lucide-react';
-import type { ArtistPersona, Song, CollaborationArtist } from '@/lib/types';
+import { Disc, Mic, Music, User, Library, Image as ImageIcon, Save, PackagePlus, ListMusic } from 'lucide-react';
+import type { ArtistPersona, Song, CollaborationArtist, ReleaseProject } from '@/lib/types';
 import { Input } from './ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Label } from './ui/label';
 import { Combobox } from '@/components/ui/combobox';
 import Image from 'next/image';
+import { Checkbox } from './ui/checkbox';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 
 interface MusicCreationProps {
   persona: ArtistPersona;
+  unreleasedSongs: Song[];
   onSongSaved: (song: Song) => void;
+  onProjectCreated: (project: ReleaseProject) => void;
   collaborationArtists: CollaborationArtist[];
 }
 
 const genres = ['Pop', 'Rock', 'Hip-Hop', 'R&B', 'Electronic', 'Country', 'Indie', 'Jazz', 'Classical'];
 const producers = ['Rick Rubin', 'Max Martin', 'Pharrell Williams', 'Linda Perry', 'Dr. Dre', 'Brian Eno', 'Self-produced'];
+const projectTypes = ['Album', 'EP', 'Mixtape'];
 
-export default function MusicCreation({ persona, onSongSaved, collaborationArtists }: MusicCreationProps) {
-  const { toast } = useToast();
-  const [songTitle, setSongTitle] = useState('');
-  const [songAlbum, setSongAlbum] = useState('');
-  const [songGenre, setSongGenre] = useState(persona.genre);
-  const [songProducer, setSongProducer] = useState('');
-  const [featuredArtist, setFeaturedArtist] = useState('');
-  const [coverArt, setCoverArt] = useState<string | null>(null);
+function CreateSongForm({ persona, onSongSaved, collaborationArtists }: Omit<MusicCreationProps, 'unreleasedSongs' | 'onProjectCreated'>) {
+    const { toast } = useToast();
+    const [songTitle, setSongTitle] = useState('');
+    const [songGenre, setSongGenre] = useState(persona.genre);
+    const [songProducer, setSongProducer] = useState('');
+    const [featuredArtist, setFeaturedArtist] = useState('');
 
-  const handleCoverArtChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setCoverArt(reader.result as string);
-      };
-      reader.readAsDataURL(file);
-    }
-  };
+    const handleSaveSong = () => {
+        if (!songTitle || !songGenre || !songProducer) {
+            toast({
+                variant: 'destructive',
+                title: 'Missing Information',
+                description: 'Please fill out Song Title, Genre, and Producer to save the song.',
+            });
+            return;
+        }
 
-  const handleSaveSong = () => {
-    if (!songTitle || !songGenre || !songProducer) {
+        const newSong: Song = {
+            id: Date.now(),
+            title: songTitle,
+            genre: songGenre,
+            producer: songProducer,
+            featuredArtist: featuredArtist && featuredArtist !== 'none' ? featuredArtist : undefined,
+            duration: `${Math.floor(Math.random() * 3) + 2}:${Math.floor(Math.random() * 60).toString().padStart(2, '0')}`,
+            lyrics: '',
+        };
+        
+        onSongSaved(newSong);
+        
         toast({
-            variant: 'destructive',
-            title: 'Missing Information',
-            description: 'Please fill out all fields to save the song.',
+            title: 'Song Saved!',
+            description: `"${songTitle}" has been written and added to your unreleased songs.`,
         });
-        return;
-    }
 
-    const newSong: Song = {
-      title: songTitle,
-      album: songAlbum,
-      genre: songGenre,
-      producer: songProducer,
-      featuredArtist: featuredArtist && featuredArtist !== 'none' ? featuredArtist : undefined,
-      duration: `${Math.floor(Math.random() * 3) + 2}:${Math.floor(Math.random() * 60).toString().padStart(2, '0')}`,
-      coverArt: coverArt || undefined,
-      lyrics: '', // Lyrics are no longer AI-generated
+        // Reset form
+        setSongTitle('');
+        setSongProducer('');
+        setFeaturedArtist('');
     };
-    
-    onSongSaved(newSong);
-    
-    toast({
-        title: 'Song Saved!',
-        description: `"${songTitle}" has been written and added to your unreleased songs.`,
-    });
 
-    // Reset form
-    setSongTitle('');
-    setSongAlbum('');
-    setSongProducer('');
-    setFeaturedArtist('');
-    setCoverArt(null);
-  };
+    const artistOptions = [
+        { value: 'none', label: 'None' },
+        ...collaborationArtists.map(a => ({ value: a.name, label: `${a.name} (${a.genre})` }))
+    ];
 
-  const artistOptions = [
-    { value: 'none', label: 'None' },
-    ...collaborationArtists.map(a => ({ value: a.name, label: `${a.name} (${a.genre})` }))
-  ];
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Songwriting Studio</CardTitle>
-        <CardDescription>Craft your next hit single.</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        <div className="grid md:grid-cols-2 gap-6">
+    return (
+        <div className="space-y-6">
             <div className="space-y-2">
                 <Label className="flex items-center gap-2"><Disc /> Song Title</Label>
                 <Input 
@@ -100,79 +83,214 @@ export default function MusicCreation({ persona, onSongSaved, collaborationArtis
                     onChange={(e) => setSongTitle(e.target.value)}
                 />
             </div>
+            
+            <div className="grid md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                    <Label className="flex items-center gap-2"><Music /> Genre</Label>
+                    <Select onValueChange={setSongGenre} value={songGenre}>
+                        <SelectTrigger>
+                            <SelectValue placeholder="Select a genre" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {genres.map(g => <SelectItem key={g} value={g}>{g}</SelectItem>)}
+                        </SelectContent>
+                    </Select>
+                </div>
+                <div className="space-y-2">
+                    <Label className="flex items-center gap-2"><User /> Producer</Label>
+                    <Select onValueChange={setSongProducer} value={songProducer}>
+                        <SelectTrigger>
+                            <SelectValue placeholder="Select a producer" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {producers.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+                        </SelectContent>
+                    </Select>
+                </div>
+            </div>
+            
             <div className="space-y-2">
-                <Label className="flex items-center gap-2"><Library /> Album Name (Optional)</Label>
-                <Input 
-                    placeholder="Enter album name" 
-                    value={songAlbum}
-                    onChange={(e) => setSongAlbum(e.target.value)}
+                <Label className="flex items-center gap-2"><Mic /> Featured Artist (Optional)</Label>
+                <Combobox
+                    options={artistOptions}
+                    selectedValue={featuredArtist}
+                    onSelectValue={setFeaturedArtist}
+                    placeholder="Select a featured artist"
+                    searchPlaceholder="Search artists..."
                 />
             </div>
-        </div>
 
-        <div className="grid md:grid-cols-2 gap-6">
+            <div className="flex justify-end pt-4">
+                <Button onClick={handleSaveSong} className="bg-primary text-primary-foreground hover:bg-primary/90">
+                    <Save className="mr-2 h-4 w-4" />
+                    Save Song
+                </Button>
+            </div>
+        </div>
+    );
+}
+
+function CreateProjectForm({ unreleasedSongs, onProjectCreated }: { unreleasedSongs: Song[], onProjectCreated: (project: ReleaseProject) => void }) {
+    const { toast } = useToast();
+    const [projectTitle, setProjectTitle] = useState('');
+    const [projectType, setProjectType] = useState<ReleaseProject['type']>('Album');
+    const [selectedSongs, setSelectedSongs] = useState<number[]>([]);
+    const [coverArt, setCoverArt] = useState<string | null>(null);
+
+    const handleCoverArtChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                setCoverArt(reader.result as string);
+            };
+            reader.readAsDataURL(file);
+        }
+    };
+
+    const toggleSongSelection = (songId: number) => {
+        setSelectedSongs(prev => 
+            prev.includes(songId) 
+            ? prev.filter(id => id !== songId)
+            : [...prev, songId]
+        );
+    };
+
+    const handleCreateProject = () => {
+        if (!projectTitle || !projectType || selectedSongs.length === 0) {
+            toast({
+                variant: 'destructive',
+                title: 'Missing Information',
+                description: 'Please provide a title, type, and select at least one song.',
+            });
+            return;
+        }
+
+        const newProject: ReleaseProject = {
+            id: Date.now(),
+            title: projectTitle,
+            type: projectType,
+            songs: unreleasedSongs.filter(s => selectedSongs.includes(s.id)),
+            coverArt: coverArt || undefined,
+        };
+
+        onProjectCreated(newProject);
+
+        toast({
+            title: 'Project Created!',
+            description: `Your ${projectType} "${projectTitle}" is now ready for distribution.`,
+        });
+
+        // Reset form
+        setProjectTitle('');
+        setProjectType('Album');
+        setSelectedSongs([]);
+        setCoverArt(null);
+    };
+    
+    return (
+        <div className="space-y-6">
+            <div className="grid md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                    <Label className="flex items-center gap-2"><Library /> Project Title</Label>
+                    <Input 
+                        placeholder="e.g., Midnight Voyager" 
+                        value={projectTitle}
+                        onChange={(e) => setProjectTitle(e.target.value)}
+                    />
+                </div>
+                <div className="space-y-2">
+                    <Label className="flex items-center gap-2"><ListMusic /> Project Type</Label>
+                    <Select onValueChange={(val: ReleaseProject['type']) => setProjectType(val)} value={projectType}>
+                        <SelectTrigger>
+                            <SelectValue placeholder="Select a project type" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {projectTypes.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                        </SelectContent>
+                    </Select>
+                </div>
+            </div>
+
             <div className="space-y-2">
-                <Label className="flex items-center gap-2"><Music /> Genre</Label>
-                <Select onValueChange={setSongGenre} value={songGenre}>
-                    <SelectTrigger>
-                        <SelectValue placeholder="Select a genre" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {genres.map(g => <SelectItem key={g} value={g}>{g}</SelectItem>)}
-                    </SelectContent>
-                </Select>
+                <Label className="flex items-center gap-2"><Music /> Select Songs</Label>
+                <Card className="max-h-60 overflow-y-auto">
+                    <CardContent className="p-2">
+                        {unreleasedSongs.length > 0 ? (
+                            unreleasedSongs.map(song => (
+                                <div key={song.id} className="flex items-center justify-between p-2 rounded-md hover:bg-muted/50">
+                                    <div className="flex items-center space-x-2">
+                                        <Checkbox
+                                            id={`song-${song.id}`}
+                                            checked={selectedSongs.includes(song.id)}
+                                            onCheckedChange={() => toggleSongSelection(song.id)}
+                                        />
+                                        <label htmlFor={`song-${song.id}`} className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                                            {song.title}
+                                        </label>
+                                    </div>
+                                    <span className="text-xs text-muted-foreground">{song.genre}</span>
+                                </div>
+                            ))
+                        ) : (
+                            <p className="p-4 text-center text-sm text-muted-foreground">No unreleased songs available. Create some singles first!</p>
+                        )}
+                    </CardContent>
+                </Card>
             </div>
+
             <div className="space-y-2">
-                <Label className="flex items-center gap-2"><User /> Producer</Label>
-                <Select onValueChange={setSongProducer} value={songProducer}>
-                     <SelectTrigger>
-                        <SelectValue placeholder="Select a producer" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {producers.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
-                    </SelectContent>
-                </Select>
+                <Label className="flex items-center gap-2"><ImageIcon /> Cover Art (Optional)</Label>
+                <div className="flex items-center gap-4">
+                  <Input 
+                      type="file" 
+                      accept="image/*" 
+                      onChange={handleCoverArtChange}
+                      className="flex-grow"
+                  />
+                  {coverArt && (
+                    <Image 
+                      src={coverArt} 
+                      alt="Cover art preview" 
+                      width={64} 
+                      height={64} 
+                      className="w-16 h-16 object-cover rounded-md" 
+                    />
+                  )}
+                </div>
+            </div>
+
+            <div className="flex justify-end pt-4">
+                <Button onClick={handleCreateProject}>
+                    <PackagePlus className="mr-2 h-4 w-4" />
+                    Create Project
+                </Button>
             </div>
         </div>
-        
-        <div className="space-y-2">
-            <Label className="flex items-center gap-2"><Mic /> Featured Artist (Optional)</Label>
-            <Combobox
-                options={artistOptions}
-                selectedValue={featuredArtist}
-                onSelectValue={setFeaturedArtist}
-                placeholder="Select a featured artist"
-                searchPlaceholder="Search artists..."
-            />
-        </div>
+    );
+}
 
-        <div className="space-y-2">
-            <Label className="flex items-center gap-2"><ImageIcon /> Cover Art (Optional)</Label>
-            <div className="flex items-center gap-4">
-              <Input 
-                  type="file" 
-                  accept="image/*" 
-                  onChange={handleCoverArtChange}
-                  className="flex-grow"
-              />
-              {coverArt && (
-                <Image 
-                  src={coverArt} 
-                  alt="Cover art preview" 
-                  width={64} 
-                  height={64} 
-                  className="w-16 h-16 object-cover rounded-md" 
-                />
-              )}
-            </div>
-        </div>
 
-        <div className="flex justify-end pt-4">
-            <Button onClick={handleSaveSong} className="bg-primary text-primary-foreground hover:bg-primary/90">
-                <Save className="mr-2 h-4 w-4" />
-                Save Song
-            </Button>
-        </div>
+export default function MusicCreation({ persona, unreleasedSongs, onSongSaved, onProjectCreated, collaborationArtists }: MusicCreationProps) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Songwriting Studio</CardTitle>
+        <CardDescription>Craft your next hit single or compile your masterpiece album.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Tabs defaultValue="single">
+            <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="single">Create Single</TabsTrigger>
+                <TabsTrigger value="project">Create Project</TabsTrigger>
+            </TabsList>
+            <TabsContent value="single" className="mt-6">
+                <CreateSongForm persona={persona} onSongSaved={onSongSaved} collaborationArtists={collaborationArtists} />
+            </TabsContent>
+            <TabsContent value="project" className="mt-6">
+                <CreateProjectForm unreleasedSongs={unreleasedSongs} onProjectCreated={onProjectCreated} />
+            </TabsContent>
+        </Tabs>
       </CardContent>
     </Card>
   );

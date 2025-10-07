@@ -6,12 +6,11 @@ export type ArtistPersona = {
 };
 
 export type Song = {
+  id: number;
   title: string;
   genre: string;
-  album: string;
   producer: string;
   duration: string;
-  coverArt?: string;
   featuredArtist?: string;
   streams?: number;
   credits?: {
@@ -22,6 +21,14 @@ export type Song = {
   leaked?: boolean;
   lyrics?: string;
 };
+
+export type ReleaseProject = {
+  id: number;
+  title: string;
+  type: 'Album' | 'EP' | 'Mixtape';
+  songs: Song[];
+  coverArt?: string;
+}
 
 export type Video = {
   id: number;
@@ -53,7 +60,7 @@ export type SyncRequest = {
   id: number;
   day: number;
   video: Pick<Video, 'id' | 'title' | 'channel' | 'thumbnail'>;
-  playerSong: Pick<Song, 'title' | 'album'>;
+  playerSong: Pick<Song, 'title'>;
   status: 'pending' | 'approved' | 'takedown';
   potentialRoyalties: number;
 }
@@ -62,7 +69,7 @@ export type SampleRequest = {
     id: number;
     day: number;
     artist: Omit<CollaborationArtist, 'id' | 'cost' | 'avatar'>;
-    playerSong: Pick<Song, 'title' | 'album'>;
+    playerSong: Pick<Song, 'title'>;
     newSongTitle: string;
     status: 'pending' | 'cleared' | 'denied';
     offer: {
@@ -136,6 +143,7 @@ export type RecentActivity = {
     
 export interface GameState {
     songs: Song[];
+    unreleasedProjects: ReleaseProject[];
     releasedSongs: Song[];
     videos: Video[];
     interviews: InterviewRequest[];
@@ -151,7 +159,7 @@ export interface GameState {
     monthlyListeners: number;
     artistStatus: ArtistStatus;
     accumulatedRoyalties: number;
-    scheduledSongs: ScheduledSong[];
+    scheduledProjects: (ReleaseProject & { releaseDay: number; preOrderLink: string })[];
     socialPosts: SocialPost[];
     chirps: Chirp[];
     buzz: number;

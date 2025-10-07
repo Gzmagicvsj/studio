@@ -5,20 +5,14 @@
 import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from './ui/button';
-import { CheckCircle, Megaphone, DollarSign, Music, BarChart, Loader2, Rocket, Calendar as CalendarIcon, ChevronLeft, ShieldAlert, DownloadCloud } from 'lucide-react';
+import { CheckCircle, Megaphone, DollarSign, Music, BarChart, Loader2, Rocket, ChevronLeft, ShieldAlert, DownloadCloud, Package } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartConfig } from '@/components/ui/chart';
 import { Bar } from 'recharts';
 import { BarChart as RechartsBarChart } from 'recharts';
 import { useToast } from '@/hooks/use-toast';
-import type { Song, ScheduledSong } from '@/lib/types';
+import type { Song, ScheduledSong, ReleaseProject } from '@/lib/types';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
-import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
-import { Calendar } from './ui/calendar';
-import { addDays, format, differenceInCalendarDays, startOfDay } from 'date-fns';
-import { cn } from '@/lib/utils';
-import { Input } from './ui/input';
-import { Label } from './ui/label';
 import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import {
@@ -33,6 +27,9 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { Label } from './ui/label';
+import { Input } from './ui/input';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 
 
 const getPlaceholderImage = (id: string) => {
@@ -80,25 +77,31 @@ const marketingCampaigns = [
     { id: 'influencer', name: 'Influencer Campaign', cost: 3000, description: 'Gets your song in front of popular content creators.' },
 ];
 
-function ReleaseDetails({ song, onBack, onScheduleSong, currentDay }: { song: Song, onBack: () => void, onScheduleSong: (song: Song, releaseDay: number) => void, currentDay: number }) {
+function ReleaseDetails({ project, onBack, onScheduleRelease, currentDay }: { project: ReleaseProject, onBack: () => void, onScheduleRelease: (project: ReleaseProject, releaseDay: number) => void, currentDay: number }) {
     const { toast } = useToast();
     const [releaseDayOffset, setReleaseDayOffset] = useState<number | null>(null);
-    const [writers, setWriters] = useState(song.credits?.writers || '');
-    const [publisher, setPublisher] = useState(song.credits?.publisher || '');
+    const [writers, setWriters] = useState('');
+    const [publisher, setPublisher] = useState('');
 
     const handleScheduleRelease = () => {
         if (releaseDayOffset === null) {
             toast({
                 variant: 'destructive',
                 title: 'Select a Release Option',
-                description: 'Please choose when you want to release your song.'
+                description: 'Please choose when you want to release your project.'
             });
             return;
         }
 
         const releaseDay = currentDay + releaseDayOffset;
-        const songWithCredits = { ...song, credits: { writers, publisher } };
-        onScheduleSong(songWithCredits, releaseDay);
+        // Add credits to each song in the project
+        const songsWithCredits = project.songs.map(song => ({
+            ...song,
+            credits: { writers, publisher }
+        }));
+        const projectWithCredits = { ...project, songs: songsWithCredits };
+        
+        onScheduleRelease(projectWithCredits, releaseDay);
     };
 
     return (
@@ -109,8 +112,8 @@ function ReleaseDetails({ song, onBack, onScheduleSong, currentDay }: { song: So
                         <ChevronLeft className="w-5 h-5" />
                     </Button>
                     <div>
-                        <CardTitle>Release Details: {song.title}</CardTitle>
-                        <CardDescription>Finalize the details before sending your song to the world.</CardDescription>
+                        <CardTitle>Release Details: {project.title}</CardTitle>
+                        <CardDescription>Finalize the details before sending your {project.type} to the world.</CardDescription>
                     </div>
                 </div>
             </CardHeader>
@@ -126,6 +129,7 @@ function ReleaseDetails({ song, onBack, onScheduleSong, currentDay }: { song: So
                 </div>
                 <div className="space-y-4">
                     <h3 className="text-lg font-medium">Credits & Rights</h3>
+                     <p className="text-xs text-muted-foreground">These credits will be applied to all songs in this project.</p>
                     <div className="space-y-2">
                         <Label htmlFor="writers">Writers</Label>
                         <Input id="writers" placeholder="e.g., John Doe, Jane Smith" value={writers} onChange={(e) => setWriters(e.target.value)} />
@@ -149,20 +153,20 @@ function ReleaseDetails({ song, onBack, onScheduleSong, currentDay }: { song: So
 
 interface DistributionDashboardProps {
   partnerName: string;
-  unreleasedSongs: Song[];
+  unreleasedProjects: ReleaseProject[];
   releasedSongs: Song[];
-  scheduledSongs: ScheduledSong[];
+  scheduledProjects: (ReleaseProject & { releaseDay: number })[];
   currentDay: number;
-  onScheduleSong: (song: Song, releaseDay: number) => void;
+  onScheduleRelease: (project: ReleaseProject, releaseDay: number) => void;
   onTakeDownSong: (songTitle: string) => void;
   onRunCampaign: (songTitle: string, campaignId: string, cost: number) => void;
   onBack: () => void;
 }
 
-function DistributionDashboard({ partnerName, unreleasedSongs, releasedSongs, scheduledSongs, currentDay, onScheduleSong, onTakeDownSong, onRunCampaign, onBack }: DistributionDashboardProps) {
+function DistributionDashboard({ partnerName, unreleasedProjects, releasedSongs, scheduledProjects, currentDay, onScheduleRelease, onTakeDownSong, onRunCampaign, onBack }: DistributionDashboardProps) {
     const { toast } = useToast();
     const [runningCampaigns, setRunningCampaigns] = useState<string[]>([]);
-    const [songToEdit, setSongToEdit] = useState<Song | null>(null);
+    const [projectToEdit, setProjectToEdit] = useState<ReleaseProject | null>(null);
     const [selectedSongForCampaign, setSelectedSongForCampaign] = useState<Record<string, string>>({});
 
 
@@ -186,12 +190,9 @@ function DistributionDashboard({ partnerName, unreleasedSongs, releasedSongs, sc
         }, 7000);
     }
     
-    if (songToEdit) {
-        return <ReleaseDetails song={songToEdit} onBack={() => setSongToEdit(null)} onScheduleSong={onScheduleSong} currentDay={currentDay} />;
+    if (projectToEdit) {
+        return <ReleaseDetails project={projectToEdit} onBack={() => setProjectToEdit(null)} onScheduleRelease={onScheduleRelease} currentDay={currentDay} />;
     }
-
-    const availableToRelease = unreleasedSongs.filter(s => !s.leaked);
-    const leakedSongs = unreleasedSongs.filter(s => s.leaked);
     
     return (
         <Card className="bg-background/50">
@@ -208,9 +209,8 @@ function DistributionDashboard({ partnerName, unreleasedSongs, releasedSongs, sc
             </CardHeader>
             <CardContent>
                 <Tabs defaultValue="releases">
-                    <TabsList className="grid w-full grid-cols-4">
-                        <TabsTrigger value="releases"><Music className="w-4 h-4 mr-2" />Releases</TabsTrigger>
-                        <TabsTrigger value="leaked"><ShieldAlert className="w-4 h-4 mr-2" />Leaked</TabsTrigger>
+                    <TabsList className="grid w-full grid-cols-3">
+                        <TabsTrigger value="releases"><Package className="w-4 h-4 mr-2" />Projects</TabsTrigger>
                         <TabsTrigger value="marketing"><Megaphone className="w-4 h-4 mr-2" />Marketing</TabsTrigger>
                         <TabsTrigger value="royalties"><DollarSign className="w-4 h-4 mr-2" />Royalties</TabsTrigger>
                     </TabsList>
@@ -218,28 +218,30 @@ function DistributionDashboard({ partnerName, unreleasedSongs, releasedSongs, sc
                         <Card>
                             <CardHeader>
                                 <CardTitle>Schedule a Release</CardTitle>
-                                <CardDescription>Select a song to distribute to streaming platforms.</CardDescription>
+                                <CardDescription>Select a project to distribute to streaming platforms.</CardDescription>
                             </CardHeader>
                             <CardContent>
-                                {availableToRelease.length > 0 ? (
+                                {unreleasedProjects.length > 0 ? (
                                     <div className="border rounded-lg">
                                         <Table>
                                             <TableHeader>
                                                 <TableRow>
                                                     <TableHead>Title</TableHead>
-                                                    <TableHead>Genre</TableHead>
+                                                    <TableHead>Type</TableHead>
+                                                    <TableHead>Tracks</TableHead>
                                                     <TableHead className="text-right">Action</TableHead>
                                                 </TableRow>
                                             </TableHeader>
                                             <TableBody>
-                                                {availableToRelease.map((song) => (
-                                                    <TableRow key={song.title}>
-                                                        <TableCell className="font-medium">{song.title}</TableCell>
-                                                        <TableCell>{song.genre}</TableCell>
+                                                {unreleasedProjects.map((project) => (
+                                                    <TableRow key={project.id}>
+                                                        <TableCell className="font-medium">{project.title}</TableCell>
+                                                        <TableCell>{project.type}</TableCell>
+                                                        <TableCell>{project.songs.length}</TableCell>
                                                         <TableCell className="text-right">
-                                                            <Button variant="ghost" size="sm" onClick={() => setSongToEdit(song)}>
+                                                            <Button variant="ghost" size="sm" onClick={() => setProjectToEdit(project)}>
                                                                 <Rocket className="w-4 h-4 mr-2" />
-                                                                Release Song
+                                                                Release Project
                                                             </Button>
                                                         </TableCell>
                                                     </TableRow>
@@ -249,8 +251,8 @@ function DistributionDashboard({ partnerName, unreleasedSongs, releasedSongs, sc
                                     </div>
                                 ) : (
                                     <div className="text-center py-8">
-                                        <p className="text-muted-foreground">You have no unreleased songs to distribute.</p>
-                                        <p className="text-xs">Go to the "Create" tab to write some music!</p>
+                                        <p className="text-muted-foreground">You have no unreleased projects to distribute.</p>
+                                        <p className="text-xs">Go to the "Create" tab to compile an album, EP, or mixtape!</p>
                                     </div>
                                 )}
                             </CardContent>
@@ -263,47 +265,74 @@ function DistributionDashboard({ partnerName, unreleasedSongs, releasedSongs, sc
                             </CardHeader>
                             <CardContent>
                                 {releasedSongs.length > 0 ? (
-                                    <div className="border rounded-lg">
-                                        <Table>
-                                            <TableHeader>
-                                                <TableRow>
-                                                    <TableHead>Title</TableHead>
-                                                    <TableHead>Streams</TableHead>
-                                                    <TableHead className="text-right">Action</TableHead>
-                                                </TableRow>
-                                            </TableHeader>
-                                            <TableBody>
-                                                {releasedSongs.map((song) => (
-                                                    <TableRow key={song.title}>
-                                                        <TableCell className="font-medium">{song.title}</TableCell>
-                                                        <TableCell>{song.streams?.toLocaleString() || 0}</TableCell>
-                                                        <TableCell className="text-right">
-                                                            <AlertDialog>
-                                                                <AlertDialogTrigger asChild>
-                                                                    <Button variant="destructive" size="sm">
-                                                                        <DownloadCloud className="w-4 h-4 mr-2" />
-                                                                        Take Down
-                                                                    </Button>
-                                                                </AlertDialogTrigger>
-                                                                <AlertDialogContent>
-                                                                    <AlertDialogHeader>
-                                                                        <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                                                                        <AlertDialogDescription>
-                                                                            Taking down "{song.title}" will remove it from all streaming platforms and stop all royalty generation. This action cannot be undone.
-                                                                        </AlertDialogDescription>
-                                                                    </AlertDialogHeader>
-                                                                    <AlertDialogFooter>
-                                                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                                                        <AlertDialogAction onClick={() => onTakeDownSong(song.title)}>Confirm Takedown</AlertDialogAction>
-                                                                    </AlertDialogFooter>
-                                                                </AlertDialogContent>
-                                                            </AlertDialog>
-                                                        </TableCell>
-                                                    </TableRow>
-                                                ))}
-                                            </TableBody>
-                                        </Table>
-                                    </div>
+                                    <Accordion type="multiple" className="w-full">
+                                        {unreleasedProjects.concat(scheduledProjects).map(p => (
+                                            p.songs.some(s => releasedSongs.find(rs => rs.id === s.id)) && (
+                                            <AccordionItem key={p.id} value={`project-${p.id}`}>
+                                                <AccordionTrigger>
+                                                    <div className="flex items-center gap-4">
+                                                        <Image 
+                                                            src={p.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl || ''}
+                                                            alt={p.title}
+                                                            width={40}
+                                                            height={40}
+                                                            className="w-10 h-10 object-cover rounded-md"
+                                                        />
+                                                        <div>
+                                                            <p className="font-semibold text-left">{p.title}</p>
+                                                            <p className="text-xs text-muted-foreground text-left">{p.type}</p>
+                                                        </div>
+                                                    </div>
+                                                </AccordionTrigger>
+                                                <AccordionContent>
+                                                    <Table>
+                                                        <TableHeader>
+                                                            <TableRow>
+                                                                <TableHead>Title</TableHead>
+                                                                <TableHead>Streams</TableHead>
+                                                                <TableHead className="text-right">Action</TableHead>
+                                                            </TableRow>
+                                                        </TableHeader>
+                                                        <TableBody>
+                                                            {p.songs.map((song) => {
+                                                                const releasedVersion = releasedSongs.find(s => s.id === song.id);
+                                                                if (!releasedVersion) return null;
+                                                                return (
+                                                                    <TableRow key={song.id}>
+                                                                        <TableCell className="font-medium">{song.title}</TableCell>
+                                                                        <TableCell>{releasedVersion.streams?.toLocaleString() || 0}</TableCell>
+                                                                        <TableCell className="text-right">
+                                                                            <AlertDialog>
+                                                                                <AlertDialogTrigger asChild>
+                                                                                    <Button variant="destructive" size="sm">
+                                                                                        <DownloadCloud className="w-4 h-4 mr-2" />
+                                                                                        Take Down
+                                                                                    </Button>
+                                                                                </AlertDialogTrigger>
+                                                                                <AlertDialogContent>
+                                                                                    <AlertDialogHeader>
+                                                                                        <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                                                                        <AlertDialogDescription>
+                                                                                            Taking down "{song.title}" will remove it from all streaming platforms and stop all royalty generation. This action cannot be undone.
+                                                                                        </AlertDialogDescription>
+                                                                                    </AlertDialogHeader>
+                                                                                    <AlertDialogFooter>
+                                                                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                                                        <AlertDialogAction onClick={() => onTakeDownSong(song.title)}>Confirm Takedown</AlertDialogAction>
+                                                                                    </AlertDialogFooter>
+                                                                                </AlertDialogContent>
+                                                                            </AlertDialog>
+                                                                        </TableCell>
+                                                                    </TableRow>
+                                                                )
+                                                            })}
+                                                        </TableBody>
+                                                    </Table>
+                                                </AccordionContent>
+                                            </AccordionItem>
+                                            )
+                                        ))}
+                                    </Accordion>
                                 ) : (
                                     <div className="text-center py-8">
                                         <p className="text-muted-foreground">No songs are currently live.</p>
@@ -319,7 +348,7 @@ function DistributionDashboard({ partnerName, unreleasedSongs, releasedSongs, sc
                                 <CardDescription>Your upcoming releases.</CardDescription>
                             </CardHeader>
                             <CardContent>
-                                {scheduledSongs.length > 0 ? (
+                                {scheduledProjects.length > 0 ? (
                                     <div className="border rounded-lg">
                                         <Table>
                                             <TableHeader>
@@ -327,24 +356,24 @@ function DistributionDashboard({ partnerName, unreleasedSongs, releasedSongs, sc
                                                     <TableHead>Cover</TableHead>
                                                     <TableHead>Release Day</TableHead>
                                                     <TableHead>Title</TableHead>
-                                                    <TableHead>Genre</TableHead>
+                                                    <TableHead>Type</TableHead>
                                                 </TableRow>
                                             </TableHeader>
                                             <TableBody>
-                                                {scheduledSongs.sort((a,b) => a.releaseDay - b.releaseDay).map((item) => (
-                                                    <TableRow key={item.song.title}>
+                                                {scheduledProjects.sort((a,b) => a.releaseDay - b.releaseDay).map((item) => (
+                                                    <TableRow key={item.id}>
                                                          <TableCell>
                                                             <Image 
-                                                                src={item.song.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl || ''} 
-                                                                alt={item.song.title}
+                                                                src={item.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl || ''} 
+                                                                alt={item.title}
                                                                 width={40}
                                                                 height={40}
                                                                 className="w-10 h-10 object-cover rounded-md"
                                                             />
                                                         </TableCell>
                                                         <TableCell>Day {item.releaseDay}</TableCell>
-                                                        <TableCell className="font-medium">{item.song.title}</TableCell>
-                                                        <TableCell>{item.song.genre}</TableCell>
+                                                        <TableCell className="font-medium">{item.title}</TableCell>
+                                                        <TableCell>{item.type}</TableCell>
                                                     </TableRow>
                                                 ))}
                                             </TableBody>
@@ -352,48 +381,7 @@ function DistributionDashboard({ partnerName, unreleasedSongs, releasedSongs, sc
                                     </div>
                                 ) : (
                                     <div className="text-center py-8">
-                                        <p className="text-muted-foreground">No songs scheduled for release.</p>
-                                    </div>
-                                )}
-                            </CardContent>
-                        </Card>
-                    </TabsContent>
-                    <TabsContent value="leaked" className="mt-4 space-y-6">
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>Leaked Songs</CardTitle>
-                                <CardDescription>Songs that have been leaked online. You can choose to release them immediately.</CardDescription>
-                            </CardHeader>
-                            <CardContent>
-                                {leakedSongs.length > 0 ? (
-                                    <div className="border rounded-lg">
-                                        <Table>
-                                            <TableHeader>
-                                                <TableRow>
-                                                    <TableHead>Title</TableHead>
-                                                    <TableHead>Genre</TableHead>
-                                                    <TableHead className="text-right">Action</TableHead>
-                                                </TableRow>
-                                            </TableHeader>
-                                            <TableBody>
-                                                {leakedSongs.map((song) => (
-                                                    <TableRow key={song.title}>
-                                                        <TableCell className="font-medium">{song.title}</TableCell>
-                                                        <TableCell>{song.genre}</TableCell>
-                                                        <TableCell className="text-right">
-                                                            <Button variant="destructive" size="sm" onClick={() => setSongToEdit(song)}>
-                                                                <Rocket className="w-4 h-4 mr-2" />
-                                                                Rush Release
-                                                            </Button>
-                                                        </TableCell>
-                                                    </TableRow>
-                                                ))}
-                                            </TableBody>
-                                        </Table>
-                                    </div>
-                                ) : (
-                                    <div className="text-center py-8">
-                                        <p className="text-muted-foreground">No songs have been leaked. Your security is holding up!</p>
+                                        <p className="text-muted-foreground">No projects scheduled for release.</p>
                                     </div>
                                 )}
                             </CardContent>
@@ -422,7 +410,7 @@ function DistributionDashboard({ partnerName, unreleasedSongs, releasedSongs, sc
                                                 <SelectContent>
                                                     {releasedSongs.length > 0 ? (
                                                         releasedSongs.map(song => (
-                                                            <SelectItem key={song.title} value={song.title}>{song.title}</SelectItem>
+                                                            <SelectItem key={song.id} value={song.title}>{song.title}</SelectItem>
                                                         ))
                                                     ) : (
                                                         <div className="p-2 text-sm text-muted-foreground">No released songs available.</div>
@@ -495,9 +483,10 @@ function DistributionDashboard({ partnerName, unreleasedSongs, releasedSongs, sc
 
 interface MusicDistributionProps {
     unreleasedSongs: Song[];
+    unreleasedProjects: ReleaseProject[];
     releasedSongs: Song[];
-    scheduledSongs: ScheduledSong[];
-    onScheduleSong: (song: Song, releaseDay: number) => void;
+    scheduledProjects: (ReleaseProject & { releaseDay: number })[];
+    onScheduleRelease: (project: ReleaseProject, releaseDay: number) => void;
     onTakeDownSong: (songTitle: string) => void;
     currentDay: number;
     onSetDistributor: (distributorName: string) => void;
@@ -506,7 +495,7 @@ interface MusicDistributionProps {
     onRunCampaign: (songTitle: string, campaignId: string, cost: number) => void;
 }
 
-export default function MusicDistribution({ unreleasedSongs, releasedSongs, scheduledSongs, onScheduleSong, onTakeDownSong, currentDay, onSetDistributor, distributor, distributorSubscriptionEndDay, onRunCampaign }: MusicDistributionProps) {
+export default function MusicDistribution({ unreleasedSongs, unreleasedProjects, releasedSongs, scheduledProjects, onScheduleRelease, onTakeDownSong, currentDay, onSetDistributor, distributor, distributorSubscriptionEndDay, onRunCampaign }: MusicDistributionProps) {
   const [selectedDistributor, setSelectedDistributor] = useState<string | null>(distributor || null);
   
   const handleSelectPartner = (name: string) => {
@@ -519,19 +508,14 @@ export default function MusicDistribution({ unreleasedSongs, releasedSongs, sche
   useState(() => {
       setSelectedDistributor(distributor || null);
   });
-
-  const handleBackToSelection = () => {
-    // This function is for UI navigation and doesn't clear the partnership
-    setSelectedDistributor(null);
-  };
   
   if (selectedDistributor && distributor) {
     return <DistributionDashboard 
         partnerName={selectedDistributor} 
-        unreleasedSongs={unreleasedSongs} 
+        unreleasedProjects={unreleasedProjects} 
         releasedSongs={releasedSongs}
-        scheduledSongs={scheduledSongs} 
-        onScheduleSong={onScheduleSong}
+        scheduledProjects={scheduledProjects} 
+        onScheduleRelease={onScheduleRelease}
         onTakeDownSong={onTakeDownSong}
         currentDay={currentDay}
         onRunCampaign={onRunCampaign}

@@ -10,6 +10,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 
 const defaultGameState: GameState = {
   songs: [],
+  unreleasedProjects: [],
   releasedSongs: [],
   videos: [],
   interviews: [],
@@ -25,7 +26,7 @@ const defaultGameState: GameState = {
   monthlyListeners: 0,
   artistStatus: 'Unknown Artist',
   accumulatedRoyalties: 0,
-  scheduledSongs: [],
+  scheduledProjects: [],
   socialPosts: [],
   chirps: [],
   buzz: 50,

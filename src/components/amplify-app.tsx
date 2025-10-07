@@ -5,7 +5,7 @@
 import { Home, Library, Music, Search, User, ArrowLeft, Play, Clock } from 'lucide-react';
 import { Card, CardContent } from './ui/card';
 import Image from 'next/image';
-import type { ArtistPersona, Song, ScheduledSong } from '@/lib/types';
+import type { ArtistPersona, Song, ReleaseProject } from '@/lib/types';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Progress } from './ui/progress';
 import { useState, memo } from 'react';
@@ -18,7 +18,7 @@ import { cn } from '@/lib/utils';
 interface AmplifyAppProps {
   persona: ArtistPersona;
   releasedSongs: Song[];
-  scheduledSongs: ScheduledSong[];
+  scheduledSongs: (ReleaseProject & { releaseDay: number; preOrderLink: string; })[];
   monthlyListeners: number;
 }
 
@@ -119,7 +119,7 @@ const AmplifyPlaylistView = memo(function AmplifyPlaylistView({ playlist, onBack
     );
 });
 
-const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs, monthlyListeners, scheduledSongs }: { persona: ArtistPersona, songs: Song[], monthlyListeners: number, scheduledSongs: ScheduledSong[] }) {
+const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs, monthlyListeners, scheduledSongs }: { persona: ArtistPersona, songs: Song[], monthlyListeners: number, scheduledSongs: (ReleaseProject & { releaseDay: number; preOrderLink: string; })[] }) {
     const artistImage = getPlaceholderImage('persona');
     const popularSongs = [...songs].sort((a, b) => (b.streams || 0) - (a.streams || 0));
 
@@ -148,14 +148,14 @@ const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs
                     {scheduledSongs.map((item, index) => (
                         <Card key={index} className="bg-[#2a2a2a] border-0 p-4 flex items-center gap-4">
                              <Image 
-                                src={item.song.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl || ''} 
-                                alt={item.song.title} 
+                                src={item.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl || ''} 
+                                alt={item.title} 
                                 width={64} 
                                 height={64} 
                                 className="w-16 h-16 object-cover rounded-md" 
                             />
                             <div className="flex-grow">
-                                <p className="font-semibold">{item.song.title}</p>
+                                <p className="font-semibold">{item.title}</p>
                                 <p className="text-xs text-muted-foreground">Releasing on Day {item.releaseDay}</p>
                                 <a href={`https://${item.preOrderLink}`} target="_blank" rel="noopener noreferrer" className="text-xs text-green-400 hover:underline">{item.preOrderLink}</a>
                             </div>
@@ -172,7 +172,7 @@ const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs
                         <div key={index} className="flex items-center gap-4 hover:bg-[#2a2a2a] p-2 rounded-md cursor-pointer">
                             <span className="w-6 text-center text-muted-foreground">{index + 1}</span>
                              <Image 
-                                src={song.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl || ''}
+                                src={getPlaceholderImage('playlist-cover')?.imageUrl || ''}
                                 alt={song.title} 
                                 width={40} 
                                 height={40} 
@@ -198,7 +198,7 @@ const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs
 });
 
 
-const AmplifyHome = memo(function AmplifyHome({ persona, onNavigateToProfile, onNavigateToPlaylist, scheduledSongs }: { persona: ArtistPersona, onNavigateToProfile: () => void, onNavigateToPlaylist: (playlist: Playlist) => void, scheduledSongs: ScheduledSong[] }) {
+const AmplifyHome = memo(function AmplifyHome({ persona, onNavigateToProfile, onNavigateToPlaylist, scheduledSongs }: { persona: ArtistPersona, onNavigateToProfile: () => void, onNavigateToPlaylist: (playlist: Playlist) => void, scheduledSongs: (ReleaseProject & { releaseDay: number; preOrderLink: string; })[] }) {
     const thisIsArtistPlaylist = { name: `This is ${persona.name}`, image: getPlaceholderImage('persona'), songs: [] };
     const allPlaylists: (Playlist | typeof thisIsArtistPlaylist)[] = [thisIsArtistPlaylist, ...playlists];
 
@@ -209,15 +209,15 @@ const AmplifyHome = memo(function AmplifyHome({ persona, onNavigateToProfile, on
             {scheduledSongs.length > 0 && (
                  <Card className="bg-gradient-to-r from-purple-500 to-indigo-600 border-0 p-4 flex items-center gap-4">
                     <Image 
-                        src={scheduledSongs[0].song.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl || ''}
-                        alt={scheduledSongs[0].song.title} 
+                        src={scheduledSongs[0].coverArt || getPlaceholderImage('playlist-cover')?.imageUrl || ''}
+                        alt={scheduledSongs[0].title} 
                         width={64} 
                         height={64} 
                         className="w-16 h-16 object-cover rounded-md"
                     />
                     <div className="flex-grow">
-                        <p className="text-xs font-semibold">NEW SINGLE PRE-SAVE</p>
-                        <p className="font-bold text-lg">{scheduledSongs[0].song.title}</p>
+                        <p className="text-xs font-semibold">NEW {scheduledSongs[0].type.toUpperCase()} PRE-SAVE</p>
+                        <p className="font-bold text-lg">{scheduledSongs[0].title}</p>
                         <p className="text-sm">Coming Day {scheduledSongs[0].releaseDay}</p>
                     </div>
                     <Button size="sm" variant="outline" className="bg-transparent text-white border-white">Pre-Save</Button>
@@ -322,7 +322,7 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
       <div className="bg-zinc-800 p-2 border-t border-zinc-700">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-             <Image src={nowPlayingSong?.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl || "https://picsum.photos/seed/nowplaying/64"} alt={nowPlayingSong?.title || 'Your First Hit'} width={48} height={48} className="w-12 h-12 rounded-md" />
+             <Image src={nowPlayingSong ? (getPlaceholderImage('playlist-cover')?.imageUrl || "https://picsum.photos/seed/nowplaying/64") : "https://picsum.photos/seed/nowplaying/64"} alt={nowPlayingSong?.title || 'Your First Hit'} width={48} height={48} className="w-12 h-12 rounded-md" />
             <div>
               <p className="font-semibold text-sm">{nowPlayingSong?.title || 'Your First Hit'}</p>
               <p className="text-xs text-zinc-400">{persona.name}</p>
