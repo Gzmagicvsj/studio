@@ -746,13 +746,12 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
   const handleCancelSubscription = useCallback(() => {
     toast({
         title: 'Partnership Ended',
-        description: `Your partnership with ${gameState.distributor} has been terminated.`,
+        description: `Your partnership with ${gameState.distributor} has been terminated. Your songs will remain on streaming platforms, but you will need a new distributor to release new music.`,
     });
     setGameState(prev => ({
         ...prev,
         distributor: undefined,
         distributorSubscriptionEndDay: undefined,
-        releasedSongs: [], // Takedown all songs
     }));
   }, [toast, gameState.distributor]);
 
