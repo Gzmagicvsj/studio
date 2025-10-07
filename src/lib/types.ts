@@ -1,6 +1,5 @@
 
 
-
 export type ArtistPersona = {
   name: string;
   genre: string;
@@ -106,12 +105,13 @@ export type CollaborationArtist = {
   origin: string;
 };
 
-export type Interview = {
+export type InterviewRequest = {
     id: number;
-    day: number;
+    day?: number; // Day it is booked for
     platform: string;
-    status: 'booked' | 'completed';
+    status: 'new' | 'accepted' | 'declined' | 'booked' | 'completed';
     videoId?: number;
+    message: string;
 };
 
 import type { SocialPost } from "@/components/social-feed";
@@ -129,7 +129,7 @@ export interface GameState {
     songs: Song[];
     releasedSongs: Song[];
     videos: Video[];
-    interviews: Interview[];
+    interviews: InterviewRequest[];
     currentDay: number;
     events: GameEvent[];
     featureRequests: FeatureRequest[];

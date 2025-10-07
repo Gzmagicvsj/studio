@@ -1,12 +1,11 @@
 
 
-
 "use client";
 
-import { Guitar, Map, Users, ListMusic, CalendarCheck, Building, Smartphone, Film, Home as HomeIcon, AppWindow, Video as VideoIcon, Twitter, Handshake, Podcast, MoreHorizontal, Shield, BadgeCheck, XCircle, FileAudio, Search, Music2, Headphones, Cloud, Disc, Apple } from 'lucide-react';
+import { Guitar, Map, Users, ListMusic, CalendarCheck, Building, Smartphone, Film, Home as HomeIcon, AppWindow, Video as VideoIcon, Twitter, Handshake, Podcast, MoreHorizontal, Shield, BadgeCheck, XCircle, FileAudio, Search, Music2, Headphones, Cloud, Disc, Apple, Mail } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import type { ArtistPersona, GameEvent, Property, ArtistStatus, ScheduledSong, GameState, Video, Song, CollaborationArtist, Chirp, FeatureRequest, RecentActivity, SyncRequest, SampleRequest, Interview } from '@/lib/types';
+import type { ArtistPersona, GameEvent, Property, ArtistStatus, ScheduledSong, GameState, Video, Song, CollaborationArtist, Chirp, FeatureRequest, RecentActivity, SyncRequest, SampleRequest, InterviewRequest } from '@/lib/types';
 import MusicCreation from './music-creation';
 import TourManager from './tour-manager';
 import FanManagement from './fan-management';
@@ -461,6 +460,22 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 });
             }
         }
+        
+        // --- Random Interview Invitation ---
+        const hasPendingInterview = newGameState.interviews.some(i => i.status === 'new');
+        if (!hasPendingInterview && newGameState.artistStatus !== 'Unknown Artist' && Math.random() < 0.1) { // 10% chance if not unknown
+            const newInterviewRequest: InterviewRequest = {
+                id: Date.now(),
+                platform: 'Amplify',
+                status: 'new',
+                message: `Amplify wants to feature you in an exclusive interview! This is a huge opportunity.`
+            };
+            newGameState.interviews = [newInterviewRequest, ...newGameState.interviews];
+            toastsToShow.push({
+                title: 'Interview Request!',
+                description: `Amplify wants to interview you! Check the Media Center.`,
+            });
+        }
 
 
         // --- Buzz Fluctuation ---
@@ -740,41 +755,43 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
     });
   }, [gameState.money, gameState.currentDay, toast]);
 
-  const handleBookInterview = useCallback(() => {
-    const cost = 2000;
-    if (gameState.money < cost) {
-        toast({
-            variant: "destructive",
-            title: "Insufficient Funds",
-            description: `You need $${cost.toLocaleString()} to book an Amplify interview.`,
-        });
-        return;
-    }
+    const handleInterviewRequestResponse = useCallback((requestId: number, response: 'accepted' | 'declined') => {
+        const request = gameState.interviews.find(r => r.id === requestId);
+        if (!request) return;
 
-    const newInterview: Interview = {
-        id: Date.now(),
-        day: gameState.currentDay + 3, // Interview happens in 3 days
-        platform: 'Amplify',
-        status: 'booked',
-    };
-
-    setGameState(prev => ({
-        ...prev,
-        money: prev.money - cost,
-        interviews: [...prev.interviews, newInterview],
-    }));
-
-    toast({
-        title: 'Interview Booked!',
-        description: `You're scheduled to be interviewed by Amplify in 3 days. It will appear on VidStream after.`,
-    });
-  }, [gameState.money, gameState.currentDay, toast]);
+        if (response === 'accepted') {
+            const bookedInterview: InterviewRequest = {
+                ...request,
+                status: 'booked',
+                day: gameState.currentDay + 3, // Interview happens in 3 days
+            };
+            setGameState(prev => ({
+                ...prev,
+                interviews: prev.interviews.map(r => r.id === requestId ? bookedInterview : r),
+            }));
+            toast({
+                title: 'Interview Accepted!',
+                description: `You're scheduled to be interviewed by Amplify in 3 days. It will appear on VidStream after.`,
+            });
+        } else {
+             setGameState(prev => ({
+                ...prev,
+                interviews: prev.interviews.map(r => r.id === requestId ? { ...r, status: 'declined' } : r),
+            }));
+             toast({
+                title: 'Interview Declined',
+                description: `You've declined the interview with Amplify.`,
+                variant: 'destructive'
+            });
+        }
+    }, [gameState.interviews, gameState.currentDay, toast]);
 
   const { songs, releasedSongs, videos, interviews, currentDay, events, money, ownedProperties, followers, monthlyListeners, artistStatus, scheduledSongs, socialPosts, chirps, buzz, featureRequests, syncRequests, sampleRequests, distributor, distributorSubscriptionEndDay } = gameState;
   const newEventCount = events.filter(e => e.status === 'new').length;
   const newFeatRequestCount = featureRequests.filter(r => r.status === 'new').length;
   const newSyncRequestCount = syncRequests.filter(r => r.status === 'pending').length;
   const newSampleRequestCount = sampleRequests.filter(r => r.status === 'pending').length;
+  const newInterviewRequestCount = interviews.filter(r => r.status === 'new').length;
   const [activeTab, setActiveTab] = useState('home');
 
   useEffect(() => {
@@ -860,9 +877,10 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                     <Smartphone className="mr-2 h-4 w-4" />
                     Apps
                 </Button>
-                 <Button onClick={() => setActiveTab('interviews')} className="w-full justify-start">
+                 <Button onClick={() => setActiveTab('interviews')} className="w-full justify-start relative">
                     <Podcast className="mr-2 h-4 w-4" />
-                    Interviews
+                    Media Center
+                    {newInterviewRequestCount > 0 && <span className="absolute top-1 right-1 flex h-3 w-3"><span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span><span className="relative inline-flex rounded-full h-3 w-3 bg-primary"></span></span>}
                 </Button>
                 <Button onClick={() => setActiveTab('rights')} className="w-full justify-start relative">
                     <Shield className="mr-2 h-4 w-4" />
@@ -1033,32 +1051,48 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
         case 'artists':
             return <FanManagement collaborationArtists={collaborationArtists} onAddArtist={handleAddArtist} featureRequests={featureRequests} onFeatureRequestResponse={handleFeatureRequestResponse} />;
         case 'interviews':
-             const hasBookedInterview = interviews.some(i => i.status === 'booked');
-             const hasCompletedInterview = interviews.some(i => i.status === 'completed');
+             const pendingInterviews = interviews.filter(i => i.status === 'new');
+             const completedInterviews = interviews.filter(i => i.status === 'completed');
             return (
                 <Card>
                     <CardHeader>
                         <CardTitle>Media Center</CardTitle>
-                        <CardDescription>Manage your interviews and radio appearances.</CardDescription>
+                        <CardDescription>Manage your interview requests and media appearances.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                        <Card className="flex items-center justify-between p-4">
-                            <div>
-                                <h3 className="font-bold">Amplify Interview</h3>
-                                <p className="text-sm text-muted-foreground">Get featured on the top music platform. Costs $2,000.</p>
-                            </div>
-                            <Button onClick={handleBookInterview} disabled={hasBookedInterview}>
-                                {hasBookedInterview ? 'Booked' : 'Book Interview'}
-                            </Button>
-                        </Card>
-
-                        {hasCompletedInterview && (
-                             <Card>
-                                <CardHeader>
-                                    <CardTitle>Completed Interviews</CardTitle>
-                                </CardHeader>
-                                <CardContent>
-                                    <Table>
+                        <Tabs defaultValue="requests">
+                            <TabsList className="grid w-full grid-cols-2">
+                                <TabsTrigger value="requests"><Mail className="w-4 h-4 mr-2"/>Requests <Badge className="ml-2">{pendingInterviews.length}</Badge></TabsTrigger>
+                                <TabsTrigger value="completed"><CalendarCheck className="w-4 h-4 mr-2"/>Completed</TabsTrigger>
+                            </TabsList>
+                            <TabsContent value="requests" className="mt-4">
+                                {pendingInterviews.length > 0 ? pendingInterviews.map(request => (
+                                    <Card key={request.id} className="p-4">
+                                        <div className="flex items-start gap-4">
+                                            <Avatar className="w-12 h-12">
+                                                <AvatarImage src="https://storage.googleapis.com/genkit-assets/stagemaster-amplify-logo-new.png" alt="Amplify" />
+                                                <AvatarFallback>A</AvatarFallback>
+                                            </Avatar>
+                                            <div className="flex-grow">
+                                                <h3 className="font-bold">Amplify Interview Request</h3>
+                                                <p className="text-sm my-2 p-2 bg-muted/50 rounded-md">"{request.message}"</p>
+                                            </div>
+                                        </div>
+                                        <div className="flex justify-end gap-2 mt-2">
+                                            <Button size="sm" variant="outline" onClick={() => handleInterviewRequestResponse(request.id, 'declined')}>Decline</Button>
+                                            <Button size="sm" onClick={() => handleInterviewRequestResponse(request.id, 'accepted')}>Accept</Button>
+                                        </div>
+                                    </Card>
+                                )) : (
+                                    <div className="text-center py-8 text-muted-foreground">
+                                        <p>No incoming interview requests.</p>
+                                        <p className="text-xs">Increase your buzz to get noticed!</p>
+                                    </div>
+                                )}
+                            </TabsContent>
+                            <TabsContent value="completed" className="mt-4">
+                                 {completedInterviews.length > 0 ? (
+                                     <Table>
                                         <TableHeader>
                                             <TableRow>
                                                 <TableHead>Platform</TableHead>
@@ -1067,7 +1101,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                                             </TableRow>
                                         </TableHeader>
                                         <TableBody>
-                                            {interviews.filter(i => i.status === 'completed').map(interview => (
+                                            {completedInterviews.map(interview => (
                                                 <TableRow key={interview.id}>
                                                     <TableCell>{interview.platform}</TableCell>
                                                     <TableCell><Badge>Completed</Badge></TableCell>
@@ -1086,9 +1120,13 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                                             ))}
                                         </TableBody>
                                     </Table>
-                                </CardContent>
-                             </Card>
-                        )}
+                                 ) : (
+                                     <div className="text-center py-8 text-muted-foreground">
+                                        <p>No completed interviews yet.</p>
+                                    </div>
+                                 )}
+                            </TabsContent>
+                        </Tabs>
                     </CardContent>
                 </Card>
             );
@@ -1201,7 +1239,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
               <NavLink value="video" icon={VideoIcon}>Video</NavLink>
               <NavLink value="distribution" icon={ListMusic}>Release</NavLink>
               <NavLink value="tour" icon={Map}>Tour</NavLink>
-              <NavLink value="more" icon={MoreHorizontal} notificationCount={newSyncRequestCount + newSampleRequestCount}>More</NavLink>
+              <NavLink value="more" icon={MoreHorizontal} notificationCount={newSyncRequestCount + newSampleRequestCount + newInterviewRequestCount}>More</NavLink>
           </div>
       </footer>
     </Tabs>
@@ -1210,5 +1248,6 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
 export default ArtistDashboard;
 
     
+
 
 
