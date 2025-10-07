@@ -10,7 +10,7 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartConfig } from '
 import { Bar } from 'recharts';
 import { BarChart as RechartsBarChart } from 'recharts';
 import { useToast } from '@/hooks/use-toast';
-import type { Song, ScheduledSong, ReleaseProject } from '@/lib/types';
+import type { Song, ReleaseProject } from '@/lib/types';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
@@ -27,7 +27,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Label } from './ui/label';
-import { Input } from './ui/input';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 
 
@@ -150,6 +149,88 @@ function ReleaseDetails({ project, onBack, onScheduleRelease, currentDay }: { pr
     );
 }
 
+function MarketingCampaignCard({
+    campaign,
+    releasedSongs,
+    isRunning,
+    onRunCampaign
+}: {
+    campaign: typeof marketingCampaigns[0];
+    releasedSongs: Song[];
+    isRunning: boolean;
+    onRunCampaign: (songTitle: string, campaignId: string, cost: number) => void;
+}) {
+    const [selectedSong, setSelectedSong] = useState('');
+    const { toast } = useToast();
+
+    const handleRunCampaignClick = () => {
+        if (!selectedSong) {
+            toast({
+                variant: 'destructive',
+                title: 'No Song Selected',
+                description: 'Please select a song to run the campaign for.',
+            });
+            return;
+        }
+        onRunCampaign(selectedSong, campaign.id, campaign.cost);
+    };
+
+    return (
+        <Card className="flex flex-col">
+            <CardHeader>
+                <CardTitle className="text-lg">{campaign.name}</CardTitle>
+                <CardDescription>{campaign.description}</CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col flex-grow justify-between gap-4 pt-4">
+                <div className="space-y-2">
+                    <Label htmlFor={`song-select-${campaign.id}`}>Select a song to promote</Label>
+                    <Select value={selectedSong} onValueChange={setSelectedSong}>
+                        <SelectTrigger id={`song-select-${campaign.id}`}>
+                            <SelectValue placeholder="Select a song" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {releasedSongs.length > 0 ? (
+                                releasedSongs.map(song => (
+                                    <SelectItem key={song.id} value={song.title}>{song.title}</SelectItem>
+                                ))
+                            ) : (
+                                <div className="p-2 text-sm text-muted-foreground">No released songs available.</div>
+                            )}
+                        </SelectContent>
+                    </Select>
+                </div>
+                <div>
+                    <p className="font-bold text-primary">${campaign.cost.toLocaleString()}</p>
+                    <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                             <Button
+                                className="mt-4 w-full"
+                                variant="outline"
+                                disabled={isRunning || !selectedSong}
+                            >
+                                {isRunning ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Megaphone className="w-4 h-4 mr-2" />}
+                                {isRunning ? 'Running...' : 'Select Package'}
+                            </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                            <AlertDialogHeader>
+                                <AlertDialogTitle>Confirm Marketing Campaign</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                    Are you sure you want to purchase the "{campaign.name}" package for "${campaign.cost.toLocaleString()}" for the song "{selectedSong}"? This action cannot be undone.
+                                </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction onClick={handleRunCampaignClick}>Run Campaign</AlertDialogAction>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                    </AlertDialog>
+                </div>
+            </CardContent>
+        </Card>
+    );
+}
+
 interface DistributionDashboardProps {
   partnerName: string;
   unreleasedProjects: ReleaseProject[];
@@ -163,29 +244,16 @@ interface DistributionDashboardProps {
 }
 
 function DistributionDashboard({ partnerName, unreleasedProjects, releasedSongs, scheduledProjects, currentDay, onScheduleRelease, onTakeDownSong, onRunCampaign, onBack }: DistributionDashboardProps) {
-    const { toast } = useToast();
-    const [runningCampaigns, setRunningCampaigns] = useState<string[]>([]);
+    const [runningCampaigns, setRunningCampaigns] = useState<Record<string, boolean>>({});
     const [projectToEdit, setProjectToEdit] = useState<ReleaseProject | null>(null);
-    const [selectedSongForCampaign, setSelectedSongForCampaign] = useState<Record<string, string>>({});
 
-
-    const handleRunCampaign = (campaignId: string, cost: number) => {
-        const songTitle = selectedSongForCampaign[campaignId];
-        if (!songTitle) {
-            toast({
-                variant: 'destructive',
-                title: 'No Song Selected',
-                description: 'Please select a song to run the campaign for.',
-            });
-            return;
-        }
-
+    const handleRunCampaign = (songTitle: string, campaignId: string, cost: number) => {
         onRunCampaign(songTitle, campaignId, cost);
-        setRunningCampaigns(prev => [...prev, campaignId]);
+        setRunningCampaigns(prev => ({ ...prev, [campaignId]: true }));
         
         // Simulate campaign ending after a few seconds for UI feedback
         setTimeout(() => {
-             setRunningCampaigns(prev => prev.filter(id => id !== campaignId));
+             setRunningCampaigns(prev => ({ ...prev, [campaignId]: false }));
         }, 7000);
     }
     
@@ -388,70 +456,14 @@ function DistributionDashboard({ partnerName, unreleasedProjects, releasedSongs,
                     </TabsContent>
                     <TabsContent value="marketing" className="mt-4">
                         <div className="grid gap-4 md:grid-cols-2">
-                            {marketingCampaigns.map(campaign => (
-                                <Card key={campaign.id} className="flex flex-col">
-                                    <CardHeader>
-                                        <CardTitle className="text-lg">{campaign.name}</CardTitle>
-                                        <CardDescription>{campaign.description}</CardDescription>
-                                    </CardHeader>
-                                    <CardContent className="flex flex-col flex-grow justify-between gap-4 pt-4">
-                                        <div className="space-y-2">
-                                            <Label htmlFor={`song-select-${campaign.id}`}>Select a song to promote</Label>
-                                            <Select
-                                                value={selectedSongForCampaign[campaign.id] || ''}
-                                                onValueChange={(value) => {
-                                                    setSelectedSongForCampaign(prev => ({...prev, [campaign.id]: value}))
-                                                }}
-                                            >
-                                                <SelectTrigger id={`song-select-${campaign.id}`}>
-                                                    <SelectValue placeholder="Select a song" />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    {releasedSongs.length > 0 ? (
-                                                        releasedSongs.map(song => (
-                                                            <SelectItem key={song.id} value={song.title}>{song.title}</SelectItem>
-                                                        ))
-                                                    ) : (
-                                                        <div className="p-2 text-sm text-muted-foreground">No released songs available.</div>
-                                                    )}
-                                                </SelectContent>
-                                            </Select>
-                                        </div>
-                                        <div>
-                                            <p className="font-bold text-primary">${campaign.cost.toLocaleString()}</p>
-                                            <AlertDialog>
-                                                <AlertDialogTrigger asChild>
-                                                     <Button 
-                                                        className="mt-4 w-full" 
-                                                        variant="outline"
-                                                        disabled={runningCampaigns.includes(campaign.id) || !selectedSongForCampaign[campaign.id]}
-                                                    >
-                                                        {runningCampaigns.includes(campaign.id) ? (
-                                                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                                        ) : (
-                                                            <Megaphone className="w-4 h-4 mr-2" />
-                                                        )}
-                                                        {runningCampaigns.includes(campaign.id) ? 'Running...' : 'Select Package'}
-                                                    </Button>
-                                                </AlertDialogTrigger>
-                                                <AlertDialogContent>
-                                                    <AlertDialogHeader>
-                                                    <AlertDialogTitle>Confirm Marketing Campaign</AlertDialogTitle>
-                                                    <AlertDialogDescription>
-                                                        Are you sure you want to purchase the "{campaign.name}" package for "${campaign.cost.toLocaleString()}" for the song "{selectedSongForCampaign[campaign.id]}"? This action cannot be undone.
-                                                    </AlertDialogDescription>
-                                                    </AlertDialogHeader>
-                                                    <AlertDialogFooter>
-                                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                                    <AlertDialogAction onClick={() => handleRunCampaign(campaign.id, campaign.cost)}>
-                                                        Run Campaign
-                                                    </AlertDialogAction>
-                                                    </AlertDialogFooter>
-                                                </AlertDialogContent>
-                                            </AlertDialog>
-                                        </div>
-                                    </CardContent>
-                                </Card>
+                           {marketingCampaigns.map((campaign) => (
+                                <MarketingCampaignCard
+                                    key={campaign.id}
+                                    campaign={campaign}
+                                    releasedSongs={releasedSongs}
+                                    isRunning={!!runningCampaigns[campaign.id]}
+                                    onRunCampaign={handleRunCampaign}
+                                />
                             ))}
                         </div>
                     </TabsContent>
@@ -570,3 +582,5 @@ export default function MusicDistribution({ unreleasedSongs, unreleasedProjects,
     </Card>
   );
 }
+
+    
