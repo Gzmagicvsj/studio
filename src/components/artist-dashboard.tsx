@@ -176,16 +176,22 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
     };
 
     setGameState(prev => {
-      // If releasing a single, we need to remove the song from the unreleased pool
-      // Projects should already have their songs removed via the UnreleasedManager
       const songIdsInProject = project.songs.map(s => s.id);
+      
+      // Remove songs from the main unreleased pool if they are in this project
       const updatedUnreleasedSongs = prev.songs.filter(s => !songIdsInProject.includes(s.id));
+      
+      // If this is a single release, the project might not be in unreleasedProjects yet
+      const projectExists = prev.unreleasedProjects.some(p => p.id === project.id);
+      const updatedUnreleasedProjects = projectExists 
+        ? prev.unreleasedProjects.filter(p => p.id !== project.id)
+        : prev.unreleasedProjects;
 
       return {
         ...prev,
         songs: updatedUnreleasedSongs,
         scheduledProjects: [...prev.scheduledProjects, newScheduledProject],
-        unreleasedProjects: prev.unreleasedProjects.filter(p => p.id !== project.id),
+        unreleasedProjects: updatedUnreleasedProjects,
         socialPosts: [newPost, ...prev.socialPosts]
       }
     });
@@ -1390,4 +1396,3 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
 export default ArtistDashboard;
 
   
-

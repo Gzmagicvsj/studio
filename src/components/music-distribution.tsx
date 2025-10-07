@@ -262,9 +262,9 @@ function DistributionDashboard({ partnerName, unreleasedSongs, unreleasedProject
     
     const handleReleaseSingle = (song: Song) => {
         const singleProject: ReleaseProject = {
-            id: Date.now(),
+            id: song.id, // Use song id for temporary project
             title: song.title,
-            type: 'Album', // Singles are released as albums with one track
+            type: 'Album', // Singles are released as albums with one track on some platforms
             songs: [song],
             coverArt: getPlaceholderImage('playlist-cover')?.imageUrl,
         };
