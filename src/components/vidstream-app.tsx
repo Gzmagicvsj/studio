@@ -148,7 +148,7 @@ const VideoPlayerView = memo(function VideoPlayerView({ video, persona, subscrib
         <div className="flex-grow overflow-y-auto bg-black">
             {/* Video Player */}
             <div className="relative aspect-video bg-zinc-900 flex items-center justify-center">
-                <Image src={video.thumbnail} fill style={{objectFit:"cover"}} alt={video.title} />
+                <Image src={video.thumbnail} fill style={{objectFit:"cover"}} alt={video.title || 'Vidstream video'} />
                 <div className="absolute inset-0 bg-black/20" />
                  <Button onClick={onBack} variant="ghost" size="icon" className="absolute top-2 left-2 bg-black/50 hover:bg-black/70 rounded-full z-10">
                     <ChevronLeft className="w-5 h-5" />
@@ -224,7 +224,7 @@ const VideoPlayerView = memo(function VideoPlayerView({ video, persona, subscrib
                     {otherVideos.map(item => (
                         <div key={item.id} className="flex gap-2 cursor-pointer" onClick={() => onVideoSelect(item)}>
                             <div className="w-40 flex-shrink-0">
-                               <Image src={item.thumbnail} width={160} height={90} alt={item.title} className="w-full h-auto rounded-lg object-cover aspect-video" />
+                               <Image src={item.thumbnail} width={160} height={90} alt={item.title || 'VidStream video'} className="w-full h-auto rounded-lg object-cover aspect-video" />
                             </div>
                             <div className="flex-grow">
                                 <h3 className="font-semibold text-sm line-clamp-2 text-white">{item.title}</h3>
@@ -269,7 +269,7 @@ const ChannelView = memo(function ChannelView({ persona, videos, followers, onVi
             <div className="space-y-3">
                 {videos.length > 0 ? videos.map(item => (
                     <div key={item.id} className="flex gap-3 cursor-pointer" onClick={() => onVideoSelect(item)}>
-                        <Image src={item.thumbnail} width={160} height={90} alt={item.title} className="w-40 h-auto rounded-lg object-cover aspect-video" />
+                        <Image src={item.thumbnail} width={160} height={90} alt={item.title || 'Vidstream video'} className="w-40 h-auto rounded-lg object-cover aspect-video" />
                         <div>
                             <h3 className="font-semibold text-sm line-clamp-2">{item.title}</h3>
                             <p className="text-xs text-zinc-400">{formatNumber(item.views)} views</p>
@@ -289,7 +289,7 @@ const ChannelView = memo(function ChannelView({ persona, videos, followers, onVi
 
 const HomeView = memo(function HomeView({ allVideos, persona, onVideoSelect }: { allVideos: Video[], persona: ArtistPersona, onVideoSelect: (video: Video) => void }) {
     
-    const getChannelAvatarUrl = (channelName: string) => {
+    const getChannelAvatar = (channelName: string) => {
        if (channelName === persona.name) {
            const personaImage = getPlaceholderImage('persona');
            return personaImage ? personaImage.imageUrl : '';
@@ -306,10 +306,10 @@ const HomeView = memo(function HomeView({ allVideos, persona, onVideoSelect }: {
                 </div>
             )}
              {allVideos.sort((a,b) => b.views - a.views).map(item => {
-                const channelAvatarUrl = getChannelAvatarUrl(item.channel);
+                const channelAvatarUrl = getChannelAvatar(item.channel);
                 return (
                     <div key={item.id} className="cursor-pointer" onClick={() => onVideoSelect(item)}>
-                        <Image src={item.thumbnail} width={400} height={225} alt={item.title} className="w-full h-auto rounded-lg object-cover aspect-video" />
+                        <Image src={item.thumbnail} width={400} height={225} alt={item.title || 'VidStream video'} className="w-full h-auto rounded-lg object-cover aspect-video" />
                         <div className="flex gap-3 mt-2">
                             <Avatar className="w-9 h-9">
                                 {channelAvatarUrl && <AvatarImage src={channelAvatarUrl} alt={item.channel} />}
