@@ -55,12 +55,13 @@ type Playlist = {
 }
 
 const playlists: Playlist[] = [
-    { name: 'Top 100: Global', image: { imageUrl: 'https://picsum.photos/seed/top100/300/300' }, songs: [...npcSongs].sort((a,b) => b.streams - a.streams) },
-    { name: 'Top Albums: USA', image: { imageUrl: 'https://picsum.photos/seed/topalbums/300/300' }, songs: [...npcSongs] },
-    { name: 'New Music Friday', image: { imageUrl: 'https://picsum.photos/seed/newmusic/300/300' }, songs: npcSongs.slice(0,5) },
-    { name: 'Cybernetic Dreams', image: getPlaceholderImage('studio-session'), songs: npcSongs.filter(s => s.artist === 'Vex') },
-    { name: 'Indie Drive', image: getPlaceholderImage('on-the-road'), songs: npcSongs.slice(2,6) },
-    { name: 'Chill Vibes', image: { imageUrl: 'https://picsum.photos/seed/chill/300/300' }, songs: npcSongs.filter(s => s.artist === 'Luna') },
+    { name: 'Today\'s Top Hits', image: { imageUrl: 'https://images.unsplash.com/photo-1506157786151-b8491531f063?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxjb25jZXJ0fGVufDB8fHx8MTc2MDMzNzU1NXww&ixlib=rb-4.1.0&q=80&w=1080' }, songs: [...npcSongs].sort((a,b) => b.streams - a.streams) },
+    { name: 'RapCaviar', image: { imageUrl: 'https://images.unsplash.com/photo-1593113646773-462751a7c758?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxyYXBwZXJ8ZW58MHx8fHwxNzYwMzM3NjA3fDA&ixlib=rb-4.1.0&q=80&w=1080' }, songs: npcSongs.filter(s => ['Vex', 'DJ Riff'].includes(s.artist)) },
+    { name: 'Rock This', image: { imageUrl: 'https://images.unsplash.com/photo-1498038432885-c6f3f1b912ee?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxyb2NrJTIwYmFuZHxlbnwwfHx8fDE3NjAzMzc2Mzh8MA&ixlib=rb-4.1.0&q=80&w=1080' }, songs: npcSongs },
+    { name: 'New Music Friday', image: { imageUrl: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxtdXNpYyUyMHN0dWRpb3xlbnwwfHx8fDE3NjAzMzc2ODV8MA&ixlib=rb-4.1.0&q=80&w=1080' }, songs: npcSongs.slice(0,5) },
+    { name: 'Rock Classics', image: { imageUrl: 'https://images.unsplash.com/photo-1516271897435-0c7159868728?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHx2aW50YWdlJTIwcm9jayUyMGJhbmR8ZW58MHx8fHwxNzYwMzM3ODQwfDA&ixlib=rb-4.1.0&q=80&w=1080' }, songs: npcSongs.slice(2,6) },
+    { name: 'Viva Latino', image: { imageUrl: 'https://images.unsplash.com/photo-1599839578943-7b64a2530353?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxsYXRpbiUyMG11c2ljaWFufGVufDB8fHx8fDE3NjAzMzc4OTJ8MA&ixlib=rb-4.1.0&q=80&w=1080' }, songs: npcSongs.filter(s => s.artist === 'Luna') },
+    { name: 'Hot Country', image: { imageUrl: 'https://images.unsplash.com/photo-1549468057-5b7fa1a41d7a?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxjb3VudHJ5JTIwbXVzaWN8ZW58MHx8fHwxNzYwMzM3OTMxfDA&ixlib=rb-4.1.0&q=80&w=1080' }, songs: [] },
 ];
 
 const madeForYou: Playlist[] = [
@@ -343,7 +344,7 @@ const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs
                             <div className="space-y-4 mt-6">
                                 <h2 className="text-xl font-bold">Albums / EPs</h2>
                                 <div className="flex gap-4 overflow-x-auto pb-2 -mx-4 px-4">
-                                    {releasedProjects.map((project, index) => (
+                                    {allProjects.filter(p => p.type !== 'Single').map((project, index) => (
                                         <div key={`${project.id}-${index}`} className="w-40 shrink-0 cursor-pointer" onClick={() => onNavigateToSingle(project)}>
                                             <Image src={project.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl || ''} alt={project.title} width={160} height={160} className="w-40 h-40 object-cover rounded-md" />
                                             <h3 className="font-bold mt-2 truncate">{project.title}</h3>
@@ -573,5 +574,3 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
 });
 
 export default AmplifyApp;
-
-    
