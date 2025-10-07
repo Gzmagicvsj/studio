@@ -258,7 +258,7 @@ const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs
             return {
                 id: song.id,
                 title: song.title,
-                type: 'Single',
+                type: 'Album',
                 songs: [song],
                 coverArt: song.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl,
             } as ReleaseProject;
@@ -266,10 +266,7 @@ const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs
         return null;
     };
     
-    const releasedSongIds = new Set(songs.map(s => s.id));
-    const releasedProjects = allProjects.filter(p => 
-        p.type !== 'Single' && p.songs.every(s => releasedSongIds.has(s.id))
-    );
+    const releasedProjects = allProjects.filter(p => p.type !== 'Single');
 
 
     return (
@@ -511,18 +508,17 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
   };
   
   const allProjects = useMemo(() => {
-    // This combines all known projects for the player, released or not.
-    // It's used as a data source for the profile page to find project details.
     const projectMap = new Map<number, ReleaseProject>();
+    
     [...unreleasedProjects, ...scheduledSongs].forEach(p => {
         if (!projectMap.has(p.id)) {
             projectMap.set(p.id, p);
         }
     });
 
-    // Add projects for released songs that are not part of any project yet.
-    // This is a simplified way to handle albums that are now fully released.
+    const releasedSongIds = new Set(releasedSongs.map(s => s.id));
     const songIdToProject = new Map<number, ReleaseProject>();
+
     projectMap.forEach(proj => {
         proj.songs.forEach(song => {
             songIdToProject.set(song.id, proj);
@@ -531,14 +527,15 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
 
     releasedSongs.forEach(song => {
         if (!songIdToProject.has(song.id)) {
-             // This might be a song from a fully released project not in unreleased/scheduled anymore.
-             // This logic is tricky. A better way is to pass all known projects.
-             // For now, let's assume `unreleasedProjects` holds all album definitions.
+            const potentialProject = [...unreleasedProjects, ...scheduledSongs].find(p => p.songs.some(s => s.id === song.id));
+            if (potentialProject && !projectMap.has(potentialProject.id)) {
+                projectMap.set(potentialProject.id, potentialProject);
+            }
         }
     });
 
     return Array.from(projectMap.values());
-  }, [unreleasedProjects, scheduledSongs]);
+  }, [unreleasedProjects, scheduledSongs, releasedSongs]);
 
 
   const renderContent = () => {
