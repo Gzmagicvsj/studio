@@ -221,19 +221,13 @@ const AmplifyPlaylistView = memo(function AmplifyPlaylistView({ playlist, onBack
     );
 });
 
-const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs, monthlyListeners, scheduledSongs, onNavigateToSingle, allProjects, onBack }: { persona: ArtistPersona, songs: Song[], monthlyListeners: number, scheduledSongs: (ReleaseProject & { releaseDay: number; preOrderLink: string; })[], onNavigateToSingle: (project: ReleaseProject) => void, allProjects: ReleaseProject[], onBack: () => void }) {
+const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs, monthlyListeners, scheduledSongs, onNavigateToSingle, allProjects, releasedProjects, onBack }: { persona: ArtistPersona, songs: Song[], monthlyListeners: number, scheduledSongs: (ReleaseProject & { releaseDay: number; preOrderLink: string; })[], onNavigateToSingle: (project: ReleaseProject) => void, allProjects: ReleaseProject[], releasedProjects: ReleaseProject[], onBack: () => void }) {
     const artistImage = getPlaceholderImage('persona');
     const popularSongs = [...songs].sort((a, b) => (b.streams || 0) - (a.streams || 0));
 
     const findProjectForSong = (songId: number) => {
         return allProjects.find(p => p.songs.some(s => s.id === songId));
     };
-
-    const releasedProjects = useMemo(() => {
-        const releasedSongIds = new Set(songs.map(s => s.id));
-        return allProjects.filter(p => p.type !== 'Single' && p.songs.length > 0 && p.songs.every(s => releasedSongIds.has(s.id)));
-    }, [allProjects, songs]);
-
 
     return (
         <div className="h-full overflow-y-auto bg-gradient-to-b from-primary/30 to-background">
@@ -430,39 +424,30 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
   };
   
   const allProjects = useMemo(() => {
+    const combinedProjects = [...unreleasedProjects, ...scheduledSongs];
+    const uniqueProjects = Array.from(new Map(combinedProjects.map(p => [p.id, p])).values());
+    return uniqueProjects;
+  }, [unreleasedProjects, scheduledSongs]);
+
+  const releasedProjects = useMemo(() => {
+    const releasedSongIds = new Set(releasedSongs.map(s => s.id));
     const allKnownProjects = [...unreleasedProjects, ...scheduledSongs];
 
-    const releasedSongIds = new Set(releasedSongs.map(s => s.id));
-    
-    // Find all projects that are fully released
-    const fullyReleasedProjects = allKnownProjects.filter(p => 
-        p.songs.length > 0 && p.songs.every(s => releasedSongIds.has(s.id))
+    const fullyReleased = allKnownProjects.filter(p => 
+        p.songs.length > 0 &&
+        p.type !== 'Single' &&
+        p.songs.every(s => releasedSongIds.has(s.id))
     );
-
-    // Create projects for standalone singles that are not part of any defined project
-    const songsInKnownProjects = new Set(allKnownProjects.flatMap(p => p.songs.map(s => s.id)));
-    const standaloneSingles = releasedSongs
-        .filter(s => !songsInKnownProjects.has(s.id))
-        .map(song => ({
-            id: song.id,
-            title: song.title,
-            type: 'Single' as const,
-            songs: [song],
-            coverArt: song.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl,
-        }));
-
-    // Combine all projects and ensure uniqueness
-    const combinedProjects = [...unreleasedProjects, ...scheduledSongs, ...fullyReleasedProjects, ...standaloneSingles];
-    const uniqueProjects = Array.from(new Map(combinedProjects.map(p => [p.id, p])).values());
-
-    return uniqueProjects;
-  }, [unreleasedProjects, scheduledSongs, releasedSongs]);
+    
+    // Ensure uniqueness
+    return Array.from(new Map(fullyReleased.map(p => [p.id, p])).values());
+  }, [releasedSongs, unreleasedProjects, scheduledSongs]);
 
 
   const renderContent = () => {
     switch (currentView) {
       case 'profile':
-        return <AmplifyArtistProfile persona={persona} songs={releasedSongs} monthlyListeners={monthlyListeners} scheduledSongs={scheduledSongs} onNavigateToSingle={handleNavigateToSingle} allProjects={allProjects} onBack={resetView} />;
+        return <AmplifyArtistProfile persona={persona} songs={releasedSongs} monthlyListeners={monthlyListeners} scheduledSongs={scheduledSongs} onNavigateToSingle={handleNavigateToSingle} allProjects={allProjects} releasedProjects={releasedProjects} onBack={resetView} />;
       case 'playlist':
         return selectedPlaylist && <AmplifyPlaylistView playlist={selectedPlaylist} onBack={resetView} />;
       case 'single':
