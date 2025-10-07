@@ -299,23 +299,35 @@ const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs
                                 </div>
                             )}
                         </div>
-
-                        {releasedProjects.length > 0 && (
-                            <div className="space-y-4 mt-6">
-                                <h2 className="text-xl font-bold">Albums & EPs</h2>
-                                <div className="flex gap-4 overflow-x-auto pb-2 -mx-4 px-4">
-                                    {releasedProjects.map((project, index) => (
-                                        <div key={`${project.id}-${index}`} className="w-40 shrink-0 cursor-pointer" onClick={() => onNavigateToSingle(project)}>
-                                            <Image src={project.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl || ''} alt={project.title} width={160} height={160} className="w-40 h-40 object-cover rounded-md" />
-                                            <h3 className="font-bold mt-2 truncate">{project.title}</h3>
-                                            <p className="text-xs text-muted-foreground truncate">{project.type} • {new Date().getFullYear()}</p>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                        )}
+                    </TabsContent>
+                    <TabsContent value="events" className="mt-4">
+                        <div className="text-center py-8 text-muted-foreground">
+                            <p>No upcoming events.</p>
+                            <p className="text-xs">Plan a tour to see events here.</p>
+                        </div>
+                    </TabsContent>
+                     <TabsContent value="merch" className="mt-4">
+                        <div className="text-center py-8 text-muted-foreground">
+                            <p>No merchandise available.</p>
+                            <p className="text-xs">Merch drops coming soon!</p>
+                        </div>
                     </TabsContent>
                 </Tabs>
+
+                {releasedProjects.length > 0 && (
+                    <div className="space-y-4 mt-6">
+                        <h2 className="text-xl font-bold">Albums & EPs</h2>
+                        <div className="flex gap-4 overflow-x-auto pb-2 -mx-4 px-4">
+                            {releasedProjects.map((project, index) => (
+                                <div key={`${project.id}-${index}`} className="w-40 shrink-0 cursor-pointer" onClick={() => onNavigateToSingle(project)}>
+                                    <Image src={project.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl || ''} alt={project.title} width={160} height={160} className="w-40 h-40 object-cover rounded-md" />
+                                    <h3 className="font-bold mt-2 truncate">{project.title}</h3>
+                                    <p className="text-xs text-muted-foreground truncate">{project.type} • {new Date().getFullYear()}</p>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
             </div>
         </div>
     );
@@ -520,5 +532,3 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
 });
 
 export default AmplifyApp;
-
-    
