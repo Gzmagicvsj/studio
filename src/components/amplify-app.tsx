@@ -137,7 +137,7 @@ const AmplifySingleView = memo(function AmplifySingleView({
 
                 <div className="space-y-4">
                     {project.songs.map((song, index) => (
-                        <div key={song.id} className="grid grid-cols-[1fr_auto] items-center gap-4">
+                        <div key={`${song.id}-${index}`} className="grid grid-cols-[1fr_auto] items-center gap-4">
                             <div>
                                 <p className="font-semibold truncate">{song.title}</p>
                                 <p className="text-xs text-muted-foreground truncate">{persona.name}</p>
