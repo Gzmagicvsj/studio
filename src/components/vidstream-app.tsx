@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import Image from 'next/image';
@@ -350,7 +351,10 @@ const VidStreamApp = memo(function VidStreamApp({ persona, videos, followers, al
                 artistSong: req.playerSong.title,
             }));
         
-        return [...userVideosWithThumbnails, ...suggestedVideos, ...userGeneratedContent];
+        const all = [...userVideosWithThumbnails, ...userGeneratedContent, ...suggestedVideos];
+        // Remove duplicates by ID
+        const uniqueVideos = Array.from(new Map(all.map(item => [item.id, item])).values());
+        return uniqueVideos;
     }, [videos, allSyncRequests, persona.name]);
 
 

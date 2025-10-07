@@ -20,7 +20,7 @@ type Platform = "Apple Music" | "Amazon Music" | "YouTube Music" | "SoundCloud";
 interface MusicPlatformAppProps {
   platform: Platform;
   persona: ArtistPersona;
-  releasedSongs: Song[];
+  allSongs: (Song & { artist?: string })[];
   monthlyListeners: number;
 }
 
@@ -81,13 +81,15 @@ const formatNumber = (num: number) => {
     return num.toLocaleString();
 }
 
-const MusicPlatformApp = memo(function MusicPlatformApp({ platform, persona, releasedSongs, monthlyListeners }: MusicPlatformAppProps) {
+const MusicPlatformApp = memo(function MusicPlatformApp({ platform, persona, allSongs, monthlyListeners }: MusicPlatformAppProps) {
   const [currentView, setCurrentView] = useState<'home' | 'profile'>('home');
   const theme = platformThemes[platform];
 
   const popularSongs = useMemo(() => 
-    [...releasedSongs].sort((a, b) => (b.streams || 0) - (a.streams || 0))
-  , [releasedSongs]);
+    [...allSongs].sort((a, b) => (b.streams || 0) - (a.streams || 0))
+  , [allSongs]);
+  
+  const releasedSongs = useMemo(() => allSongs.filter(s => s.artist === persona.name), [allSongs, persona.name]);
 
   const artistImage = getPlaceholderImage('persona');
   
@@ -102,7 +104,7 @@ const MusicPlatformApp = memo(function MusicPlatformApp({ platform, persona, rel
             <div className={cn("gap-4", platform === 'SoundCloud' ? 'space-y-3' : 'grid grid-cols-2')}>
                 {popularSongs.slice(0, 4).map((song) => (
                     platform === 'SoundCloud' ? (
-                        <div key={song.title} className="flex items-center gap-3 cursor-pointer" onClick={() => setCurrentView('profile')}>
+                        <div key={song.id} className="flex items-center gap-3 cursor-pointer" onClick={() => setCurrentView('profile')}>
                              <Image 
                                 src={song.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl || ''}
                                 alt={song.title}
@@ -112,11 +114,11 @@ const MusicPlatformApp = memo(function MusicPlatformApp({ platform, persona, rel
                             />
                             <div>
                                 <p className="font-semibold text-sm truncate">{song.title}</p>
-                                <p className={cn("text-xs truncate", theme.secondaryText)}>{persona.name}</p>
+                                <p className={cn("text-xs truncate", theme.secondaryText)}>{song.artist || persona.name}</p>
                             </div>
                         </div>
                     ) : (
-                        <div key={song.title} className="cursor-pointer" onClick={() => setCurrentView('profile')}>
+                        <div key={song.id} className="cursor-pointer" onClick={() => setCurrentView('profile')}>
                             <Image 
                                 src={song.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl || ''}
                                 alt={song.title}
@@ -125,7 +127,7 @@ const MusicPlatformApp = memo(function MusicPlatformApp({ platform, persona, rel
                                 className="w-full h-auto object-cover rounded-md aspect-square"
                             />
                             <p className="font-semibold text-sm mt-1 truncate">{song.title}</p>
-                            <p className={cn("text-xs truncate", theme.secondaryText)}>{persona.name}</p>
+                            <p className={cn("text-xs truncate", theme.secondaryText)}>{song.artist || persona.name}</p>
                         </div>
                     )
                 ))}
@@ -189,8 +191,8 @@ const MusicPlatformApp = memo(function MusicPlatformApp({ platform, persona, rel
             <div>
                 <h2 className="text-xl font-bold mb-4">Popular</h2>
                 <div className="space-y-3">
-                {popularSongs.length > 0 ? popularSongs.map((song, index) => (
-                    <div key={song.title} className="flex items-center gap-4">
+                {releasedSongs.length > 0 ? releasedSongs.map((song, index) => (
+                    <div key={song.id} className="flex items-center gap-4">
                         <span className={cn("w-6 text-center", theme.secondaryText)}>{index + 1}</span>
                         <Image 
                             src={song.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl || ''}
@@ -257,7 +259,7 @@ const MusicPlatformApp = memo(function MusicPlatformApp({ platform, persona, rel
                             className="w-10 h-10 object-cover rounded-md"
                         />
                         <div className="flex-grow overflow-hidden">
-                            <p className="text-xs truncate text-gray-400">{persona.name}</p>
+                            <p className="text-xs truncate text-gray-400">{nowPlayingSong.artist || persona.name}</p>
                             <p className="text-sm font-semibold truncate">{nowPlayingSong.title}</p>
                             <Waveform className={theme.accent} />
                         </div>
@@ -276,7 +278,7 @@ const MusicPlatformApp = memo(function MusicPlatformApp({ platform, persona, rel
                             />
                             <div>
                                 <p className="text-sm font-semibold truncate">{nowPlayingSong.title}</p>
-                                <p className={cn("text-xs truncate", theme.secondaryText)}>{persona.name}</p>
+                                <p className={cn("text-xs truncate", theme.secondaryText)}>{nowPlayingSong.artist || persona.name}</p>
                             </div>
                          </div>
                           <Button size="icon" variant="ghost" className="text-white">
@@ -320,3 +322,5 @@ const MusicPlatformApp = memo(function MusicPlatformApp({ platform, persona, rel
 });
 
 export default MusicPlatformApp;
+
+    

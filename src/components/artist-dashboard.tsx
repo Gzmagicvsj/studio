@@ -89,6 +89,18 @@ const npcVideoTemplates = [
     { title: "Unboxing Tech with {song} in the background", channel: "TechReviews" },
 ];
 
+const npcSongs: (Song & { artist: string })[] = [
+  { id: 1001, title: 'Cybernetic Dreams', artist: 'Vex', genre: 'Synthwave', producer: 'Vex', duration: '3:45', streams: 15_234_567 },
+  { id: 1002, title: 'Starlight', artist: 'Luna', genre: 'Dream Pop', producer: 'Stardust', duration: '4:10', streams: 25_876_123 },
+  { id: 1003, title: 'Neon Pulse', artist: 'Vex', genre: 'Synthwave', producer: 'Vex', duration: '3:15', streams: 8_765_432 },
+  { id: 1004, title: 'Ocean Deep', artist: 'Luna', genre: 'Dream Pop', producer: 'Stardust', duration: '5:02', streams: 18_098_765 },
+  { id: 1005, title: 'Rogue AI', artist: 'Vex', genre: 'Synthwave', producer: 'Vex', duration: '2:55', streams: 5_123_456 },
+  { id: 1006, title: 'Galactic Tide', artist: 'Stellara', genre: 'Cosmic Funk', producer: 'Cosmo', duration: '3:30', streams: 12_345_678 },
+  { id: 1007, title: 'Sunset Drive', artist: 'Sunset Cruise', genre: 'Synthwave', producer: 'Horizon', duration: '4:05', streams: 22_987_654 },
+  { id: 1008, title: 'Midnight City', artist: 'M83', genre: 'Synthpop', producer: 'M83', duration: '5:25', streams: 987_654_321},
+];
+
+
 const createThumbnailUrl = (title: string) => {
     const cleanTitle = title ? title.replace(/-/g, ' ') : '';
     return `https://placehold.co/400x225/000000/FFFFFF/png?text=${encodeURIComponent(cleanTitle)}&font=lato`;
@@ -746,7 +758,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
   const handleCancelSubscription = useCallback(() => {
     toast({
         title: 'Partnership Ended',
-        description: `Your partnership with ${gameState.distributor} has been terminated. Your songs will remain on streaming platforms, but you will need a new distributor to release new music.`,
+        description: `Your partnership with ${gameState.distributor} has ended. Your songs will remain on streaming platforms.`,
     });
     setGameState(prev => ({
         ...prev,
@@ -1144,6 +1156,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
         case 'properties':
             return <PropertyMarket money={money} ownedProperties={ownedProperties} onBuyProperty={handleBuyProperty} />;
         case 'phone':
+            const allSongs = [...releasedSongs.map(s => ({...s, artist: persona.name})), ...npcSongs];
             return (
                 <div className="bg-black rounded-lg h-[700px] flex flex-col">
                     {currentApp === 'home' && <PhoneHomeScreen />}
@@ -1152,9 +1165,9 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                     {currentApp === 'vidstream' && <VidStreamApp persona={persona} videos={videos} followers={followers} allSyncRequests={syncRequests} />}
                     {currentApp === 'chirper' && <ChirperApp persona={persona} followers={followers} chirps={chirps} onNewChirp={handleNewChirp} />}
                     {currentApp === 'search' && <SearchApp />}
-                    {currentApp === 'amazonmusic' && <MusicPlatformApp platform="Amazon Music" persona={persona} releasedSongs={releasedSongs} monthlyListeners={monthlyListeners} />}
-                    {currentApp === 'youtubemusic' && <MusicPlatformApp platform="YouTube Music" persona={persona} releasedSongs={releasedSongs} monthlyListeners={monthlyListeners} />}
-                    {currentApp === 'soundcloud' && <MusicPlatformApp platform="SoundCloud" persona={persona} releasedSongs={releasedSongs} monthlyListeners={monthlyListeners} />}
+                    {currentApp === 'amazonmusic' && <MusicPlatformApp platform="Amazon Music" persona={persona} allSongs={allSongs} monthlyListeners={monthlyListeners} />}
+                    {currentApp === 'youtubemusic' && <MusicPlatformApp platform="YouTube Music" persona={persona} allSongs={allSongs} monthlyListeners={monthlyListeners} />}
+                    {currentApp === 'soundcloud' && <MusicPlatformApp platform="SoundCloud" persona={persona} allSongs={allSongs} monthlyListeners={monthlyListeners} />}
                 </div>
             );
         case 'artists':
@@ -1413,3 +1426,5 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
   );
 });
 export default ArtistDashboard;
+
+    
