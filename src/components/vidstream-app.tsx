@@ -46,14 +46,30 @@ const getPlaceholderImage = (id: string) => {
 
 const MusicLicenseInfo = ({ video, persona }: { video: Video, persona: ArtistPersona }) => {
     const isUserVideo = video.channel === persona.name;
-    const artistName = video.artistSong ? persona.name : video.channel;
-    const songTitle = video.artistSong || video.title;
+    const isInterview = video.channel === 'Amplify';
+    
+    let songTitle = video.artistSong || video.title;
+    let artistName = video.artistSong ? (video.channel === persona.name ? persona.name : video.channel) : persona.name;
+    let albumName = video.album || songTitle;
+    let licenses = video.licenses;
+
+    if (isInterview) {
+        songTitle = `Interview with ${persona.name}`;
+        artistName = 'Amplify';
+        albumName = 'Amplify Presents';
+    } else if (video.artistSong) { // UGC content
+        artistName = persona.name; // The song artist is the player
+        licenses = `${persona.name} (under license to ${video.channel})`
+    } else if (isUserVideo) { // Official Music Video
+        artistName = persona.name;
+    }
+
 
     return (
         <div className="bg-[#181818] p-3 rounded-lg text-sm space-y-3">
              <div className="flex items-center gap-4">
                 <Music className="w-6 h-6 text-zinc-400" />
-                <h3 className="font-bold text-lg">Music</h3>
+                <h3 className="font-bold text-lg">Music in this video</h3>
             </div>
             <Separator className="bg-zinc-700" />
             <div className="space-y-4 text-xs">
@@ -69,13 +85,13 @@ const MusicLicenseInfo = ({ video, persona }: { video: Video, persona: ArtistPer
                  <Separator className="bg-zinc-700" />
                 <div className="flex justify-between">
                     <span className="text-zinc-400">ALBUM</span>
-                    <span className="text-blue-400 font-semibold">{video.album || songTitle}</span>
+                    <span className="text-blue-400 font-semibold">{albumName}</span>
                 </div>
-                 {video.licenses && (<>
+                 {licenses && (<>
                     <Separator className="bg-zinc-700" />
                     <div className="flex flex-col gap-2">
                         <span className="text-zinc-400">LICENSES</span>
-                        <span className="text-blue-400 font-semibold text-right">{video.licenses}</span>
+                        <span className="text-blue-400 font-semibold text-right">{licenses}</span>
                     </div>
                 </>)}
             </div>
@@ -126,7 +142,7 @@ const VideoPlayerView = memo(function VideoPlayerView({ video, persona, subscrib
                             {video.artistSong && 'Listen now on Amplify!'}
                         </p>
                         <Separator className="bg-zinc-700 my-4" />
-                        {video.artistSong && <MusicLicenseInfo video={video} persona={persona} />}
+                        <MusicLicenseInfo video={video} persona={persona} />
                     </AccordionContent>
                   </AccordionItem>
                 </Accordion>
@@ -364,3 +380,5 @@ const VidStreamApp = memo(function VidStreamApp({ persona, videos, followers, al
 });
 
 export default VidStreamApp;
+
+    
