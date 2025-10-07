@@ -570,5 +570,3 @@ export default function MusicDistribution({ unreleasedSongs, unreleasedProjects,
     </Card>
   );
 }
-
-    
