@@ -438,7 +438,6 @@ const AmplifyHome = memo(function AmplifyHome({ persona, onNavigateToProfile, on
 
 const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledSongs, monthlyListeners, unreleasedProjects, currentDay }: AmplifyAppProps) {
   const [currentView, setCurrentView] = useState<'home' | 'profile' | 'playlist' | 'single'>('home');
-  const [selectedPlaylist, setSelectedPlaylist] = useState<Playlist | null>(null);
   const [selectedProject, setSelectedProject] = useState<ReleaseProject | Playlist | null>(null);
   const [selectedArtist, setSelectedArtist] = useState<string | null>(null);
 
@@ -448,7 +447,7 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
     setCurrentView('single');
   };
 
-  const handleNavigateToSingle = (project: ReleaseProject) => {
+  const handleNavigateToSingle = (project: ReleaseProject | Playlist) => {
     setSelectedProject(project);
     setCurrentView('single');
   };
@@ -465,7 +464,6 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
 
   const resetView = () => {
     setCurrentView('home');
-    setSelectedPlaylist(null);
     setSelectedProject(null);
     setSelectedArtist(null);
   };
@@ -493,16 +491,31 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
   
   const allProjects = useMemo(() => {
     const combinedProjects = [...unreleasedProjects, ...scheduledSongs, ...releasedProjects];
-    return Array.from(new Map(combinedProjects.map(p => [p.id, p])).values());
-  }, [unreleasedProjects, scheduledSongs, releasedProjects]);
+    const projectMap = new Map<number, ReleaseProject>();
+    combinedProjects.forEach(p => {
+      projectMap.set(p.id, p);
+    });
+
+    const singles: ReleaseProject[] = releasedSongs
+      .filter(song => !combinedProjects.some(proj => proj.songs.some(s => s.id === song.id)))
+      .map(song => ({
+        id: song.id,
+        title: song.title,
+        type: 'Single',
+        songs: [song],
+        coverArt: song.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl,
+      }));
+    
+    singles.forEach(s => projectMap.set(s.id, s));
+
+    return Array.from(projectMap.values());
+  }, [unreleasedProjects, scheduledSongs, releasedProjects, releasedSongs]);
 
 
   const renderContent = () => {
     switch (currentView) {
       case 'profile':
         return <AmplifyArtistProfile persona={persona} songs={releasedSongs} monthlyListeners={monthlyListeners} scheduledSongs={scheduledSongs} onNavigateToSingle={handleNavigateToSingle} allProjects={allProjects} releasedProjects={releasedProjects} onBack={resetView} />;
-      case 'playlist':
-        return selectedPlaylist && <AmplifyPlaylistView playlist={selectedPlaylist} onBack={resetView} />;
       case 'single':
         return selectedProject && <AmplifySingleView project={selectedProject} persona={persona} onBack={resetView} currentDay={currentDay} onNavigateToProfile={handleNavigateToProfile}/>;
       case 'home':
@@ -573,5 +586,3 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
 });
 
 export default AmplifyApp;
-
-    
