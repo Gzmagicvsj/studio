@@ -114,11 +114,20 @@ export type InterviewRequest = {
     message: string;
 };
 
+export type OnTheRadarRequest = {
+    id: number;
+    day?: number; // Day it is booked for
+    platform: 'On The Radar';
+    status: 'new' | 'accepted' | 'declined' | 'booked' | 'completed';
+    videoId?: number;
+    message: string;
+};
+
 import type { SocialPost } from "@/components/social-feed";
 import type { Chirp } from "@/components/chirper-app";
 
 export type RecentActivity = {
-    type: 'release' | 'video' | 'feature' | 'leak' | 'marketing' | 'sample' | 'interview';
+    type: 'release' | 'video' | 'feature' | 'leak' | 'marketing' | 'sample' | 'interview' | 'on-the-radar';
     day: number;
     name: string; // For marketing, this is the song title. For others, it's the item name.
     campaignType?: string; // e.g., 'social', 'playlist'
@@ -130,6 +139,7 @@ export interface GameState {
     releasedSongs: Song[];
     videos: Video[];
     interviews: InterviewRequest[];
+    onTheRadarRequests: OnTheRadarRequest[];
     currentDay: number;
     events: GameEvent[];
     featureRequests: FeatureRequest[];

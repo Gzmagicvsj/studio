@@ -2,10 +2,10 @@
 
 "use client";
 
-import { Guitar, Map, Users, ListMusic, CalendarCheck, Building, Smartphone, Film, Home as HomeIcon, AppWindow, Video as VideoIcon, Twitter, Handshake, Podcast, MoreHorizontal, Shield, BadgeCheck, XCircle, FileAudio, Search, Music2, Headphones, Cloud, Disc, Apple, Mail } from 'lucide-react';
+import { Guitar, Map, Users, ListMusic, CalendarCheck, Building, Smartphone, Film, Home as HomeIcon, AppWindow, Video as VideoIcon, Twitter, Handshake, Podcast, MoreHorizontal, Shield, BadgeCheck, XCircle, FileAudio, Search, Music2, Headphones, Cloud, Disc, Apple, Mail, Star } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import type { ArtistPersona, GameEvent, Property, ArtistStatus, ScheduledSong, GameState, Video, Song, CollaborationArtist, Chirp, FeatureRequest, RecentActivity, SyncRequest, SampleRequest, InterviewRequest } from '@/lib/types';
+import type { ArtistPersona, GameEvent, Property, ArtistStatus, ScheduledSong, GameState, Video, Song, CollaborationArtist, Chirp, FeatureRequest, RecentActivity, SyncRequest, SampleRequest, InterviewRequest, OnTheRadarRequest } from '@/lib/types';
 import MusicCreation from './music-creation';
 import TourManager from './tour-manager';
 import FanManagement from './fan-management';
@@ -89,7 +89,7 @@ const npcVideoTemplates = [
 
 
 const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, onStateChange }: ArtistDashboardProps) {
-  const [gameState, setGameState] = useState<GameState>({...initialState, followers: initialState.followers || 0, monthlyListeners: initialState.monthlyListeners || 0, featureRequests: initialState.featureRequests || [], syncRequests: initialState.syncRequests || [], sampleRequests: initialState.sampleRequests || [], interviews: initialState.interviews || [] });
+  const [gameState, setGameState] = useState<GameState>({...initialState, followers: initialState.followers || 0, monthlyListeners: initialState.monthlyListeners || 0, featureRequests: initialState.featureRequests || [], syncRequests: initialState.syncRequests || [], sampleRequests: initialState.sampleRequests || [], interviews: initialState.interviews || [], onTheRadarRequests: initialState.onTheRadarRequests || [] });
   const [collaborationArtists, setCollaborationArtists] = useState<CollaborationArtist[]>(initialCollaborationArtists);
   const { toast } = useToast();
   const [currentApp, setCurrentApp] = useState<'home' | 'stagegram' | 'amplify' | 'vidstream' | 'chirper' | 'search' | 'amazonmusic' | 'youtubemusic' | 'soundcloud'>('home');
@@ -211,6 +211,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 case 'leak': return boost + (1.2 * decay);
                 case 'sample': return boost + (1.8 * decay);
                 case 'interview': return boost + (2.5 * decay);
+                case 'on-the-radar': return boost + (3.5 * decay);
                 default: return boost;
             }
         }, 1);
@@ -248,6 +249,33 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
             }
             return interview;
         });
+
+        // --- On The Radar Completion ---
+        newGameState.onTheRadarRequests = (newGameState.onTheRadarRequests || []).map(request => {
+            if (request.status === 'booked' && newDay >= request.day) {
+                const videoId = Date.now() + Math.random();
+                const newPerformanceVideo: Video = {
+                    id: videoId,
+                    title: `On The Radar Presents: ${persona.name} (Live Performance)`,
+                    channel: 'On The Radar',
+                    views: 0,
+                    likes: 0,
+                    thumbnail: `https://picsum.photos/seed/otr-${request.id}/320/180`,
+                    comments: [],
+                };
+                newGameState.videos = [...newGameState.videos, newPerformanceVideo];
+                newGameState.recentActivity = [...(newGameState.recentActivity || []), { type: 'on-the-radar', day: newDay, name: 'On The Radar' }];
+                
+                toastsToShow.push({
+                    title: 'On The Radar Performance Live!',
+                    description: `Your live performance for On The Radar is now on VidStream.`,
+                });
+                
+                return { ...request, status: 'completed', videoId: videoId };
+            }
+            return request;
+        });
+
 
         // --- Release and Royalties Logic ---
         const songsToReleaseToday = newGameState.scheduledSongs.filter(s => s.releaseDay === newDay);
@@ -474,6 +502,22 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
             toastsToShow.push({
                 title: 'Interview Request!',
                 description: `Amplify wants to interview you! Check the Media Center.`,
+            });
+        }
+
+        // --- Random On The Radar Invitation ---
+        const hasPendingOnTheRadar = (newGameState.onTheRadarRequests || []).some(i => i.status === 'new');
+        if (!hasPendingOnTheRadar && newGameState.artistStatus === 'Rising Star' && Math.random() < 0.15) { // 15% chance for rising stars
+            const newOnTheRadarRequest: OnTheRadarRequest = {
+                id: Date.now() + 1,
+                platform: 'On The Radar',
+                status: 'new',
+                message: `On The Radar wants to feature you in a live performance session! This is a big deal.`
+            };
+            newGameState.onTheRadarRequests = [newOnTheRadarRequest, ...newGameState.onTheRadarRequests];
+            toastsToShow.push({
+                title: 'On The Radar Invite!',
+                description: `You've been invited to perform for On The Radar! Check the Media Center.`,
             });
         }
 
@@ -786,12 +830,44 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
         }
     }, [gameState.interviews, gameState.currentDay, toast]);
 
-  const { songs, releasedSongs, videos, interviews, currentDay, events, money, ownedProperties, followers, monthlyListeners, artistStatus, scheduledSongs, socialPosts, chirps, buzz, featureRequests, syncRequests, sampleRequests, distributor, distributorSubscriptionEndDay } = gameState;
+    const handleOnTheRadarRequestResponse = useCallback((requestId: number, response: 'accepted' | 'declined') => {
+        const request = gameState.onTheRadarRequests.find(r => r.id === requestId);
+        if (!request) return;
+
+        if (response === 'accepted') {
+            const bookedPerformance: OnTheRadarRequest = {
+                ...request,
+                status: 'booked',
+                day: gameState.currentDay + 5, // Performance happens in 5 days
+            };
+            setGameState(prev => ({
+                ...prev,
+                onTheRadarRequests: prev.onTheRadarRequests.map(r => r.id === requestId ? bookedPerformance : r),
+            }));
+            toast({
+                title: 'On The Radar Accepted!',
+                description: `You're scheduled to perform for On The Radar in 5 days. It will appear on VidStream after.`,
+            });
+        } else {
+             setGameState(prev => ({
+                ...prev,
+                onTheRadarRequests: prev.onTheRadarRequests.map(r => r.id === requestId ? { ...r, status: 'declined' } : r),
+            }));
+             toast({
+                title: 'On The Radar Declined',
+                description: `You've declined the performance for On The Radar.`,
+                variant: 'destructive'
+            });
+        }
+    }, [gameState.onTheRadarRequests, gameState.currentDay, toast]);
+
+  const { songs, releasedSongs, videos, interviews, onTheRadarRequests, currentDay, events, money, ownedProperties, followers, monthlyListeners, artistStatus, scheduledSongs, socialPosts, chirps, buzz, featureRequests, syncRequests, sampleRequests, distributor, distributorSubscriptionEndDay } = gameState;
   const newEventCount = events.filter(e => e.status === 'new').length;
   const newFeatRequestCount = featureRequests.filter(r => r.status === 'new').length;
   const newSyncRequestCount = syncRequests.filter(r => r.status === 'pending').length;
   const newSampleRequestCount = sampleRequests.filter(r => r.status === 'pending').length;
   const newInterviewRequestCount = interviews.filter(r => r.status === 'new').length;
+  const newOnTheRadarRequestCount = onTheRadarRequests.filter(r => r.status === 'new').length;
   const [activeTab, setActiveTab] = useState('home');
 
   useEffect(() => {
@@ -880,7 +956,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                  <Button onClick={() => setActiveTab('interviews')} className="w-full justify-start relative">
                     <Podcast className="mr-2 h-4 w-4" />
                     Media Center
-                    {newInterviewRequestCount > 0 && <span className="absolute top-1 right-1 flex h-3 w-3"><span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span><span className="relative inline-flex rounded-full h-3 w-3 bg-primary"></span></span>}
+                    {(newInterviewRequestCount + newOnTheRadarRequestCount) > 0 && <span className="absolute top-1 right-1 flex h-3 w-3"><span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span><span className="relative inline-flex rounded-full h-3 w-3 bg-primary"></span></span>}
                 </Button>
                 <Button onClick={() => setActiveTab('rights')} className="w-full justify-start relative">
                     <Shield className="mr-2 h-4 w-4" />
@@ -1053,78 +1129,134 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
         case 'interviews':
              const pendingInterviews = interviews.filter(i => i.status === 'new');
              const completedInterviews = interviews.filter(i => i.status === 'completed');
+             const pendingOnTheRadar = onTheRadarRequests.filter(r => r.status === 'new');
+             const completedOnTheRadar = onTheRadarRequests.filter(r => r.status === 'completed');
             return (
                 <Card>
                     <CardHeader>
                         <CardTitle>Media Center</CardTitle>
-                        <CardDescription>Manage your interview requests and media appearances.</CardDescription>
+                        <CardDescription>Manage your media appearances and special invitations.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                        <Tabs defaultValue="requests">
+                        <Tabs defaultValue="interviews">
                             <TabsList className="grid w-full grid-cols-2">
-                                <TabsTrigger value="requests"><Mail className="w-4 h-4 mr-2"/>Requests <Badge className="ml-2">{pendingInterviews.length}</Badge></TabsTrigger>
-                                <TabsTrigger value="completed"><CalendarCheck className="w-4 h-4 mr-2"/>Completed</TabsTrigger>
+                                <TabsTrigger value="interviews"><Podcast className="w-4 h-4 mr-2"/>Interviews <Badge variant="secondary" className="ml-2">{pendingInterviews.length}</Badge></TabsTrigger>
+                                <TabsTrigger value="ontheradar"><Star className="w-4 h-4 mr-2"/>On The Radar <Badge variant="secondary" className="ml-2">{pendingOnTheRadar.length}</Badge></TabsTrigger>
                             </TabsList>
-                            <TabsContent value="requests" className="mt-4">
-                                {pendingInterviews.length > 0 ? pendingInterviews.map(request => (
-                                    <Card key={request.id} className="p-4">
-                                        <div className="flex items-start gap-4">
-                                            <Avatar className="w-12 h-12">
-                                                <AvatarImage src="https://storage.googleapis.com/genkit-assets/stagemaster-amplify-logo-new.png" alt="Amplify" />
-                                                <AvatarFallback>A</AvatarFallback>
-                                            </Avatar>
-                                            <div className="flex-grow">
-                                                <h3 className="font-bold">Amplify Interview Request</h3>
-                                                <p className="text-sm my-2 p-2 bg-muted/50 rounded-md">"{request.message}"</p>
+                            <TabsContent value="interviews" className="mt-4">
+                                 <Card>
+                                    <CardHeader>
+                                        <CardTitle>Amplify Interviews</CardTitle>
+                                    </CardHeader>
+                                    <CardContent>
+                                        {pendingInterviews.length > 0 ? pendingInterviews.map(request => (
+                                            <Card key={request.id} className="p-4 mb-4">
+                                                <div className="flex items-start gap-4">
+                                                    <Avatar className="w-12 h-12">
+                                                        <AvatarImage src="https://storage.googleapis.com/genkit-assets/stagemaster-amplify-logo-new.png" alt="Amplify" />
+                                                        <AvatarFallback>A</AvatarFallback>
+                                                    </Avatar>
+                                                    <div className="flex-grow">
+                                                        <h3 className="font-bold">Amplify Interview Request</h3>
+                                                        <p className="text-sm my-2 p-2 bg-muted/50 rounded-md">"{request.message}"</p>
+                                                    </div>
+                                                </div>
+                                                <div className="flex justify-end gap-2 mt-2">
+                                                    <Button size="sm" variant="outline" onClick={() => handleInterviewRequestResponse(request.id, 'declined')}>Decline</Button>
+                                                    <Button size="sm" onClick={() => handleInterviewRequestResponse(request.id, 'accepted')}>Accept</Button>
+                                                </div>
+                                            </Card>
+                                        )) : (
+                                            <div className="text-center py-8 text-muted-foreground">
+                                                <p>No incoming interview requests.</p>
+                                                <p className="text-xs">Increase your buzz to get noticed!</p>
                                             </div>
-                                        </div>
-                                        <div className="flex justify-end gap-2 mt-2">
-                                            <Button size="sm" variant="outline" onClick={() => handleInterviewRequestResponse(request.id, 'declined')}>Decline</Button>
-                                            <Button size="sm" onClick={() => handleInterviewRequestResponse(request.id, 'accepted')}>Accept</Button>
-                                        </div>
-                                    </Card>
-                                )) : (
-                                    <div className="text-center py-8 text-muted-foreground">
-                                        <p>No incoming interview requests.</p>
-                                        <p className="text-xs">Increase your buzz to get noticed!</p>
-                                    </div>
-                                )}
+                                        )}
+                                        {completedInterviews.length > 0 && (
+                                            <div>
+                                                <h4 className="font-bold mb-2">Completed</h4>
+                                                <Table>
+                                                    <TableBody>
+                                                        {completedInterviews.map(interview => (
+                                                            <TableRow key={interview.id}>
+                                                                <TableCell>{interview.platform}</TableCell>
+                                                                <TableCell><Badge>Completed</Badge></TableCell>
+                                                                <TableCell className="text-right">
+                                                                    <Button variant="outline" size="sm" onClick={() => {
+                                                                        const video = videos.find(v => v.id === interview.videoId);
+                                                                        if (video) {
+                                                                            setActiveTab('phone');
+                                                                            setCurrentApp('vidstream');
+                                                                        }
+                                                                    }}>
+                                                                        Watch on VidStream
+                                                                    </Button>
+                                                                </TableCell>
+                                                            </TableRow>
+                                                        ))}
+                                                    </TableBody>
+                                                </Table>
+                                            </div>
+                                        )}
+                                    </CardContent>
+                                 </Card>
                             </TabsContent>
-                            <TabsContent value="completed" className="mt-4">
-                                 {completedInterviews.length > 0 ? (
-                                     <Table>
-                                        <TableHeader>
-                                            <TableRow>
-                                                <TableHead>Platform</TableHead>
-                                                <TableHead>Status</TableHead>
-                                                <TableHead className="text-right">Action</TableHead>
-                                            </TableRow>
-                                        </TableHeader>
-                                        <TableBody>
-                                            {completedInterviews.map(interview => (
-                                                <TableRow key={interview.id}>
-                                                    <TableCell>{interview.platform}</TableCell>
-                                                    <TableCell><Badge>Completed</Badge></TableCell>
-                                                    <TableCell className="text-right">
-                                                        <Button variant="outline" size="sm" onClick={() => {
-                                                            const video = videos.find(v => v.id === interview.videoId);
-                                                            if (video) {
-                                                                setActiveTab('phone');
-                                                                setCurrentApp('vidstream');
-                                                            }
-                                                        }}>
-                                                            Watch on VidStream
-                                                        </Button>
-                                                    </TableCell>
-                                                </TableRow>
-                                            ))}
-                                        </TableBody>
-                                    </Table>
-                                 ) : (
-                                     <div className="text-center py-8 text-muted-foreground">
-                                        <p>No completed interviews yet.</p>
-                                    </div>
-                                 )}
+                            <TabsContent value="ontheradar" className="mt-4">
+                                <Card>
+                                    <CardHeader>
+                                        <CardTitle>On The Radar Performances</CardTitle>
+                                    </CardHeader>
+                                    <CardContent>
+                                        {pendingOnTheRadar.length > 0 ? pendingOnTheRadar.map(request => (
+                                            <Card key={request.id} className="p-4 mb-4">
+                                                <div className="flex items-start gap-4">
+                                                    <Avatar className="w-12 h-12 bg-red-500 flex items-center justify-center">
+                                                        <Star className="text-white" />
+                                                    </Avatar>
+                                                    <div className="flex-grow">
+                                                        <h3 className="font-bold">On The Radar Invite</h3>
+                                                        <p className="text-sm my-2 p-2 bg-muted/50 rounded-md">"{request.message}"</p>
+                                                    </div>
+                                                </div>
+                                                <div className="flex justify-end gap-2 mt-2">
+                                                    <Button size="sm" variant="outline" onClick={() => handleOnTheRadarRequestResponse(request.id, 'declined')}>Decline</Button>
+                                                    <Button size="sm" onClick={() => handleOnTheRadarRequestResponse(request.id, 'accepted')}>Accept</Button>
+                                                </div>
+                                            </Card>
+                                        )) : (
+                                            <div className="text-center py-8 text-muted-foreground">
+                                                <p>No invitations right now.</p>
+                                                <p className="text-xs">Keep growing your fanbase to get noticed!</p>
+                                            </div>
+                                        )}
+                                         {completedOnTheRadar.length > 0 && (
+                                            <div>
+                                                <h4 className="font-bold mb-2">Completed Performances</h4>
+                                                <Table>
+                                                    <TableBody>
+                                                        {completedOnTheRadar.map(request => (
+                                                            <TableRow key={request.id}>
+                                                                <TableCell>{request.platform}</TableCell>
+                                                                <TableCell><Badge>Completed</Badge></TableCell>
+                                                                <TableCell className="text-right">
+                                                                    <Button variant="outline" size="sm" onClick={() => {
+                                                                        const video = videos.find(v => v.id === request.videoId);
+                                                                        if (video) {
+                                                                            setActiveTab('phone');
+                                                                            setCurrentApp('vidstream');
+                                                                        }
+                                                                    }}>
+                                                                        Watch on VidStream
+                                                                    </Button>
+                                                                </TableCell>
+                                                            </TableRow>
+                                                        ))}
+                                                    </TableBody>
+                                                </Table>
+                                            </div>
+                                        )}
+                                    </CardContent>
+                                </Card>
                             </TabsContent>
                         </Tabs>
                     </CardContent>
@@ -1239,7 +1371,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
               <NavLink value="video" icon={VideoIcon}>Video</NavLink>
               <NavLink value="distribution" icon={ListMusic}>Release</NavLink>
               <NavLink value="tour" icon={Map}>Tour</NavLink>
-              <NavLink value="more" icon={MoreHorizontal} notificationCount={newSyncRequestCount + newSampleRequestCount + newInterviewRequestCount}>More</NavLink>
+              <NavLink value="more" icon={MoreHorizontal} notificationCount={newSyncRequestCount + newSampleRequestCount + newInterviewRequestCount + newOnTheRadarRequestCount}>More</NavLink>
           </div>
       </footer>
     </Tabs>
@@ -1248,6 +1380,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
 export default ArtistDashboard;
 
     
+
 
 
 

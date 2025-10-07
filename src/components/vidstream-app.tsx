@@ -3,7 +3,7 @@
 "use client";
 
 import Image from 'next/image';
-import { ThumbsUp, MessageCircle, ChevronDown, User, Search, Home, Clapperboard, ChevronLeft, MoreHorizontal, Music } from 'lucide-react';
+import { ThumbsUp, MessageCircle, ChevronDown, User, Search, Home, Clapperboard, ChevronLeft, MoreHorizontal, Music, Star } from 'lucide-react';
 import { Button } from './ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { Separator } from './ui/separator';
@@ -48,6 +48,7 @@ const getPlaceholderImage = (id: string) => {
 const MusicLicenseInfo = ({ video, persona }: { video: Video, persona: ArtistPersona }) => {
     const isUserVideo = video.channel === persona.name;
     const isInterview = video.channel === 'Amplify';
+    const isOnTheRadar = video.channel === 'On The Radar';
     
     let songTitle = video.artistSong || video.title;
     let artistName = video.artistSong ? (video.channel === persona.name ? persona.name : video.channel) : persona.name;
@@ -58,6 +59,10 @@ const MusicLicenseInfo = ({ video, persona }: { video: Video, persona: ArtistPer
         songTitle = `Interview with ${persona.name}`;
         artistName = 'Amplify';
         albumName = 'Amplify Presents';
+    } else if (isOnTheRadar) {
+        songTitle = `Live Performance by ${persona.name}`;
+        artistName = 'On The Radar';
+        albumName = 'On The Radar Sessions';
     } else if (video.artistSong) { // UGC content
         artistName = persona.name; // The song artist is the player
         licenses = `${persona.name} (under license to ${video.channel})`
@@ -119,6 +124,20 @@ const VideoPlayerView = memo(function VideoPlayerView({ video, persona, subscrib
     
     const videoTitle = video.title;
 
+    const getChannelAvatar = (channel: string) => {
+        if (channel === persona.name) return getPlaceholderImage('persona')?.imageUrl;
+        if (channel === 'Amplify') return "https://storage.googleapis.com/genkit-assets/stagemaster-amplify-logo-new.png";
+        if (channel === 'On The Radar') return "https://picsum.photos/seed/ontheradarlogo/150/150";
+        return `https://i.pravatar.cc/150?u=${channel}`;
+    };
+
+    const getChannelSubscribers = (channel: string) => {
+        if (channel === persona.name) return subscribers;
+        if (channel === 'Amplify') return 5_000_000;
+        if (channel === 'On The Radar') return 2_500_000;
+        return 1200000;
+    }
+
     return (
         <div className="flex-grow overflow-y-auto bg-black">
             {/* Video Player */}
@@ -139,7 +158,7 @@ const VideoPlayerView = memo(function VideoPlayerView({ video, persona, subscrib
                     <AccordionContent className="pt-2">
                         <p className="text-sm text-zinc-400 font-semibold">{formatNumber(video.views)} views</p>
                         <p className="text-sm text-white mt-2">
-                             {video.artistSong ? `Check out this awesome video by ${video.channel} featuring the song "${video.artistSong}"!` : video.channel === 'Amplify' ? `Watch the full interview with ${persona.name} now.` : `Official music video for "${video.title}" by ${video.channel}.`}
+                             {video.artistSong ? `Check out this awesome video by ${video.channel} featuring the song "${video.artistSong}"!` : (video.channel === 'Amplify' || video.channel === 'On The Radar') ? `Watch the full session with ${persona.name} now.` : `Official music video for "${video.title}" by ${video.channel}.`}
                             {video.artistSong && 'Listen now on Amplify!'}
                         </p>
                         <Separator className="bg-zinc-700 my-4" />
@@ -152,12 +171,12 @@ const VideoPlayerView = memo(function VideoPlayerView({ video, persona, subscrib
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                         <Avatar className="w-10 h-10">
-                            <AvatarImage src={isUserVideo ? getPlaceholderImage('persona')?.imageUrl : (video.channel === 'Amplify' ? "https://storage.googleapis.com/genkit-assets/stagemaster-amplify-logo-new.png" : `https://i.pravatar.cc/150?u=${video.channel}`)} alt={video.channel} />
+                            <AvatarImage src={getChannelAvatar(video.channel)} alt={video.channel} />
                             <AvatarFallback>{video.channel.charAt(0)}</AvatarFallback>
                         </Avatar>
                         <div>
                             <p className="font-semibold text-white">{video.channel}</p>
-                            <p className="text-xs text-zinc-400">{formatNumber(isUserVideo ? subscribers : video.channel === 'Amplify' ? 5_000_000 : 1200000)} subscribers</p>
+                            <p className="text-xs text-zinc-400">{formatNumber(getChannelSubscribers(video.channel))} subscribers</p>
                         </div>
                     </div>
                     <Button size="sm" className="bg-white text-black rounded-full px-4 text-sm h-8 hover:bg-zinc-200">Subscribe</Button>
@@ -263,6 +282,13 @@ const ChannelView = memo(function ChannelView({ persona, videos, followers, onVi
 
 const HomeView = memo(function HomeView({ allVideos, persona, onVideoSelect }: { allVideos: Video[], persona: ArtistPersona, onVideoSelect: (video: Video) => void }) {
     
+     const getChannelAvatar = (channel: string) => {
+        if (channel === persona.name) return getPlaceholderImage('persona')?.imageUrl;
+        if (channel === 'Amplify') return "https://storage.googleapis.com/genkit-assets/stagemaster-amplify-logo-new.png";
+        if (channel === 'On The Radar') return "https://picsum.photos/seed/ontheradarlogo/150/150";
+        return `https://i.pravatar.cc/150?u=${channel}`;
+    };
+
     return (
         <div className="p-3 space-y-4">
             {allVideos.length === 0 && (
@@ -276,7 +302,7 @@ const HomeView = memo(function HomeView({ allVideos, persona, onVideoSelect }: {
                     <Image src={item.thumbnail} width={400} height={225} alt={item.title} className="w-full h-auto rounded-lg object-cover aspect-video" />
                     <div className="flex gap-3 mt-2">
                         <Avatar className="w-9 h-9">
-                            <AvatarImage src={item.channel === persona.name ? getPlaceholderImage('persona')?.imageUrl : (item.channel === 'Amplify' ? "https://storage.googleapis.com/genkit-assets/stagemaster-amplify-logo-new.png" : `https://i.pravatar.cc/150?u=${item.channel}`)} alt={item.channel} />
+                            <AvatarImage src={getChannelAvatar(item.channel)} alt={item.channel} />
                             <AvatarFallback>{item.channel.charAt(0)}</AvatarFallback>
                         </Avatar>
                         <div>
