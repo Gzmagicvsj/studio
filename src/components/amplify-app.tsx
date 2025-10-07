@@ -98,66 +98,72 @@ const AmplifySingleView = memo(function AmplifySingleView({
     }, [project.songs]);
 
     return (
-        <div className="h-full overflow-y-auto">
-            <div className="relative h-72">
+        <div className="h-full overflow-y-auto bg-gradient-to-b from-primary/50 to-background">
+            <div className="relative h-80 flex flex-col justify-between p-4">
                 <Image
                     src={project.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl || ''}
                     alt={project.title}
-                    className="object-cover w-full h-full"
+                    className="object-cover w-full h-full absolute inset-0 -z-10 opacity-30"
                     fill
                 />
-                <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#121212]" />
-                <Button onClick={onBack} variant="ghost" size="icon" className="absolute top-4 left-4 bg-black/30 hover:bg-black/50 rounded-full">
-                    <ArrowLeft className="w-5 h-5" />
-                </Button>
-            </div>
-            <div className="p-4 space-y-6 -mt-16 relative">
-                 <h1 className="text-4xl font-bold">{project.title}</h1>
-                 <p className="text-sm text-zinc-300">
-                    {project.type} • {new Date().getFullYear()}
-                </p>
+                 <div className="absolute inset-0 bg-gradient-to-t from-background via-background/80 to-transparent -z-10" />
 
-                <div className="flex items-center gap-4">
-                    <Image
+                <div className="flex justify-between items-center">
+                    <Button onClick={onBack} variant="ghost" size="icon" className="bg-black/30 hover:bg-black/50 rounded-full">
+                        <ArrowLeft className="w-5 h-5" />
+                    </Button>
+                </div>
+                <div className="flex items-end gap-4">
+                     <Image
                         src={project.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl || ''}
                         alt={project.title}
-                        width={40} height={40} className="w-10 h-10 object-cover"
+                        width={128} height={128} className="w-32 h-32 object-cover rounded-md shadow-2xl"
                     />
-                    <div className="flex items-center gap-5 text-zinc-400">
-                        <Plus className="w-6 h-6" />
-                        <Download className="w-6 h-6" />
-                        <MoreHorizontal className="w-6 h-6" />
+                    <div>
+                        <h1 className="text-2xl font-bold">{project.title}</h1>
+                        <div className="flex items-center gap-2 mt-2">
+                            <Avatar className="w-6 h-6">
+                                {artistImage && <AvatarImage src={artistImage.imageUrl} alt={persona.name} />}
+                                <AvatarFallback>{persona.name.charAt(0)}</AvatarFallback>
+                            </Avatar>
+                            <p className="font-semibold text-sm">{persona.name}</p>
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-1">
+                            {project.type} • {new Date().getFullYear()} • {project.songs.length} songs, {totalDuration} min
+                        </p>
                     </div>
-                    <div className="flex-grow flex justify-end items-center gap-4">
-                        <Button size="icon" className="w-14 h-14 bg-green-500 hover:bg-green-600 rounded-full shadow-lg">
-                            <Play className="w-7 h-7 text-black fill-black" />
+                </div>
+            </div>
+
+            <div className="p-4 space-y-4 relative">
+                <div className="flex items-center gap-4">
+                    <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-foreground">
+                        <Heart className="w-6 h-6" />
+                    </Button>
+                    <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-foreground">
+                        <Download className="w-6 h-6" />
+                    </Button>
+                    <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-foreground">
+                        <MoreHorizontal className="w-6 h-6" />
+                    </Button>
+                     <div className="flex-grow flex justify-end">
+                        <Button size="icon" className="w-14 h-14 bg-primary text-black hover:bg-primary/90 rounded-full shadow-lg shadow-primary/30">
+                            <Play className="w-7 h-7 fill-black" />
                         </Button>
                     </div>
                 </div>
+                
 
-                <div className="space-y-4">
+                <div className="space-y-2 pt-2">
                     {project.songs.map((song, index) => (
-                        <div key={`${song.id}-${index}`} className="grid grid-cols-[1fr_auto] items-center gap-4">
+                        <div key={`${song.id}-${index}`} className="grid grid-cols-[1fr_auto] items-center gap-4 py-2">
                             <div>
                                 <p className="font-semibold truncate">{song.title}</p>
-                                <p className="text-xs text-muted-foreground truncate">{persona.name}</p>
+                                <p className="text-sm text-muted-foreground truncate">{persona.name}</p>
                             </div>
                             <MoreHorizontal className="w-5 h-5 text-muted-foreground" />
                         </div>
                     ))}
-                </div>
-
-                <div>
-                    <p className="text-sm">{releaseDate}</p>
-                    <p className="text-xs text-zinc-400">{project.songs.length} {project.songs.length > 1 ? 'nummers' : 'nummer'} • {totalDuration} min</p>
-                </div>
-                
-                 <div className="flex items-center gap-3 cursor-pointer">
-                    <Avatar className="w-10 h-10">
-                        {artistImage && <AvatarImage src={artistImage.imageUrl} alt={persona.name} />}
-                        <AvatarFallback>{persona.name.charAt(0)}</AvatarFallback>
-                    </Avatar>
-                    <p className="font-semibold">{persona.name}</p>
                 </div>
             </div>
         </div>
@@ -167,8 +173,8 @@ const AmplifySingleView = memo(function AmplifySingleView({
 
 const AmplifyPlaylistView = memo(function AmplifyPlaylistView({ playlist, onBack }: { playlist: Playlist, onBack: () => void }) {
     return (
-        <div className="p-4 space-y-6">
-            <div className="relative h-60 w-full flex flex-col justify-end p-4 bg-gradient-to-b from-purple-800 to-black/80">
+        <div className="p-4 space-y-6 bg-gradient-to-b from-primary/30 to-background h-full overflow-y-auto">
+            <div className="relative h-60 w-full flex flex-col justify-end items-center p-4 text-center">
                 <Button onClick={onBack} variant="ghost" size="icon" className="absolute top-2 left-2 bg-black/30 hover:bg-black/50">
                     <ArrowLeft className="w-5 h-5" />
                 </Button>
@@ -176,39 +182,38 @@ const AmplifyPlaylistView = memo(function AmplifyPlaylistView({ playlist, onBack
                     <Image
                         src={playlist.image.imageUrl}
                         alt={playlist.name}
-                        className="object-cover w-full h-full absolute inset-0 -z-10"
-                        fill
+                        className="object-cover shadow-2xl"
+                        width={160}
+                        height={160}
                     />
                 )}
-                <div className="space-y-2">
-                    <h1 className="text-4xl font-bold text-white">{playlist.name}</h1>
+                <div className="space-y-2 mt-4">
+                    <h1 className="text-2xl font-bold text-white">{playlist.name}</h1>
                     {playlist.description && <p className="text-sm text-white/80">{playlist.description}</p>}
                      <p className="text-xs text-white/60">{playlist.songs.length} songs</p>
                 </div>
             </div>
 
-             <div className="flex items-center">
-                <Button size="icon" className="w-14 h-14 bg-green-500 hover:bg-green-600 rounded-full shadow-lg">
-                    <Play className="w-7 h-7 text-black fill-black" />
+             <div className="flex items-center justify-between">
+                <div className="flex items-center text-muted-foreground gap-2">
+                    <Button variant="ghost" size="icon"><Plus className="w-6 h-6" /></Button>
+                    <Button variant="ghost" size="icon"><Download className="w-6 h-6" /></Button>
+                    <Button variant="ghost" size="icon"><MoreHorizontal className="w-6 h-6" /></Button>
+                </div>
+                <Button size="icon" className="w-14 h-14 bg-primary text-black hover:bg-primary/90 rounded-full shadow-lg shadow-primary/30">
+                    <Play className="w-7 h-7 fill-black" />
                 </Button>
             </div>
 
             <div className="space-y-2">
-                 <div className="grid grid-cols-[2rem_1fr_2fr_5rem] items-center gap-4 px-2 text-xs text-muted-foreground border-b border-zinc-700 pb-2">
-                    <span className="text-center">#</span>
-                    <span>Title</span>
-                    <span>Album</span>
-                    <Clock className="w-4 h-4" />
-                </div>
                 {playlist.songs.map((song, index) => (
-                    <div key={`${song.id}-${song.title}`} className="grid grid-cols-[2rem_1fr_2fr_5rem] items-center gap-4 hover:bg-[#2a2a2a] p-2 rounded-md cursor-pointer text-sm">
-                        <span className="w-6 text-center text-muted-foreground">{index + 1}</span>
+                    <div key={`${song.id}-${song.title}`} className="flex items-center gap-4 hover:bg-muted/50 p-2 rounded-md cursor-pointer text-sm">
+                        <Image src={playlist.image?.imageUrl || ''} alt={song.album} width={40} height={40} className="w-10 h-10 object-cover rounded-sm" />
                         <div className="flex-grow truncate">
-                            <p className="font-semibold truncate">{song.title}</p>
+                            <p className="font-semibold truncate text-foreground">{song.title}</p>
                             <p className="text-xs text-muted-foreground truncate">{song.artist}</p>
                         </div>
-                         <p className="text-xs text-muted-foreground truncate">{song.album}</p>
-                        <span className="text-sm text-muted-foreground">{song.duration}</span>
+                        <MoreHorizontal className="w-5 h-5 text-muted-foreground"/>
                     </div>
                 ))}
             </div>
@@ -230,11 +235,11 @@ const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs
             .map(p => {
                 const releasedSongsInProject = p.songs.filter(s => releasedSongIds.has(s.id));
                 const originalProject = allProjects.find(ap => ap.id === p.id);
-                const allSongsInProjectReleased = originalProject && releasedSongsInProject.length === originalProject.songs.length;
+                const allSongsInProjectReleased = originalProject && releasedSongsInProject.length > 0 && releasedSongsInProject.length === originalProject.songs.length;
                 
                 return { ...p, songs: releasedSongsInProject, allSongsReleased: allSongsInProjectReleased };
             })
-            .filter(p => p.type !== 'Single' && p.songs.length > 0 && p.allSongsReleased);
+            .filter(p => p.songs.length > 0 && p.allSongsReleased);
         
         const projectIds = new Set();
         return projectsWithReleasedSongs.filter(p => {
@@ -246,7 +251,7 @@ const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs
 
 
     return (
-        <div className="h-full overflow-y-auto">
+        <div className="h-full overflow-y-auto bg-gradient-to-b from-primary/30 to-background">
             <div className="relative h-72">
                 {artistImage && (
                     <Image
@@ -256,7 +261,7 @@ const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs
                         fill
                     />
                 )}
-                <div className="absolute inset-0 bg-gradient-to-b from-transparent to-[#121212]" />
+                <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-background" />
                 <Button onClick={onBack} variant="ghost" size="icon" className="absolute top-4 left-4 bg-black/30 hover:bg-black/50 rounded-full">
                     <ArrowLeft className="w-5 h-5" />
                 </Button>
@@ -266,22 +271,16 @@ const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs
             </div>
 
             <div className="p-4 space-y-6">
-                 <p className="text-sm text-zinc-300">{formatNumber(monthlyListeners)} monthly listeners</p>
+                 <p className="text-sm text-muted-foreground">{formatNumber(monthlyListeners)} monthly listeners</p>
                 
                 <div className="flex items-center gap-4">
-                    <Button variant="outline" className="rounded-full border-zinc-400 text-white h-8 px-4 text-sm">Follow</Button>
-                    <MoreHorizontal className="w-6 h-6 text-zinc-400" />
+                    <Button variant="outline" className="rounded-full border-muted-foreground text-foreground h-8 px-4 text-sm">Follow</Button>
+                    <MoreHorizontal className="w-6 h-6 text-muted-foreground" />
                     <div className="flex-grow flex justify-end">
-                        <Button size="icon" className="w-14 h-14 bg-green-500 hover:bg-green-600 rounded-full shadow-lg">
-                            <Play className="w-7 h-7 text-black fill-black ml-1" />
+                        <Button size="icon" className="w-14 h-14 bg-primary text-black hover:bg-primary/90 rounded-full shadow-lg shadow-primary/30">
+                            <Play className="w-7 h-7 fill-black ml-1" />
                         </Button>
                     </div>
-                </div>
-
-                <div className="flex gap-6 border-b border-transparent">
-                    <button className="text-base font-bold pb-2 border-b-2 border-green-500 text-white">Music</button>
-                    <button className="text-base font-bold pb-2 text-zinc-400">Events</button>
-                    <button className="text-base font-bold pb-2 text-zinc-400">Merch</button>
                 </div>
                 
                 <div className="space-y-4">
@@ -290,19 +289,19 @@ const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs
                         popularSongs.slice(0, 4).map((song, index) => {
                             const project = findProjectForSong(song.id);
                             return (
-                                <div key={`${song.id}-${index}`} className="flex items-center gap-4 hover:bg-[#2a2a2a] p-2 rounded-md cursor-pointer" onClick={() => project && onNavigateToSingle(project)}>
+                                <div key={`${song.id}-${index}`} className="flex items-center gap-4 hover:bg-muted/50 p-2 rounded-md cursor-pointer" onClick={() => project && onNavigateToSingle(project)}>
                                     <span className="w-6 text-center text-muted-foreground">{index + 1}</span>
                                      <Image 
                                         src={project?.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl || ''}
                                         alt={song.title} 
                                         width={40} 
                                         height={40} 
-                                        className="w-10 h-10 object-cover rounded-md"
+                                        className="w-10 h-10 object-cover rounded-sm"
                                     />
                                     <div className="flex-grow">
                                         <p className="font-semibold">{song.title}</p>
-                                        <p className="text-xs text-muted-foreground">{song.streams ? formatNumber(song.streams) : 'N/A'}</p>
                                     </div>
+                                    <p className="text-sm text-muted-foreground">{song.streams ? formatNumber(song.streams) : 'N/A'}</p>
                                     <MoreHorizontalIcon className="w-5 h-5 text-muted-foreground" />
                                 </div>
                             )
@@ -317,13 +316,13 @@ const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs
 
                 {releasedProjects.length > 0 && (
                      <div className="space-y-4">
-                        <h2 className="text-xl font-bold">Discography</h2>
-                        <div className="flex gap-4 overflow-x-auto pb-2">
+                        <h2 className="text-xl font-bold">Albums & EPs</h2>
+                        <div className="flex gap-4 overflow-x-auto pb-2 -mx-4 px-4">
                             {releasedProjects.map((project) => (
                                  <div key={project.id} className="w-40 shrink-0 cursor-pointer" onClick={() => onNavigateToSingle(project)}>
                                     <Image src={project.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl || ''} alt={project.title} width={160} height={160} className="w-40 h-40 object-cover rounded-md" />
                                     <h3 className="font-bold mt-2 truncate">{project.title}</h3>
-                                    <p className="text-xs text-zinc-400 truncate">{project.type}</p>
+                                    <p className="text-xs text-muted-foreground truncate">{project.type} • {new Date().getFullYear()}</p>
                                 </div>
                             ))}
                         </div>
@@ -340,7 +339,7 @@ const AmplifyHome = memo(function AmplifyHome({ persona, onNavigateToProfile, on
     const allPlaylists: (Playlist | typeof thisIsArtistPlaylist)[] = [thisIsArtistPlaylist, ...playlists];
 
     return (
-        <div className="space-y-8 p-4">
+        <div className="space-y-8 p-4 bg-background">
             <h1 className="text-3xl font-bold">Listen Now</h1>
             
             {scheduledSongs.length > 0 && (
@@ -368,7 +367,7 @@ const AmplifyHome = memo(function AmplifyHome({ persona, onNavigateToProfile, on
                         playlist.image && (
                             <Card 
                                 key={index} 
-                                className="bg-[#2a2a2a] border-0 flex items-center gap-2 overflow-hidden cursor-pointer hover:bg-[#3a3a2a] transition-colors"
+                                className="bg-secondary border-0 flex items-center gap-2 overflow-hidden cursor-pointer hover:bg-secondary/80 transition-colors"
                                 onClick={() => {
                                     if (playlist.name === thisIsArtistPlaylist.name) {
                                         onNavigateToProfile();
@@ -387,12 +386,12 @@ const AmplifyHome = memo(function AmplifyHome({ persona, onNavigateToProfile, on
 
             <div>
                 <h2 className="text-xl font-bold mb-4">Made for {persona.name}</h2>
-                <div className="flex gap-4 overflow-x-auto pb-2">
+                <div className="flex gap-4 overflow-x-auto pb-2 -mx-4 px-4">
                     {madeForYou.map((item, index) => (
                         <div key={index} className="w-40 shrink-0 cursor-pointer" onClick={() => onNavigateToPlaylist(item)}>
                             {item.image && <Image src={item.image.imageUrl} alt={item.name} width={160} height={160} className="w-40 h-40 object-cover rounded-md" />}
                             <h3 className="font-bold mt-2 truncate">{item.name}</h3>
-                            <p className="text-xs text-zinc-400 truncate">{item.description}</p>
+                            <p className="text-xs text-muted-foreground truncate">{item.description}</p>
                         </div>
                     ))}
                 </div>
@@ -400,7 +399,7 @@ const AmplifyHome = memo(function AmplifyHome({ persona, onNavigateToProfile, on
 
             <div>
                 <h2 className="text-xl font-bold mb-4">Charts</h2>
-                <div className="flex gap-4 overflow-x-auto pb-2">
+                <div className="flex gap-4 overflow-x-auto pb-2 -mx-4 px-4">
                     {playlists.map((item, index) => (
                          item.image && (
                             <div key={index} className="w-40 shrink-0 cursor-pointer" onClick={() => onNavigateToPlaylist(item)}>
@@ -492,52 +491,54 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
   const nowPlayingSong = releasedSongs.length > 0 ? [...releasedSongs].sort((a, b) => (b.streams || 0) - (a.streams || 0))[0] : null;
 
   return (
-    <div className="w-full max-w-md mx-auto bg-[#121212] text-white rounded-2xl shadow-2xl overflow-hidden flex flex-col h-[700px]">
+    <div className="w-full max-w-md mx-auto bg-background text-foreground rounded-2xl shadow-2xl overflow-hidden flex flex-col h-[700px]">
       {/* Main Content */}
       <div className="flex-grow overflow-y-auto">
         {renderContent()}
       </div>
 
       {/* Now Playing Bar */}
-      <div className="bg-zinc-800 p-2 border-t border-zinc-700">
+      <div className="bg-zinc-800 p-2 border-t border-border">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-             <Image src={nowPlayingSong ? (getPlaceholderImage('playlist-cover')?.imageUrl || "https://picsum.photos/seed/nowplaying/64") : "https://picsum.photos/seed/nowplaying/64"} alt={nowPlayingSong?.title || 'Your First Hit'} width={48} height={48} className="w-12 h-12 rounded-md" />
+             <Image src={nowPlayingSong?.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl || "https://picsum.photos/seed/nowplaying/64"} alt={nowPlayingSong?.title || 'Your First Hit'} width={48} height={48} className="w-12 h-12 rounded-md" />
             <div>
               <p className="font-semibold text-sm">{nowPlayingSong?.title || 'Your First Hit'}</p>
-              <p className="text-xs text-zinc-400">{persona.name}</p>
+              <p className="text-xs text-muted-foreground">{persona.name}</p>
             </div>
           </div>
           <div className="flex items-center gap-4">
+            <Play className="w-6 h-6" />
           </div>
         </div>
+        <Progress value={30} className="h-1 mt-2 [&>div]:bg-foreground" />
       </div>
 
       {/* Bottom Navigation */}
-      <div className="bg-[#1a1a1a] p-2 flex justify-around items-center border-t border-zinc-800">
+      <div className="bg-gradient-to-t from-black to-background p-2 flex justify-around items-center border-t border-border">
         <button 
           onClick={resetView} 
           className={cn(
-            'flex flex-col items-center gap-1',
-            currentView === 'home' ? 'text-white' : 'text-zinc-400'
+            'flex flex-col items-center gap-1 w-20',
+            currentView === 'home' ? 'text-foreground' : 'text-muted-foreground'
           )}
         >
           <Home className="w-6 h-6" />
           <span className="text-xs">Home</span>
         </button>
-        <button className="flex flex-col items-center text-zinc-400 gap-1">
+        <button className="flex flex-col items-center text-muted-foreground gap-1 w-20">
           <Search className="w-6 h-6" />
           <span className="text-xs">Search</span>
         </button>
-        <button className="flex flex-col items-center text-zinc-400 gap-1">
+        <button className="flex flex-col items-center text-muted-foreground gap-1 w-20">
           <Library className="w-6 h-6" />
           <span className="text-xs">Your Library</span>
         </button>
         <button 
           onClick={() => setCurrentView('profile')}
           className={cn(
-            'flex flex-col items-center gap-1',
-            currentView === 'profile' ? 'text-white' : 'text-zinc-400'
+            'flex flex-col items-center gap-1 w-20',
+            currentView === 'profile' ? 'text-foreground' : 'text-muted-foreground'
           )}
         >
           <User className="w-6 h-6" />
