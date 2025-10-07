@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import Image from 'next/image';
@@ -24,6 +23,9 @@ const formatNumber = (num: number) => {
 };
 
 const createThumbnailUrl = (title: string) => {
+    if (typeof title !== 'string') {
+        title = '';
+    }
     const cleanTitle = title.replace(/-/g, ' ');
     return `https://placehold.co/400x225/000000/FFFFFF/png?text=${encodeURIComponent(cleanTitle)}&font=lato`;
 }
@@ -175,7 +177,9 @@ const VideoPlayerView = memo(function VideoPlayerView({ video, persona, subscrib
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                         <Avatar className="w-10 h-10">
-                            {isPlayerChannel && playerAvatar && <AvatarImage src={playerAvatar.imageUrl} alt={video.channel} />}
+                            {isPlayerChannel && playerAvatar ? (
+                                <AvatarImage src={playerAvatar.imageUrl} alt={video.channel} />
+                            ) : null}
                             <AvatarFallback>{video.channel.charAt(0)}</AvatarFallback>
                         </Avatar>
                         <div>
@@ -285,11 +289,12 @@ const ChannelView = memo(function ChannelView({ persona, videos, followers, onVi
 
 const HomeView = memo(function HomeView({ allVideos, persona, onVideoSelect }: { allVideos: Video[], persona: ArtistPersona, onVideoSelect: (video: Video) => void }) {
     
-    const getChannelAvatar = (channelName: string) => {
+    const getChannelAvatarUrl = (channelName: string) => {
        if (channelName === persona.name) {
-           return getPlaceholderImage('persona');
+           const personaImage = getPlaceholderImage('persona');
+           return personaImage ? personaImage.imageUrl : '';
        }
-       return null; 
+       return ''; // Return empty for NPCs, allowing fallback to work
     };
 
     return (
@@ -301,13 +306,13 @@ const HomeView = memo(function HomeView({ allVideos, persona, onVideoSelect }: {
                 </div>
             )}
              {allVideos.sort((a,b) => b.views - a.views).map(item => {
-                const channelAvatar = getChannelAvatar(item.channel);
+                const channelAvatarUrl = getChannelAvatarUrl(item.channel);
                 return (
                     <div key={item.id} className="cursor-pointer" onClick={() => onVideoSelect(item)}>
                         <Image src={item.thumbnail} width={400} height={225} alt={item.title} className="w-full h-auto rounded-lg object-cover aspect-video" />
                         <div className="flex gap-3 mt-2">
                             <Avatar className="w-9 h-9">
-                                {channelAvatar && <AvatarImage src={channelAvatar.imageUrl} alt={item.channel} />}
+                                {channelAvatarUrl && <AvatarImage src={channelAvatarUrl} alt={item.channel} />}
                                 <AvatarFallback>{item.channel.charAt(0)}</AvatarFallback>
                             </Avatar>
                             <div>
@@ -406,7 +411,7 @@ const VidStreamApp = memo(function VidStreamApp({ persona, videos, followers, al
                 </button>
                  <button onClick={handleChannelSelect} className="flex flex-col items-center text-zinc-400 gap-1">
                     <Avatar className="w-6 h-6">
-                        <AvatarImage src={userAvatarUrl} alt={persona.name} />
+                        {userAvatarUrl && <AvatarImage src={userAvatarUrl} alt={persona.name} />}
                         <AvatarFallback>{persona.name.charAt(0)}</AvatarFallback>
                     </Avatar>
                     <span className="text-xs">You</span>
@@ -417,3 +422,5 @@ const VidStreamApp = memo(function VidStreamApp({ persona, videos, followers, al
 });
 
 export default VidStreamApp;
+
+    
