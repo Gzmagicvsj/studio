@@ -742,6 +742,19 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
         distributorSubscriptionEndDay: prev.currentDay + 28
     }));
   }, []);
+  
+  const handleCancelSubscription = useCallback(() => {
+    toast({
+        title: 'Partnership Ended',
+        description: `Your partnership with ${gameState.distributor} has been terminated.`,
+    });
+    setGameState(prev => ({
+        ...prev,
+        distributor: undefined,
+        distributorSubscriptionEndDay: undefined,
+        releasedSongs: [], // Takedown all songs
+    }));
+  }, [toast, gameState.distributor]);
 
   const handleNewSocialPost = (caption: string) => {
     // Likes: 10-30% of followers, with randomness
@@ -1109,6 +1122,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 distributor={distributor}
                 distributorSubscriptionEndDay={distributorSubscriptionEndDay}
                 onRunCampaign={handleMarketingCampaign}
+                onCancelSubscription={handleCancelSubscription}
              />;
         case 'events':
             return (
@@ -1401,5 +1415,3 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
   );
 });
 export default ArtistDashboard;
-
-    

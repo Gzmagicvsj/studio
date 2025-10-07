@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from './ui/button';
-import { CheckCircle, Megaphone, DollarSign, Music, BarChart, Loader2, Rocket, ChevronLeft, ShieldAlert, DownloadCloud, Package } from 'lucide-react';
+import { CheckCircle, Megaphone, DollarSign, Music, BarChart, Loader2, Rocket, ChevronLeft, ShieldAlert, DownloadCloud, Package, XCircle } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartConfig } from '@/components/ui/chart';
 import { Bar } from 'recharts';
@@ -245,9 +245,10 @@ interface DistributionDashboardProps {
   onTakeDownSong: (songTitle: string) => void;
   onRunCampaign: (songTitle: string, campaignId: string, cost: number) => void;
   onBack: () => void;
+  onCancelSubscription: () => void;
 }
 
-function DistributionDashboard({ partnerName, unreleasedSongs, unreleasedProjects, releasedSongs, scheduledProjects, currentDay, onScheduleRelease, onTakeDownSong, onRunCampaign, onBack }: DistributionDashboardProps) {
+function DistributionDashboard({ partnerName, unreleasedSongs, unreleasedProjects, releasedSongs, scheduledProjects, currentDay, onScheduleRelease, onTakeDownSong, onRunCampaign, onBack, onCancelSubscription }: DistributionDashboardProps) {
     const [runningCampaigns, setRunningCampaigns] = useState<Record<string, boolean>>({});
     const [projectToEdit, setProjectToEdit] = useState<ReleaseProject | null>(null);
 
@@ -282,14 +283,36 @@ function DistributionDashboard({ partnerName, unreleasedSongs, unreleasedProject
     return (
         <Card className="bg-background/50">
             <CardHeader>
-                <div className="flex items-center gap-2">
-                    <Button variant="ghost" size="icon" onClick={onBack}>
-                        <ChevronLeft className="w-5 h-5" />
-                    </Button>
-                    <div>
-                        <CardTitle>Distribution Dashboard</CardTitle>
-                        <CardDescription>Managing your releases with <span className="font-bold text-primary">{partnerName}</span>.</CardDescription>
+                <div className="flex items-center gap-2 justify-between">
+                    <div className="flex items-center gap-2">
+                        <Button variant="ghost" size="icon" onClick={onBack}>
+                            <ChevronLeft className="w-5 h-5" />
+                        </Button>
+                        <div>
+                            <CardTitle>Distribution Dashboard</CardTitle>
+                            <CardDescription>Managing your releases with <span className="font-bold text-primary">{partnerName}</span>.</CardDescription>
+                        </div>
                     </div>
+                    <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                            <Button variant="destructive" size="sm">
+                                <XCircle className="w-4 h-4 mr-2" />
+                                Cancel
+                            </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                            <AlertDialogHeader>
+                                <AlertDialogTitle>Cancel Partnership?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                    Are you sure you want to end your partnership with {partnerName}? This will take down all your currently released music from this distributor. This action cannot be undone.
+                                </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                                <AlertDialogCancel>Keep Partnership</AlertDialogCancel>
+                                <AlertDialogAction onClick={onCancelSubscription}>End Partnership</AlertDialogAction>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                    </AlertDialog>
                 </div>
             </CardHeader>
             <CardContent>
@@ -563,21 +586,22 @@ interface MusicDistributionProps {
     distributor?: string;
     distributorSubscriptionEndDay?: number;
     onRunCampaign: (songTitle: string, campaignId: string, cost: number) => void;
+    onCancelSubscription: () => void;
 }
 
-export default function MusicDistribution({ unreleasedSongs, unreleasedProjects, releasedSongs, scheduledProjects, onScheduleRelease, onTakeDownSong, currentDay, onSetDistributor, distributor, distributorSubscriptionEndDay, onRunCampaign }: MusicDistributionProps) {
+export default function MusicDistribution({ unreleasedSongs, unreleasedProjects, releasedSongs, scheduledProjects, onScheduleRelease, onTakeDownSong, currentDay, onSetDistributor, distributor, distributorSubscriptionEndDay, onRunCampaign, onCancelSubscription }: MusicDistributionProps) {
   const [selectedDistributor, setSelectedDistributor] = useState<string | null>(distributor || null);
   
   const handleSelectPartner = (name: string) => {
     onSetDistributor(name);
     setSelectedDistributor(name);
   };
-
+  
   // This effect ensures that if the distributor is cleared from the main state (e.g., subscription expires),
   // this component's view resets.
-  useState(() => {
+  React.useEffect(() => {
       setSelectedDistributor(distributor || null);
-  });
+  }, [distributor]);
   
   if (selectedDistributor && distributor) {
     return <DistributionDashboard 
@@ -591,6 +615,7 @@ export default function MusicDistribution({ unreleasedSongs, unreleasedProjects,
         currentDay={currentDay}
         onRunCampaign={onRunCampaign}
         onBack={() => setSelectedDistributor(null)} // Go back to selection without ending partnership
+        onCancelSubscription={onCancelSubscription}
     />;
   }
 

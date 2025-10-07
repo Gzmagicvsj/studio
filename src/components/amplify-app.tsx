@@ -238,7 +238,7 @@ const AmplifyPlaylistView = memo(function AmplifyPlaylistView({ playlist, onBack
     );
 });
 
-const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs, monthlyListeners, onNavigateToSingle, onBack }: { persona: ArtistPersona, songs: Song[], monthlyListeners: number, onNavigateToSingle: (project: ReleaseProject | Playlist) => void, onBack: () => void, allProjects: ReleaseProject[] }) {
+const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs, monthlyListeners, onNavigateToSingle, onBack, allProjects }: { persona: ArtistPersona, songs: Song[], monthlyListeners: number, onNavigateToSingle: (project: ReleaseProject | Playlist) => void, onBack: () => void, allProjects: ReleaseProject[] }) {
     const artistImage = getPlaceholderImage('persona');
     const popularSongs = [...songs].sort((a, b) => (b.streams || 0) - (a.streams || 0));
 
@@ -249,7 +249,7 @@ const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs
         p.songs.some(s => artistSongIds.has((s as Song).id))
     );
 
-    const findProjectForSong = (songId: number, allProjects: ReleaseProject[]) => {
+    const findProjectForSong = (songId: number) => {
         // Find in full projects first
         let project = allProjects.find(p => p.songs.some(s => s.id === songId));
         if (project) return project;
@@ -268,23 +268,11 @@ const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs
         return null;
     };
     
-    // We need all projects to find the parent of a song
-    const allKnownPlayerProjects = useMemo(() => {
-        const tempProjects = new Map<number, ReleaseProject>();
+    const releasedSongIds = new Set(songs.map(s => s.id));
+    const releasedProjects = allProjects.filter(p => 
+        p.type !== 'Single' && p.songs.every(s => releasedSongIds.has(s.id))
+    );
 
-        songs.forEach(song => {
-            const project = findProjectForSong(song.id, []);
-            if(project) {
-                if(!tempProjects.has(project.id)) {
-                    tempProjects.set(project.id, project)
-                }
-            }
-        });
-        return Array.from(tempProjects.values());
-    }, [songs]);
-
-
-    const releasedProjects = allKnownPlayerProjects.filter(p => p.type !== 'Single');
 
     return (
         <div className="h-full overflow-y-auto bg-gradient-to-b from-primary/30 to-background">
@@ -330,7 +318,7 @@ const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs
                             <h2 className="text-xl font-bold">Popular</h2>
                             {popularSongs.length > 0 ? (
                                 popularSongs.slice(0, 4).map((song, index) => {
-                                    const project = findProjectForSong(song.id, allKnownPlayerProjects);
+                                    const project = findProjectForSong(song.id);
                                     return (
                                         <div key={`${song.id}-${index}`} className="flex items-center gap-4 hover:bg-muted/50 p-2 rounded-md cursor-pointer" onClick={() => project && onNavigateToSingle(project)}>
                                             <span className="w-6 text-center text-muted-foreground">{index + 1}</span>
@@ -525,37 +513,26 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
   };
   
   const allProjects = useMemo(() => {
-    // This list will contain all projects associated with the player, both released and unreleased.
-    // It's used to find the parent project of a song.
-    const allKnownPlayerProjects = [...unreleasedProjects, ...scheduledSongs];
-    const releasedSongIds = new Set(releasedSongs.map(s => s.id));
-  
-    // 1. Find all fully released projects (Albums, EPs, etc.)
-    const fullyReleasedProjects = allKnownPlayerProjects.filter(p =>
-      p.songs.length > 0 && p.songs.every(s => releasedSongIds.has(s.id))
-    );
-  
-    // 2. Create temporary "Single" projects for any released song that IS NOT part of a known project.
-    const allSongIdsInKnownProjects = new Set(allKnownPlayerProjects.flatMap(p => p.songs.map(s => s.id)));
-    const standaloneSingles = releasedSongs
-      .filter(s => !allSongIdsInKnownProjects.has(s.id))
-      .map(s => ({
-        id: s.id, // Use song ID as project ID for singles
-        title: s.title,
-        type: 'Single',
-        songs: [s],
-        coverArt: s.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl,
-      } as ReleaseProject));
-  
-    // 3. Combine them. This list is used for lookups, like finding a song's project.
-    const combined = [...fullyReleasedProjects, ...standaloneSingles, ...unreleasedProjects];
-    const uniqueProjects = new Map<number, ReleaseProject>();
-    combined.forEach(p => {
-        if (!uniqueProjects.has(p.id)) {
-            uniqueProjects.set(p.id, p);
+    // This combines all known projects for the player, released or not.
+    // It's used as a data source for the profile page to find project details.
+    const combinedProjects = [...unreleasedProjects, ...scheduledSongs];
+    
+    // Add any released songs that are part of a project that is NOT in the lists above
+    // (e.g. fully released projects are no longer in scheduled/unreleased)
+    const releasedProjectMap = new Map<number, ReleaseProject>();
+    const releasedSongIdsInProjects = new Set(combinedProjects.flatMap(p => p.songs.map(s => s.id)));
+    
+    // This logic is flawed, let's simplify. We just need a list of all defined projects.
+    // The profile will then check if they are released.
+    
+    const projectMap = new Map<number, ReleaseProject>();
+    [...unreleasedProjects, ...scheduledSongs].forEach(p => {
+        if (!projectMap.has(p.id)) {
+            projectMap.set(p.id, p);
         }
     });
-    return Array.from(uniqueProjects.values());
+
+    return Array.from(projectMap.values());
   }, [releasedSongs, unreleasedProjects, scheduledSongs]);
 
 
