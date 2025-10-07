@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -11,6 +12,10 @@ interface VideoProductionProps {
   releasedSongs: Song[];
   videos: Video[];
   onShootVideo: (songTitle: string) => void;
+}
+
+const createThumbnailUrl = (title: string) => {
+    return `https://placehold.co/320x180/000000/FFFFFF/png?text=${encodeURIComponent(title)}&font=lato`;
 }
 
 export default function VideoProduction({ releasedSongs, videos, onShootVideo }: VideoProductionProps) {
@@ -106,3 +111,5 @@ export default function VideoProduction({ releasedSongs, videos, onShootVideo }:
     </Card>
   );
 }
+
+    

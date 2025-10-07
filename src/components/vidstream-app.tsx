@@ -23,12 +23,16 @@ const formatNumber = (num: number) => {
     return num.toLocaleString();
 };
 
+const createThumbnailUrl = (title: string) => {
+    return `https://placehold.co/400x225/000000/FFFFFF/png?text=${encodeURIComponent(title)}&font=lato`;
+}
+
 const suggestedVideos: Omit<Video, 'artistSong'>[] = [
-    { id: 101, title: "How to Write a Hit Song (In 10 Minutes)", channel: "MusicTheoryPro", views: 1200000, likes: 54000, thumbnail: "https://picsum.photos/seed/vid1/320/180", comments: [], album: 'Tutorials' },
-    { id: 102, title: "The Rise of Indie Pop: A Documentary", channel: "IndieVibes", views: 780000, likes: 32000, thumbnail: "https://picsum.photos/seed/vid2/320/180", comments: [], album: 'Documentaries' },
-    { id: 103, title: "Live at The Grand Arena - Full Concert", channel: "Vex", views: 2500000, likes: 180000, thumbnail: "https://picsum.photos/seed/vid3/320/180", comments: [], album: 'Neon Dystopia (Live)', licenses: 'RouteNote (on behalf of Vex)' },
-    { id: 104, title: "Studio Session: Creating 'Neon Pulse'", channel: "Vex", views: 980000, likes: 75000, thumbnail: "https://picsum.photos/seed/vid4/320/180", comments: [], album: 'Neon Dystopia', licenses: 'RouteNote (on behalf of Vex)' },
-    { id: 105, title: "My Top 5 Tips for Aspiring Artists", channel: "Luna", views: 500000, likes: 45000, thumbnail: "https://picsum.photos/seed/vid5/320/180", comments: [], album: 'Vlogs' },
+    { id: 101, title: "How to Write a Hit Song (In 10 Minutes)", channel: "MusicTheoryPro", views: 1200000, likes: 54000, thumbnail: createThumbnailUrl("How to Write a Hit Song"), comments: [], album: 'Tutorials' },
+    { id: 102, title: "The Rise of Indie Pop: A Documentary", channel: "IndieVibes", views: 780000, likes: 32000, thumbnail: createThumbnailUrl("The Rise of Indie Pop"), comments: [], album: 'Documentaries' },
+    { id: 103, title: "Live at The Grand Arena - Full Concert", channel: "Vex", views: 2500000, likes: 180000, thumbnail: createThumbnailUrl("Live at The Grand Arena"), comments: [], album: 'Neon Dystopia (Live)', licenses: 'RouteNote (on behalf of Vex)' },
+    { id: 104, title: "Studio Session: Creating 'Neon Pulse'", channel: "Vex", views: 980000, likes: 75000, thumbnail: createThumbnailUrl("Studio Session"), comments: [], album: 'Neon Dystopia', licenses: 'RouteNote (on behalf of Vex)' },
+    { id: 105, title: "My Top 5 Tips for Aspiring Artists", channel: "Luna", views: 500000, likes: 45000, thumbnail: createThumbnailUrl("Top 5 Tips"), comments: [], album: 'Vlogs' },
 ];
 
 const npcComments = [
@@ -286,7 +290,7 @@ const HomeView = memo(function HomeView({ allVideos, persona, onVideoSelect }: {
         if (channel === persona.name) return getPlaceholderImage('persona')?.imageUrl;
         if (channel === 'Amplify') return "https://storage.googleapis.com/genkit-assets/stagemaster-amplify-logo-new.png";
         if (channel === 'On The Radar') return "https://picsum.photos/seed/ontheradarlogo/150/150";
-        return `https://i.pravatar.cc/150?u=${channel}`;
+        return `https://i.pravatar.cc/150?u=${channel.replace(/\s/g, '')}`;
     };
 
     return (
@@ -322,6 +326,8 @@ const VidStreamApp = memo(function VidStreamApp({ persona, videos, followers, al
     const [selectedVideo, setSelectedVideo] = useState<Video | null>(null);
 
     const allVideos = useMemo(() => {
+        const userVideosWithThumbnails = videos.map(v => ({...v, thumbnail: v.thumbnail || createThumbnailUrl(v.title)}));
+
         const userGeneratedContent: Video[] = allSyncRequests
             .filter(req => req.status !== 'takedown')
             .map(req => ({
@@ -330,14 +336,14 @@ const VidStreamApp = memo(function VidStreamApp({ persona, videos, followers, al
                 channel: req.video.channel,
                 views: Math.floor(req.potentialRoyalties * 25000), // Approximate views based on royalties
                 likes: Math.floor(req.potentialRoyalties * 2500),
-                thumbnail: req.video.thumbnail,
+                thumbnail: req.video.thumbnail || createThumbnailUrl(req.video.title),
                 comments: [],
                 album: req.playerSong.album,
                 licenses: `${persona.name} (under license to ${req.video.channel})`,
                 artistSong: req.playerSong.title,
             }));
         
-        return [...videos, ...suggestedVideos, ...userGeneratedContent];
+        return [...userVideosWithThumbnails, ...suggestedVideos, ...userGeneratedContent];
     }, [videos, allSyncRequests, persona.name]);
 
 
@@ -407,3 +413,5 @@ const VidStreamApp = memo(function VidStreamApp({ persona, videos, followers, al
 });
 
 export default VidStreamApp;
+
+    

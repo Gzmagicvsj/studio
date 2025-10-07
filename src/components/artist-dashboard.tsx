@@ -88,6 +88,9 @@ const npcVideoTemplates = [
     { title: "Unboxing Tech with {song} in the background", channel: "TechReviews" },
 ];
 
+const createThumbnailUrl = (title: string) => {
+    return `https://placehold.co/320x180/000000/FFFFFF/png?text=${encodeURIComponent(title)}&font=lato`;
+}
 
 const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, onStateChange }: ArtistDashboardProps) {
   const [gameState, setGameState] = useState<GameState>({...initialState, followers: initialState.followers || 0, monthlyListeners: initialState.monthlyListeners || 0, featureRequests: initialState.featureRequests || [], syncRequests: initialState.syncRequests || [], sampleRequests: initialState.sampleRequests || [], interviews: initialState.interviews || [], onTheRadarRequests: initialState.onTheRadarRequests || [] });
@@ -139,7 +142,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
       channel: persona.name,
       views: 0,
       likes: 0,
-      thumbnail: `https://picsum.photos/seed/${songTitle.replace(/\s/g, '')}/320/180`,
+      thumbnail: createThumbnailUrl(songTitle),
       comments: [],
       album: gameState.unreleasedProjects.find(p => p.songs.some(s => s.id === song.id))?.title || gameState.scheduledProjects.find(p => p.songs.some(s => s.id === song.id))?.title,
       licenses: license,
@@ -268,7 +271,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                     channel: 'Amplify',
                     views: 0,
                     likes: 0,
-                    thumbnail: `https://picsum.photos/seed/interview-${interview.id}/320/180`,
+                    thumbnail: createThumbnailUrl(`Interview: ${persona.name}`),
                     comments: [],
                 };
                 newGameState.videos = [...newGameState.videos, newInterviewVideo];
@@ -294,7 +297,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                     channel: 'On The Radar',
                     views: 0,
                     likes: 0,
-                    thumbnail: `https://picsum.photos/seed/otr-${request.id}/320/180`,
+                    thumbnail: createThumbnailUrl(`On The Radar: ${persona.name}`),
                     comments: [],
                 };
                 newGameState.videos = [...newGameState.videos, newPerformanceVideo];
@@ -480,7 +483,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                     id: videoId,
                     title: videoTemplate.title.replace('{song}', songToUse.title),
                     channel: videoTemplate.channel,
-                    thumbnail: `https://picsum.photos/seed/${videoId}/320/180`,
+                    thumbnail: createThumbnailUrl(videoTemplate.title.replace('{song}', songToUse.title)),
                 },
                 playerSong: {
                     title: songToUse.title,
@@ -1396,3 +1399,5 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
 export default ArtistDashboard;
 
   
+
+    
