@@ -21,14 +21,13 @@ interface MusicCreationProps {
   persona: ArtistPersona;
   onSongSaved: (song: Song) => void;
   onProjectCreated: (project: ReleaseProject) => void;
-  collaborationArtists: CollaborationArtist[];
 }
 
 const genres = ['Pop', 'Rock', 'Hip-Hop', 'R&B', 'Electronic', 'Country', 'Indie', 'Jazz', 'Classical'];
 const producers = ['Rick Rubin', 'Max Martin', 'Pharrell Williams', 'Linda Perry', 'Dr. Dre', 'Brian Eno', 'Self-produced'];
 const projectTypes = ['Album', 'EP', 'Mixtape'];
 
-function CreateSongForm({ persona, onSongSaved, collaborationArtists }: Pick<MusicCreationProps, 'persona' | 'onSongSaved' | 'collaborationArtists'>) {
+function CreateSongForm({ persona, onSongSaved }: { persona: ArtistPersona, onSongSaved: (song: Song) => void }) {
     const { toast } = useToast();
     const [songTitle, setSongTitle] = useState('');
     const [songGenre, setSongGenre] = useState(persona.genre);
@@ -68,11 +67,6 @@ function CreateSongForm({ persona, onSongSaved, collaborationArtists }: Pick<Mus
         setFeaturedArtist('');
     };
 
-    const artistOptions = [
-        { value: 'none', label: 'None' },
-        ...collaborationArtists.map(a => ({ value: a.name, label: `${a.name} (${a.genre})` }))
-    ];
-
     return (
         <div className="space-y-6">
             <div className="space-y-2">
@@ -111,13 +105,8 @@ function CreateSongForm({ persona, onSongSaved, collaborationArtists }: Pick<Mus
             
             <div className="space-y-2">
                 <Label className="flex items-center gap-2"><Mic /> Featured Artist (Optional)</Label>
-                <Combobox
-                    options={artistOptions}
-                    selectedValue={featuredArtist}
-                    onSelectValue={setFeaturedArtist}
-                    placeholder="Select a featured artist"
-                    searchPlaceholder="Search artists..."
-                />
+                {/* Simplified for now, can be replaced with a combobox if many artists exist */}
+                 <Input placeholder="e.g., Vex" value={featuredArtist} onChange={(e) => setFeaturedArtist(e.target.value)} />
             </div>
 
             <div className="flex justify-end pt-4">
@@ -234,7 +223,7 @@ function CreateProjectForm({ onProjectCreated }: { onProjectCreated: (project: R
 }
 
 
-export default function MusicCreation({ persona, onSongSaved, onProjectCreated, collaborationArtists }: MusicCreationProps) {
+export default function MusicCreation({ persona, onSongSaved, onProjectCreated }: MusicCreationProps) {
   return (
     <Card>
       <CardHeader>
@@ -248,7 +237,7 @@ export default function MusicCreation({ persona, onSongSaved, onProjectCreated, 
                 <TabsTrigger value="project">Create Project</TabsTrigger>
             </TabsList>
             <TabsContent value="single" className="mt-6">
-                <CreateSongForm persona={persona} onSongSaved={onSongSaved} collaborationArtists={collaborationArtists} />
+                <CreateSongForm persona={persona} onSongSaved={onSongSaved} />
             </TabsContent>
             <TabsContent value="project" className="mt-6">
                 <CreateProjectForm onProjectCreated={onProjectCreated} />
@@ -260,3 +249,4 @@ export default function MusicCreation({ persona, onSongSaved, onProjectCreated, 
 }
 
   
+

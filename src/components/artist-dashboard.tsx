@@ -175,12 +175,20 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
         comments: [],
     };
 
-    setGameState(prev => ({
+    setGameState(prev => {
+      // If releasing a single, we need to remove the song from the unreleased pool
+      // Projects should already have their songs removed via the UnreleasedManager
+      const songIdsInProject = project.songs.map(s => s.id);
+      const updatedUnreleasedSongs = prev.songs.filter(s => !songIdsInProject.includes(s.id));
+
+      return {
         ...prev,
+        songs: updatedUnreleasedSongs,
         scheduledProjects: [...prev.scheduledProjects, newScheduledProject],
         unreleasedProjects: prev.unreleasedProjects.filter(p => p.id !== project.id),
         socialPosts: [newPost, ...prev.socialPosts]
-    }));
+      }
+    });
 
     setTimeout(() => {
       toast({
@@ -1068,7 +1076,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
         case 'home':
             return <MainDashboard />;
         case 'create':
-            return <MusicCreation persona={persona} onSongSaved={handleSongSaved} onProjectCreated={handleProjectCreated} collaborationArtists={collaborationArtists} />;
+            return <MusicCreation persona={persona} onSongSaved={handleSongSaved} onProjectCreated={handleProjectCreated} />;
         case 'video':
             return <VideoProduction releasedSongs={releasedSongs} videos={videos} onShootVideo={handleShootVideo} />;
         case 'unreleased':
@@ -1079,6 +1087,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                     />;
         case 'distribution':
             return <MusicDistribution 
+                unreleasedSongs={songs}
                 unreleasedProjects={unreleasedProjects}
                 releasedSongs={releasedSongs}
                 scheduledProjects={scheduledProjects} 
@@ -1381,3 +1390,4 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
 export default ArtistDashboard;
 
   
+

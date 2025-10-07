@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState } from 'react';
@@ -28,6 +29,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Label } from './ui/label';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
+import { Badge } from './ui/badge';
 
 
 const getPlaceholderImage = (id: string) => {
@@ -233,6 +235,7 @@ function MarketingCampaignCard({
 
 interface DistributionDashboardProps {
   partnerName: string;
+  unreleasedSongs: Song[];
   unreleasedProjects: ReleaseProject[];
   releasedSongs: Song[];
   scheduledProjects: (ReleaseProject & { releaseDay: number })[];
@@ -243,7 +246,7 @@ interface DistributionDashboardProps {
   onBack: () => void;
 }
 
-function DistributionDashboard({ partnerName, unreleasedProjects, releasedSongs, scheduledProjects, currentDay, onScheduleRelease, onTakeDownSong, onRunCampaign, onBack }: DistributionDashboardProps) {
+function DistributionDashboard({ partnerName, unreleasedSongs, unreleasedProjects, releasedSongs, scheduledProjects, currentDay, onScheduleRelease, onTakeDownSong, onRunCampaign, onBack }: DistributionDashboardProps) {
     const [runningCampaigns, setRunningCampaigns] = useState<Record<string, boolean>>({});
     const [projectToEdit, setProjectToEdit] = useState<ReleaseProject | null>(null);
 
@@ -257,10 +260,24 @@ function DistributionDashboard({ partnerName, unreleasedProjects, releasedSongs,
         }, 7000);
     }
     
+    const handleReleaseSingle = (song: Song) => {
+        const singleProject: ReleaseProject = {
+            id: Date.now(),
+            title: song.title,
+            type: 'Album', // Singles are released as albums with one track
+            songs: [song],
+            coverArt: getPlaceholderImage('playlist-cover')?.imageUrl,
+        };
+        setProjectToEdit(singleProject);
+    };
+
     if (projectToEdit) {
         return <ReleaseDetails project={projectToEdit} onBack={() => setProjectToEdit(null)} onScheduleRelease={onScheduleRelease} currentDay={currentDay} />;
     }
     
+    const songsInProjects = unreleasedProjects.flatMap(p => p.songs.map(s => s.id));
+    const standaloneUnreleasedSongs = unreleasedSongs.filter(s => !songsInProjects.includes(s.id));
+
     return (
         <Card className="bg-background/50">
             <CardHeader>
@@ -284,7 +301,7 @@ function DistributionDashboard({ partnerName, unreleasedProjects, releasedSongs,
                     <TabsContent value="releases" className="mt-4 space-y-6">
                         <Card>
                             <CardHeader>
-                                <CardTitle>Schedule a Release</CardTitle>
+                                <CardTitle>Schedule a Project Release</CardTitle>
                                 <CardDescription>Select a project to distribute to streaming platforms.</CardDescription>
                             </CardHeader>
                             <CardContent>
@@ -324,6 +341,47 @@ function DistributionDashboard({ partnerName, unreleasedProjects, releasedSongs,
                                 )}
                             </CardContent>
                         </Card>
+                        
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Schedule a Single Release</CardTitle>
+                                <CardDescription>Release a standalone unreleased song.</CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                {standaloneUnreleasedSongs.length > 0 ? (
+                                    <div className="border rounded-lg">
+                                        <Table>
+                                            <TableHeader>
+                                                <TableRow>
+                                                    <TableHead>Title</TableHead>
+                                                    <TableHead>Status</TableHead>
+                                                    <TableHead className="text-right">Action</TableHead>
+                                                </TableRow>
+                                            </TableHeader>
+                                            <TableBody>
+                                                {standaloneUnreleasedSongs.map((song) => (
+                                                    <TableRow key={song.id}>
+                                                        <TableCell className="font-medium">{song.title}</TableCell>
+                                                        <TableCell>{song.leaked && <Badge variant="destructive">Leaked</Badge>}</TableCell>
+                                                        <TableCell className="text-right">
+                                                            <Button variant="ghost" size="sm" onClick={() => handleReleaseSingle(song)}>
+                                                                <Rocket className="w-4 h-4 mr-2" />
+                                                                Release Single
+                                                            </Button>
+                                                        </TableCell>
+                                                    </TableRow>
+                                                ))}
+                                            </TableBody>
+                                        </Table>
+                                    </div>
+                                ) : (
+                                    <div className="text-center py-8">
+                                        <p className="text-muted-foreground">You have no standalone unreleased songs.</p>
+                                        <p className="text-xs">Go to the "Create" tab to write a new song!</p>
+                                    </div>
+                                )}
+                            </CardContent>
+                        </Card>
 
                         <Card>
                             <CardHeader>
@@ -335,7 +393,7 @@ function DistributionDashboard({ partnerName, unreleasedProjects, releasedSongs,
                                     <Accordion type="multiple" className="w-full">
                                         {[...unreleasedProjects, ...scheduledProjects].map(p => (
                                             p.songs.some(s => releasedSongs.find(rs => rs.id === s.id)) && (
-                                            <AccordionItem key={p.id} value={`project-${p.id}`}>
+                                            <AccordionItem key={`live-${p.id}`} value={`project-${p.id}`}>
                                                 <AccordionTrigger>
                                                     <div className="flex items-center gap-4">
                                                         <Image 
@@ -522,7 +580,8 @@ export default function MusicDistribution({ unreleasedSongs, unreleasedProjects,
   
   if (selectedDistributor && distributor) {
     return <DistributionDashboard 
-        partnerName={selectedDistributor} 
+        partnerName={selectedDistributor}
+        unreleasedSongs={unreleasedSongs} 
         unreleasedProjects={unreleasedProjects} 
         releasedSongs={releasedSongs}
         scheduledProjects={scheduledProjects} 
