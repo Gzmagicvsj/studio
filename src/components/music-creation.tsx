@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState } from 'react';
@@ -215,7 +216,7 @@ function CreateProjectForm({ unreleasedSongs, releasedSongs, onProjectCreated }:
         }
 
         return (
-            <div>
+            <>
                 {hasUnreleased && (
                     <div>
                         <h4 className="font-semibold px-2 pt-2 text-sm text-muted-foreground">Unreleased</h4>
@@ -233,7 +234,7 @@ function CreateProjectForm({ unreleasedSongs, releasedSongs, onProjectCreated }:
                         ))}
                     </div>
                 )}
-            </div>
+            </>
         );
     };
 
