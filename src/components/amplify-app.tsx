@@ -216,7 +216,7 @@ const AmplifyPlaylistView = memo(function AmplifyPlaylistView({ playlist, onBack
     );
 });
 
-const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs, monthlyListeners, scheduledSongs, onNavigateToSingle, allProjects }: { persona: ArtistPersona, songs: Song[], monthlyListeners: number, scheduledSongs: (ReleaseProject & { releaseDay: number; preOrderLink: string; })[], onNavigateToSingle: (project: ReleaseProject) => void, allProjects: ReleaseProject[] }) {
+const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs, monthlyListeners, scheduledSongs, onNavigateToSingle, allProjects, onBack }: { persona: ArtistPersona, songs: Song[], monthlyListeners: number, scheduledSongs: (ReleaseProject & { releaseDay: number; preOrderLink: string; })[], onNavigateToSingle: (project: ReleaseProject) => void, allProjects: ReleaseProject[], onBack: () => void }) {
     const artistImage = getPlaceholderImage('persona');
     const popularSongs = [...songs].sort((a, b) => (b.streams || 0) - (a.streams || 0));
 
@@ -226,17 +226,25 @@ const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs
 
     const releasedProjects = useMemo(() => {
         const releasedSongIds = new Set(songs.map(s => s.id));
-        return allProjects.filter(p => 
-            p.type !== 'Single' && 
-            p.songs.length > 0 && 
-            p.songs.every(s => releasedSongIds.has(s.id))
-        );
+        const projectsWithReleasedSongs = allProjects
+            .map(p => {
+                const releasedSongsInProject = p.songs.filter(s => releasedSongIds.has(s.id));
+                return { ...p, songs: releasedSongsInProject };
+            })
+            .filter(p => p.type !== 'Single' && p.songs.length > 0 && p.songs.length === allProjects.find(ap => ap.id === p.id)?.songs.length);
+        
+        const projectIds = new Set();
+        return projectsWithReleasedSongs.filter(p => {
+            if (projectIds.has(p.id)) return false;
+            projectIds.add(p.id);
+            return true;
+        });
     }, [allProjects, songs]);
 
 
     return (
-        <div className="p-4 space-y-6">
-            <div className="relative h-60 w-full">
+        <div className="h-full overflow-y-auto">
+            <div className="relative h-72">
                 {artistImage && (
                     <Image
                         src={artistImage.imageUrl}
@@ -245,83 +253,80 @@ const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs
                         fill
                     />
                 )}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
-                <div className="absolute bottom-4 left-4">
-                    <p className="text-xs">Verified Artist</p>
+                <div className="absolute inset-0 bg-gradient-to-b from-transparent to-[#121212]" />
+                <Button onClick={onBack} variant="ghost" size="icon" className="absolute top-4 left-4 bg-black/30 hover:bg-black/50 rounded-full">
+                    <ArrowLeft className="w-5 h-5" />
+                </Button>
+                 <div className="absolute bottom-4 left-4">
                     <h1 className="text-5xl font-bold text-white">{persona.name}</h1>
-                    <p className="text-sm text-white/80">{formatNumber(monthlyListeners)} monthly listeners</p>
                 </div>
             </div>
-            
-            {scheduledSongs.length > 0 && (
-                <div className="space-y-4">
-                    <h2 className="text-xl font-bold">Upcoming Release</h2>
-                    {scheduledSongs.map((item, index) => (
-                        <Card key={index} className="bg-[#2a2a2a] border-0 p-4 flex items-center gap-4">
-                             <Image 
-                                src={item.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl || ''} 
-                                alt={item.title} 
-                                width={64} 
-                                height={64} 
-                                className="w-16 h-16 object-cover rounded-md" 
-                            />
-                            <div className="flex-grow">
-                                <p className="font-semibold">{item.title}</p>
-                                <p className="text-xs text-muted-foreground">Releasing on Day {item.releaseDay}</p>
-                                <a href={`https://${item.preOrderLink}`} target="_blank" rel="noopener noreferrer" className="text-xs text-green-400 hover:underline">{item.preOrderLink}</a>
-                            </div>
-                            <Button size="sm" variant="outline" className="bg-transparent text-white border-white">Pre-Save</Button>
-                        </Card>
-                    ))}
-                </div>
-            )}
 
-            <div className="space-y-4">
-                <h2 className="text-xl font-bold">Popular</h2>
-                {popularSongs.length > 0 ? (
-                    popularSongs.slice(0, 4).map((song, index) => {
-                        const project = findProjectForSong(song.id);
-                        return (
-                            <div key={`${song.id}-${index}`} className="flex items-center gap-4 hover:bg-[#2a2a2a] p-2 rounded-md cursor-pointer" onClick={() => project && onNavigateToSingle(project)}>
-                                <span className="w-6 text-center text-muted-foreground">{index + 1}</span>
-                                 <Image 
-                                    src={project?.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl || ''}
-                                    alt={song.title} 
-                                    width={40} 
-                                    height={40} 
-                                    className="w-10 h-10 object-cover rounded-md"
-                                />
-                                <div className="flex-grow">
-                                    <p className="font-semibold">{song.title}</p>
-                                    <p className="text-xs text-muted-foreground">{song.streams ? formatNumber(song.streams) : 'N/A'}</p>
+            <div className="p-4 space-y-6">
+                 <p className="text-sm text-zinc-300">{formatNumber(monthlyListeners)} monthly listeners</p>
+                
+                <div className="flex items-center gap-4">
+                    <Button variant="outline" className="rounded-full border-zinc-400 text-white h-8 px-4 text-sm">Follow</Button>
+                    <MoreHorizontal className="w-6 h-6 text-zinc-400" />
+                    <div className="flex-grow flex justify-end">
+                        <Button size="icon" className="w-14 h-14 bg-green-500 hover:bg-green-600 rounded-full shadow-lg">
+                            <Play className="w-7 h-7 text-black fill-black ml-1" />
+                        </Button>
+                    </div>
+                </div>
+
+                <div className="flex gap-6 border-b border-transparent">
+                    <button className="text-base font-bold pb-2 border-b-2 border-green-500 text-white">Music</button>
+                    <button className="text-base font-bold pb-2 text-zinc-400">Events</button>
+                    <button className="text-base font-bold pb-2 text-zinc-400">Merch</button>
+                </div>
+                
+                <div className="space-y-4">
+                    <h2 className="text-xl font-bold">Popular</h2>
+                    {popularSongs.length > 0 ? (
+                        popularSongs.slice(0, 5).map((song, index) => {
+                            const project = findProjectForSong(song.id);
+                            return (
+                                <div key={`${song.id}-${index}`} className="flex items-center gap-4 hover:bg-[#2a2a2a] p-2 rounded-md cursor-pointer" onClick={() => project && onNavigateToSingle(project)}>
+                                    <span className="w-6 text-center text-muted-foreground">{index + 1}</span>
+                                     <Image 
+                                        src={project?.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl || ''}
+                                        alt={song.title} 
+                                        width={40} 
+                                        height={40} 
+                                        className="w-10 h-10 object-cover rounded-md"
+                                    />
+                                    <div className="flex-grow">
+                                        <p className="font-semibold">{song.title}</p>
+                                        <p className="text-xs text-muted-foreground">{song.streams ? formatNumber(song.streams) : 'N/A'}</p>
+                                    </div>
+                                    <MoreHorizontalIcon className="w-5 h-5 text-muted-foreground" />
                                 </div>
-                                <MoreHorizontalIcon className="w-5 h-5 text-muted-foreground" />
-                                <span className="text-sm text-muted-foreground">{song.duration}</span>
-                            </div>
-                        )
-                    })
-                ) : (
-                    <div className="text-center py-8 text-muted-foreground">
-                        <p>No songs released yet.</p>
-                        <p className="text-xs">Release songs from the "Unreleased" tab to see them here.</p>
+                            )
+                        })
+                    ) : (
+                        <div className="text-center py-8 text-muted-foreground">
+                            <p>No songs released yet.</p>
+                            <p className="text-xs">Release songs from the "Unreleased" tab to see them here.</p>
+                        </div>
+                    )}
+                </div>
+
+                {releasedProjects.length > 0 && (
+                     <div className="space-y-4">
+                        <h2 className="text-xl font-bold">Discography</h2>
+                        <div className="flex gap-4 overflow-x-auto pb-2">
+                            {releasedProjects.map((project) => (
+                                 <div key={project.id} className="w-40 shrink-0 cursor-pointer" onClick={() => onNavigateToSingle(project)}>
+                                    <Image src={project.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl || ''} alt={project.title} width={160} height={160} className="w-40 h-40 object-cover rounded-md" />
+                                    <h3 className="font-bold mt-2 truncate">{project.title}</h3>
+                                    <p className="text-xs text-zinc-400 truncate">{project.type}</p>
+                                </div>
+                            ))}
+                        </div>
                     </div>
                 )}
             </div>
-
-            {releasedProjects.length > 0 && (
-                 <div className="space-y-4">
-                    <h2 className="text-xl font-bold">Albums & EPs</h2>
-                    <div className="flex gap-4 overflow-x-auto pb-2">
-                        {releasedProjects.map((project) => (
-                             <div key={project.id} className="w-40 shrink-0 cursor-pointer" onClick={() => onNavigateToSingle(project)}>
-                                <Image src={project.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl || ''} alt={project.title} width={160} height={160} className="w-40 h-40 object-cover rounded-md" />
-                                <h3 className="font-bold mt-2 truncate">{project.title}</h3>
-                                <p className="text-xs text-zinc-400 truncate">{project.type}</p>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            )}
         </div>
     );
 });
@@ -464,7 +469,7 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
   const renderContent = () => {
     switch (currentView) {
       case 'profile':
-        return <AmplifyArtistProfile persona={persona} songs={releasedSongs} monthlyListeners={monthlyListeners} scheduledSongs={scheduledSongs} onNavigateToSingle={handleNavigateToSingle} allProjects={allProjects} />;
+        return <AmplifyArtistProfile persona={persona} songs={releasedSongs} monthlyListeners={monthlyListeners} scheduledSongs={scheduledSongs} onNavigateToSingle={handleNavigateToSingle} allProjects={allProjects} onBack={resetView} />;
       case 'playlist':
         return selectedPlaylist && <AmplifyPlaylistView playlist={selectedPlaylist} onBack={resetView} />;
       case 'single':
@@ -481,11 +486,6 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
     <div className="w-full max-w-md mx-auto bg-[#121212] text-white rounded-2xl shadow-2xl overflow-hidden flex flex-col h-[700px]">
       {/* Main Content */}
       <div className="flex-grow overflow-y-auto">
-        {currentView !== 'home' && currentView !== 'playlist' && currentView !== 'single' && (
-             <Button onClick={resetView} variant="ghost" size="icon" className="absolute top-6 left-6 z-10 bg-black/30 hover:bg-black/50">
-                <ArrowLeft className="w-5 h-5" />
-            </Button>
-        )}
         {renderContent()}
       </div>
 
