@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { Guitar, Map, Users, ListMusic, CalendarCheck, Building, Smartphone, Film, Home as HomeIcon, AppWindow, Video as VideoIcon, Twitter, Handshake, Podcast, MoreHorizontal, Shield, BadgeCheck, XCircle, FileAudio, Search, Music2, Headphones, Cloud, Disc, Apple, Mail, Star, Package } from 'lucide-react';
@@ -64,7 +63,7 @@ const formatNumber = (num: number) => {
     return num.toLocaleString();
 }
 
-const initialCollaborationArtists: Omit<CollaborationArtist, 'avatar'>[] = [
+const initialCollaborationArtists: Omit<CollaborationArtist, 'id' | 'avatar'>[] = [
     { id: 1, name: 'Vex', genre: 'Synthwave', status: 'Rising Star', cost: 2500, origin: 'USA' },
     { id: 2, name: 'Luna', genre: 'Dream Pop', status: 'Established Act', cost: 10000, origin: 'USA' },
     { id: 3, name: 'Blade', genre: 'UK Drill', status: 'Rising Star', cost: 7000, origin: 'UK' },
@@ -137,6 +136,9 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
     const distributorName = gameState.distributor || 'Live Life Distro';
     const publisherName = song.credits?.publisher || `${persona.name} Music Publishing`;
 
+    const allProjects = [...gameState.unreleasedProjects, ...gameState.scheduledProjects];
+    const parentProject = allProjects.find(p => p.songs.some(s => s.id === song.id));
+
     const newVideo: Video = {
       id: Date.now(),
       title: `${songTitle} - Official Music Video`,
@@ -145,7 +147,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
       likes: 0,
       thumbnail: createThumbnailUrl(`${songTitle} - Official Video`),
       comments: [],
-      album: gameState.unreleasedProjects.find(p => p.songs.some(s => s.id === song.id))?.title || gameState.scheduledProjects.find(p => p.songs.some(s => s.id === song.id))?.title,
+      album: parentProject?.title || songTitle,
       licenses: `${distributorName} (on behalf of ${persona.name}); ${publisherName}`,
       artistSong: song.title,
     };
@@ -1398,3 +1400,5 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
   );
 });
 export default ArtistDashboard;
+
+    
