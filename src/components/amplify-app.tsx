@@ -471,28 +471,30 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
   };
   
   const allProjects = useMemo(() => {
+    // This list will contain all projects associated with the player, both released and unreleased.
+    // It's used to find the parent project of a song.
     const allKnownPlayerProjects = [...unreleasedProjects, ...scheduledSongs];
     const releasedSongIds = new Set(releasedSongs.map(s => s.id));
   
-    // Find all fully released projects (Albums, EPs, etc.)
-    const releasedPlayerProjects = allKnownPlayerProjects.filter(p =>
-      p.songs.every(s => releasedSongIds.has(s.id))
+    // 1. Find all fully released projects (Albums, EPs, etc.)
+    const fullyReleasedProjects = allKnownPlayerProjects.filter(p =>
+      p.songs.length > 0 && p.songs.every(s => releasedSongIds.has(s.id))
     );
   
-    // Create projects for released singles that are not part of any known album
-    const allSongIdsInProjects = new Set(allKnownPlayerProjects.flatMap(p => p.songs.map(s => s.id)));
+    // 2. Create temporary "Single" projects for any released song that IS NOT part of a known project.
+    const allSongIdsInKnownProjects = new Set(allKnownPlayerProjects.flatMap(p => p.songs.map(s => s.id)));
     const standaloneSingles = releasedSongs
-      .filter(s => !allSongIdsInProjects.has(s.id))
+      .filter(s => !allSongIdsInKnownProjects.has(s.id))
       .map(s => ({
-        id: s.id, // Using song ID as project ID for singles
+        id: s.id, // Use song ID as project ID for singles
         title: s.title,
         type: 'Single',
         songs: [s],
         coverArt: s.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl,
       } as ReleaseProject));
   
-    // Combine and deduplicate
-    const combined = [...releasedPlayerProjects, ...standaloneSingles];
+    // 3. Combine them. This list is used for lookups, like finding a song's project.
+    const combined = [...fullyReleasedProjects, ...standaloneSingles, ...unreleasedProjects];
     return Array.from(new Map(combined.map(p => [p.id, p])).values());
   }, [releasedSongs, unreleasedProjects, scheduledSongs]);
 
@@ -552,3 +554,5 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
 });
 
 export default AmplifyApp;
+
+    
