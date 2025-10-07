@@ -438,19 +438,16 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
     const allKnownProjects = [...unreleasedProjects, ...scheduledSongs];
     const releasedSongIds = new Set(releasedSongs.map(s => s.id));
     
-    const fullyReleased = allKnownProjects.filter(p => 
+    return allKnownProjects.filter(p => 
         p.songs.length > 0 &&
         p.type !== 'Single' &&
         p.songs.every(s => releasedSongIds.has(s.id))
     );
-    
-    return Array.from(new Map(fullyReleased.map(p => [p.id, p])).values());
   }, [releasedSongs, unreleasedProjects, scheduledSongs]);
   
   const allProjects = useMemo(() => {
     const combinedProjects = [...unreleasedProjects, ...scheduledSongs, ...releasedProjects];
-    const uniqueProjects = Array.from(new Map(combinedProjects.map(p => [p.id, p])).values());
-    return uniqueProjects;
+    return Array.from(new Map(combinedProjects.map(p => [p.id, p])).values());
   }, [unreleasedProjects, scheduledSongs, releasedProjects]);
 
 
@@ -530,5 +527,3 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
 });
 
 export default AmplifyApp;
-
-    
