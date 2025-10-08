@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { Home, Library, Music, Search, User, ArrowLeft, Play, Clock, Plus, Download, MoreHorizontal, Heart, Shuffle } from 'lucide-react';
@@ -583,5 +584,3 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
 });
 
 export default AmplifyApp;
-
-    
