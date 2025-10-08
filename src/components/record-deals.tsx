@@ -13,8 +13,32 @@ interface RecordDealsProps {
 }
 
 const availableDeals: RecordDeal[] = [
-    { id: 'indie', name: 'Indie Hits Records', type: 'Indie', description: 'A small, passionate label known for breaking new artists. Less money upfront, but more creative freedom.', advance: 25000, royaltySplit: 20 },
-    { id: 'major', name: 'Global Music Group', type: 'Major', description: 'A music industry giant. Massive marketing power and a huge advance, but they take a bigger cut.', advance: 250000, royaltySplit: 50 },
+    { 
+        id: 'indie', 
+        name: 'Indie Hits Records', 
+        type: 'Indie', 
+        description: 'A small, passionate label known for breaking new artists. Less money upfront, but more creative freedom.', 
+        advance: 25000, 
+        royaltySplit: 20 
+    },
+    { 
+        id: 'umg', 
+        name: 'Universal Music Group', 
+        type: 'Major', 
+        description: 'A global music corporation with unparalleled marketing power and industry connections. They want a big piece of the pie.', 
+        advance: 500000, 
+        royaltySplit: 55,
+        perks: ['free_playlist_pitching']
+    },
+    { 
+        id: 'sony', 
+        name: 'Sony Music Entertainment', 
+        type: 'Major', 
+        description: 'One of the "Big Three" record companies. Huge advances and a global network to make you a superstar.', 
+        advance: 650000, 
+        royaltySplit: 60,
+        perks: ['free_playlist_pitching']
+    },
 ];
 
 export default function RecordDeals({ onSignDeal, currentDeal }: RecordDealsProps) {
@@ -62,6 +86,9 @@ export default function RecordDeals({ onSignDeal, currentDeal }: RecordDealsProp
                             <p className="text-sm text-muted-foreground">{deal.description}</p>
                             <div>
                                 <p className="font-bold">Royalty Split: <span className="text-primary">{deal.royaltySplit}%</span> to label</p>
+                                {deal.perks && deal.perks.includes('free_playlist_pitching') && (
+                                    <p className="text-sm text-green-400 font-semibold mt-1">Includes Free Playlist Pitching</p>
+                                )}
                             </div>
                             <div className="flex justify-end">
                                 <Button onClick={() => onSignDeal(deal)}>
@@ -76,5 +103,3 @@ export default function RecordDeals({ onSignDeal, currentDeal }: RecordDealsProp
         </Card>
     );
 }
-
-    

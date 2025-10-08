@@ -1508,7 +1508,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 </Card>
             );
         case 'marketing':
-            return <MarketingManager releasedSongs={releasedSongs} onMarketingCampaign={handleMarketingCampaign} />;
+            return <MarketingManager releasedSongs={releasedSongs} onMarketingCampaign={handleMarketingCampaign} currentDeal={labelDeal} />;
         case 'record-deals':
             return <RecordDeals onSignDeal={handleSignDeal} currentDeal={labelDeal} />;
         case 'awards':

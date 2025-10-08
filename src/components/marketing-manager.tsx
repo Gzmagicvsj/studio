@@ -4,16 +4,18 @@
 import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from './ui/button';
-import type { Song } from '@/lib/types';
+import type { Song, RecordDeal } from '@/lib/types';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { RadioGroup, RadioGroupItem } from './ui/radio-group';
 import { Label } from './ui/label';
 import { Megaphone, Music } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { Badge } from './ui/badge';
 
 interface MarketingManagerProps {
     releasedSongs: Song[];
     onMarketingCampaign: (songTitle: string, campaignType: string, cost: number, boostStrength: number) => void;
+    currentDeal: RecordDeal | null;
 }
 
 const campaigns = [
@@ -23,10 +25,12 @@ const campaigns = [
     { id: 'blog', name: 'Blog Outreach', cost: 1000, boost: 3.0, description: 'Get your song reviewed by popular music blogs.' },
 ];
 
-export default function MarketingManager({ releasedSongs, onMarketingCampaign }: MarketingManagerProps) {
+export default function MarketingManager({ releasedSongs, onMarketingCampaign, currentDeal }: MarketingManagerProps) {
     const [selectedSong, setSelectedSong] = useState('');
     const [selectedCampaign, setSelectedCampaign] = useState('');
     const { toast } = useToast();
+
+    const hasFreePitchingPerk = currentDeal?.perks?.includes('free_playlist_pitching');
 
     const handleRunCampaign = () => {
         if (!selectedSong || !selectedCampaign) {
@@ -41,7 +45,12 @@ export default function MarketingManager({ releasedSongs, onMarketingCampaign }:
         const campaignDetails = campaigns.find(c => c.id === selectedCampaign);
         if (!campaignDetails) return;
 
-        onMarketingCampaign(selectedSong, campaignDetails.id, campaignDetails.cost, campaignDetails.boost);
+        let finalCost = campaignDetails.cost;
+        if (campaignDetails.id === 'playlist' && hasFreePitchingPerk) {
+            finalCost = 0;
+        }
+
+        onMarketingCampaign(selectedSong, campaignDetails.id, finalCost, campaignDetails.boost);
         setSelectedSong('');
         setSelectedCampaign('');
     };
@@ -51,6 +60,11 @@ export default function MarketingManager({ releasedSongs, onMarketingCampaign }:
             <CardHeader>
                 <CardTitle>Marketing Manager</CardTitle>
                 <CardDescription>Launch marketing campaigns to boost your songs' performance.</CardDescription>
+                {currentDeal && (
+                    <CardDescription className="pt-1 text-primary">
+                        Signed with {currentDeal.name}
+                    </CardDescription>
+                )}
             </CardHeader>
             <CardContent className="space-y-6">
                 <div className="space-y-2">
@@ -74,20 +88,28 @@ export default function MarketingManager({ releasedSongs, onMarketingCampaign }:
                 <div className="space-y-2">
                     <Label className="flex items-center gap-2"><Megaphone /> Select Campaign</Label>
                     <RadioGroup value={selectedCampaign} onValueChange={setSelectedCampaign}>
-                        {campaigns.map(campaign => (
-                            <Card key={campaign.id} className="p-3">
-                                <div className="flex items-center justify-between">
-                                    <Label htmlFor={campaign.id} className="flex flex-col gap-1 cursor-pointer">
-                                        <span className="font-bold">{campaign.name}</span>
-                                        <span className="text-xs text-muted-foreground">{campaign.description}</span>
-                                    </Label>
-                                    <div className="text-right">
-                                        <p className="font-semibold">${campaign.cost.toLocaleString()}</p>
-                                        <RadioGroupItem value={campaign.id} id={campaign.id} />
+                        {campaigns.map(campaign => {
+                            const isFree = campaign.id === 'playlist' && hasFreePitchingPerk;
+                            return (
+                                <Card key={campaign.id} className="p-3">
+                                    <div className="flex items-center justify-between">
+                                        <Label htmlFor={campaign.id} className="flex flex-col gap-1 cursor-pointer">
+                                            <span className="font-bold">{campaign.name}</span>
+                                            <span className="text-xs text-muted-foreground">{campaign.description}</span>
+                                        </Label>
+                                        <div className="text-right">
+                                            <div className="flex items-center gap-2">
+                                                {isFree && <Badge variant="secondary" className="bg-green-500/20 text-green-300">Free with Label</Badge>}
+                                                <p className={`font-semibold ${isFree ? 'line-through text-muted-foreground' : ''}`}>
+                                                    ${campaign.cost.toLocaleString()}
+                                                </p>
+                                                <RadioGroupItem value={campaign.id} id={campaign.id} />
+                                            </div>
+                                        </div>
                                     </div>
-                                </div>
-                            </Card>
-                        ))}
+                                </Card>
+                            )
+                        })}
                     </RadioGroup>
                 </div>
                 
@@ -98,5 +120,3 @@ export default function MarketingManager({ releasedSongs, onMarketingCampaign }:
         </Card>
     );
 }
-
-    

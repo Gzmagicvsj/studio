@@ -151,6 +151,7 @@ export type RecordDeal = {
     description: string;
     advance: number;
     royaltySplit: number; // Percentage the label takes
+    perks?: ('free_playlist_pitching')[];
 }
 
 export type MerchItem = {
@@ -208,5 +209,3 @@ export interface GameState {
     rivalries: RivalryEvent[];
     merch: MerchItem[];
 }
-
-    
