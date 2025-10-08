@@ -1255,7 +1255,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 onSetDistributor={handleSetDistributor}
                 distributor={distributor}
                 distributorSubscriptionEndDay={distributorSubscriptionEndDay}
-                onCancelSubscription={handleCancelSubscription}
+                onCancelSubscription={onCancelSubscription}
              />;
         case 'events':
             return (

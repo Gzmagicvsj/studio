@@ -3,6 +3,11 @@
 export type ArtistPersona = {
   name: string;
   genre: string;
+  skills: {
+    songwriting: number;
+    vocals: number;
+    stagePresence: number;
+  }
 };
 
 export type Song = {
