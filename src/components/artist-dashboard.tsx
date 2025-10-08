@@ -2,10 +2,10 @@
 
 "use client";
 
-import { Guitar, Map, Users, ListMusic, CalendarCheck, Building, Smartphone, Film, Home as HomeIcon, AppWindow, Video as VideoIcon, Twitter, Handshake, Podcast, MoreHorizontal, Shield, BadgeCheck, XCircle, FileAudio, Search, Music2, Headphones, Cloud, Disc, Mail, Star, Package } from 'lucide-react';
+import { Guitar, Map, Users, ListMusic, CalendarCheck, Building, Smartphone, Film, Home as HomeIcon, AppWindow, Video as VideoIcon, Twitter, Handshake, Podcast, MoreHorizontal, Shield, BadgeCheck, XCircle, FileAudio, Search, Music2, Headphones, Cloud, Disc, Mail, Star, Package, Megaphone, Briefcase, Award } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import type { ArtistPersona, GameEvent, Property, ArtistStatus, GameState, Video, Song, CollaborationArtist, Chirp, FeatureRequest, RecentActivity, SyncRequest, SampleRequest, InterviewRequest, OnTheRadarRequest, ReleaseProject } from '@/lib/types';
+import type { ArtistPersona, GameEvent, Property, ArtistStatus, GameState, Video, Song, CollaborationArtist, Chirp, FeatureRequest, RecentActivity, SyncRequest, SampleRequest, InterviewRequest, OnTheRadarRequest, ReleaseProject, RecordDeal, MerchItem, Award as AwardType, RivalryEvent } from '@/lib/types';
 import MusicCreation from './music-creation';
 import TourManager from './tour-manager';
 import FanManagement from './fan-management';
@@ -30,6 +30,9 @@ import MusicPlatformApp from './music-platform-app';
 import PerformanceSim from './performance-sim';
 import UnreleasedManager from './unreleased-manager';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
+import RecordDeals from './record-deals';
+import MarketingManager from './marketing-manager';
+import MerchManager from './merch-manager';
 
 
 interface ArtistDashboardProps {
@@ -107,7 +110,7 @@ const createThumbnailUrl = (title: string) => {
 }
 
 const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, onStateChange }: ArtistDashboardProps) {
-  const [gameState, setGameState] = useState<GameState>({...initialState, followers: initialState.followers || 0, monthlyListeners: initialState.monthlyListeners || 0, featureRequests: initialState.featureRequests || [], syncRequests: initialState.syncRequests || [], sampleRequests: initialState.sampleRequests || [], interviews: initialState.interviews || [], onTheRadarRequests: initialState.onTheRadarRequests || [] });
+  const [gameState, setGameState] = useState<GameState>({...initialState, followers: initialState.followers || 0, monthlyListeners: initialState.monthlyListeners || 0, featureRequests: initialState.featureRequests || [], syncRequests: initialState.syncRequests || [], sampleRequests: initialState.sampleRequests || [], interviews: initialState.interviews || [], onTheRadarRequests: initialState.onTheRadarRequests || [], recordDeals: initialState.recordDeals || [], labelDeal: initialState.labelDeal || null, awards: initialState.awards || [], rivalries: initialState.rivalries || [], merch: initialState.merch || [] });
   const [collaborationArtists, setCollaborationArtists] = useState<CollaborationArtist[]>(initialCollaborationArtists.map(a => ({...a, avatar: a.name.charAt(0)})));
   const { toast } = useToast();
   const [currentApp, setCurrentApp] = useState<'home' | 'stagegram' | 'amplify' | 'vidstream' | 'chirper' | 'search' | 'amazonmusic' | 'youtubemusic' | 'soundcloud'>('home');
@@ -271,12 +274,15 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 case 'sample': return boost + (1.8 * decay);
                 case 'interview': return boost + (2.5 * decay);
                 case 'on-the-radar': return boost + (3.5 * decay);
+                case 'award_win': return boost + (5.0 * decay);
+                case 'diss_track': return boost + (2.2 * decay);
                 default: return boost;
             }
         }, 1);
 
         const multiplier = statusTiers[newGameState.artistStatus];
         const buzzMultiplier = 1 + (newGameState.buzz / 100);
+        const royaltySplit = newGameState.labelDeal ? (100 - newGameState.labelDeal.royaltySplit) / 100 : 1;
 
         // --- Follower Growth ---
         const baseFollowers = Math.floor(Math.random() * multiplier.followers) + Math.floor(multiplier.followers / 10);
@@ -367,6 +373,22 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 totalRoyaltiesFromSamples += dailySampleRoyalties;
             }
         });
+        
+        // --- Merch Sales ---
+        let merchEarnings = 0;
+        if (newGameState.merch && newGameState.merch.length > 0) {
+            const merchSales = Math.floor((newGameState.followers / 1000) * (newGameState.buzz / 100) * (Math.random() * 0.5));
+            if (merchSales > 0) {
+                const randomMerchItem = newGameState.merch[Math.floor(Math.random() * newGameState.merch.length)];
+                merchEarnings = randomMerchItem.price * merchSales;
+                toastsToShow.push({
+                    title: 'Merch Sale!',
+                    description: `You sold ${merchSales} units of "${randomMerchItem.name}" and earned $${merchEarnings.toLocaleString()}!`,
+                });
+            }
+        }
+        newGameState.money += merchEarnings;
+
 
         newGameState.accumulatedRoyalties += totalRoyaltiesFromSync + totalRoyaltiesFromSamples;
 
@@ -421,11 +443,13 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
         });
 
         // Month-end payout (every 28 days)
-        if (newDay % 28 === 0) {
-            newGameState.money += newGameState.accumulatedRoyalties;
+        if (newDay > 0 && newDay % 28 === 0) {
+            const finalRoyalties = newGameState.accumulatedRoyalties * royaltySplit;
+            newGameState.money += finalRoyalties;
+            
             toastsToShow.push({
                 title: "Payday!",
-                description: `You received $${newGameState.accumulatedRoyalties.toLocaleString()} in royalties for the month.`,
+                description: `You received $${finalRoyalties.toLocaleString()} in royalties for the month. ${newGameState.labelDeal ? `(${newGameState.labelDeal.royaltySplit}% label cut)` : ''}`.trim(),
                 className: "bg-green-500 text-white border-green-500",
             });
             newGameState.accumulatedRoyalties = 0;
@@ -466,6 +490,56 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 title: 'Song Leaked!',
                 description: `"${songToLeak.title}" has appeared on file-sharing sites.`,
             });
+        }
+        
+        // --- Rivalry Event ---
+        if (newGameState.artistStatus !== 'Unknown Artist' && Math.random() < 0.05) { // 5% chance of rivalry event
+            const rival = collaborationArtists[Math.floor(Math.random() * collaborationArtists.length)];
+            if (rival.name !== persona.name) {
+                const newRivalry: RivalryEvent = {
+                    id: Date.now(),
+                    rivalName: rival.name,
+                    description: `Your rival, ${rival.name}, just dropped a surprise single and it's climbing the charts fast!`,
+                    status: 'active',
+                };
+                newGameState.rivalries = [newRivalry, ...newGameState.rivalries];
+                newGameState.recentActivity = [...(newGameState.recentActivity || []), { type: 'diss_track', day: newDay, name: rival.name }];
+                toastsToShow.push({
+                    variant: 'destructive',
+                    title: 'Rival Alert!',
+                    description: `${rival.name} just dropped a new track! The competition is heating up.`,
+                });
+            }
+        }
+        
+        // --- Amplify Awards ---
+        if (newDay > 0 && newDay % 365 === 0) { // Annual awards
+            const popularSongs = newGameState.releasedSongs.filter(s => (s.streams || 0) > 500000);
+            if (popularSongs.length > 0) {
+                const songToNominate = popularSongs[Math.floor(Math.random() * popularSongs.length)];
+                const award: AwardType = {
+                    id: Date.now(),
+                    category: 'Song of the Year',
+                    nominee: songToNominate.title,
+                    isWinner: Math.random() > 0.5, // 50% chance of winning
+                };
+                newGameState.awards = [...newGameState.awards, award];
+                toastsToShow.push({
+                    title: 'Amplify Award Nomination!',
+                    description: `Your song "${songToNominate.title}" has been nominated for Song of the Year!`,
+                    className: "bg-yellow-500 text-white border-yellow-500",
+                });
+                if (award.isWinner) {
+                    newGameState.recentActivity = [...(newGameState.recentActivity || []), { type: 'award_win', day: newDay, name: songToNominate.title }];
+                    setTimeout(() => {
+                        toastsToShow.push({
+                            title: 'YOU WON!',
+                            description: `"${songToNominate.title}" won Song of the Year at the Amplify Awards!`,
+                            className: "bg-green-500 text-white border-green-500",
+                        });
+                    }, 1000);
+                }
+            }
         }
 
 
@@ -771,7 +845,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
   const handleCancelSubscription = useCallback(() => {
     toast({
         title: 'Partnership Ended',
-        description: `Your partnership with ${gameState.distributor} has ended. Your songs will remain on streaming platforms.`,
+        description: `Your partnership with ${gameState.distributor} has ended. Your music will remain available, but you'll need a new partner to release more.`,
     });
     setGameState(prev => ({
         ...prev,
@@ -822,7 +896,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
     }));
   };
   
-  const handleMarketingCampaign = useCallback((songTitle: string, campaignId: string, cost: number) => {
+  const handleMarketingCampaign = useCallback((songTitle: string, campaignType: string, cost: number, boostStrength: number) => {
     if (gameState.money < cost) {
       toast({
         variant: 'destructive',
@@ -832,47 +906,63 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
       return;
     }
 
-    let buzzBoost = 0;
-    let campaignName = '';
-    let boostStrength = 0; // New variable for song-specific boost
-
-    switch (campaignId) {
-      case 'social':
-        buzzBoost = 10;
-        campaignName = 'Social Media Blitz';
-        boostStrength = 2.5;
-        break;
-      case 'playlist':
-        buzzBoost = 25;
-        campaignName = 'Playlist Pitching';
-        boostStrength = 5.0;
-        break;
-      case 'influencer':
-        buzzBoost = 40;
-        campaignName = 'Influencer Campaign';
-        boostStrength = 8.0;
-        break;
-      case 'blog':
-        buzzBoost = 15;
-        campaignName = 'Blog Outreach';
-        boostStrength = 3.0;
-        break;
-      default:
-        break;
-    }
-
     setGameState(prev => ({
       ...prev,
       money: prev.money - cost,
-      buzz: Math.min(100, prev.buzz + buzzBoost),
-      recentActivity: [...(prev.recentActivity || []), { type: 'marketing', day: prev.currentDay, name: songTitle, boostStrength, campaignType: campaignId }],
+      buzz: Math.min(100, prev.buzz + (boostStrength * 2)),
+      recentActivity: [...(prev.recentActivity || []), { type: 'marketing', day: prev.currentDay, name: songTitle, boostStrength, campaignType }],
     }));
 
     toast({
       title: 'Campaign Started!',
-      description: `Your "${campaignName}" campaign for "${songTitle}" is live!`,
+      description: `Your marketing campaign for "${songTitle}" is live!`,
     });
   }, [gameState.money, gameState.currentDay, toast]);
+  
+  const handleSignDeal = useCallback((deal: RecordDeal) => {
+    if (gameState.labelDeal) {
+        toast({
+            variant: 'destructive',
+            title: 'Already Signed',
+            description: `You are already signed to ${gameState.labelDeal.name}.`,
+        });
+        return;
+    }
+
+    setGameState(prev => ({
+        ...prev,
+        money: prev.money + deal.advance,
+        labelDeal: deal,
+    }));
+    
+    toast({
+        title: 'Deal Signed!',
+        description: `You've signed with ${deal.name} and received an advance of $${deal.advance.toLocaleString()}!`,
+        className: "bg-green-500 text-white border-green-500",
+    });
+  }, [gameState.labelDeal, toast]);
+
+  const handleCreateMerch = useCallback((item: Omit<MerchItem, 'id' | 'sold'>) => {
+    if (gameState.money < item.creationCost) {
+        toast({
+            variant: 'destructive',
+            title: 'Insufficient Funds',
+            description: `You need $${item.creationCost.toLocaleString()} to create this merch item.`,
+        });
+        return;
+    }
+    const newMerchItem: MerchItem = { ...item, id: Date.now(), sold: 0 };
+    setGameState(prev => ({
+        ...prev,
+        money: prev.money - item.creationCost,
+        merch: [...(prev.merch || []), newMerchItem],
+    }));
+    toast({
+        title: 'Merch Created!',
+        description: `Your "${item.name}" is now available for fans to buy!`,
+    });
+  }, [gameState.money, toast]);
+
 
     const handleInterviewRequestResponse = useCallback((requestId: number, response: 'accepted' | 'declined') => {
         const request = gameState.interviews.find(r => r.id === requestId);
@@ -936,7 +1026,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
         }
     }, [gameState.onTheRadarRequests, gameState.currentDay, toast]);
 
-  const { songs, unreleasedProjects, releasedSongs, videos, interviews, onTheRadarRequests, currentDay, events, money, ownedProperties, followers, monthlyListeners, artistStatus, scheduledProjects, socialPosts, chirps, buzz, featureRequests, syncRequests, sampleRequests, distributor, distributorSubscriptionEndDay } = gameState;
+  const { songs, unreleasedProjects, releasedSongs, videos, interviews, onTheRadarRequests, currentDay, events, money, ownedProperties, followers, monthlyListeners, artistStatus, scheduledProjects, socialPosts, chirps, buzz, featureRequests, syncRequests, sampleRequests, distributor, distributorSubscriptionEndDay, recordDeals, labelDeal, awards, rivalries, merch } = gameState;
   const newEventCount = events.filter(e => e.status === 'new').length;
   const newFeatRequestCount = featureRequests.filter(r => r.status === 'new').length;
   const newSyncRequestCount = syncRequests.filter(r => r.status === 'pending').length;
@@ -1037,6 +1127,22 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                     <Shield className="mr-2 h-4 w-4" />
                     Music Rights Management
                      {(newSyncRequestCount + newSampleRequestCount) > 0 && <span className="absolute top-1 right-1 flex h-3 w-3"><span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span><span className="relative inline-flex rounded-full h-3 w-3 bg-primary"></span></span>}
+                </Button>
+                <Button onClick={() => setActiveTab('marketing')} className="w-full justify-start">
+                    <Megaphone className="mr-2 h-4 w-4" />
+                    Marketing
+                </Button>
+                <Button onClick={() => setActiveTab('record-deals')} className="w-full justify-start">
+                    <Briefcase className="mr-2 h-4 w-4" />
+                    Record Deals
+                </Button>
+                 <Button onClick={() => setActiveTab('awards')} className="w-full justify-start">
+                    <Award className="mr-2 h-4 w-4" />
+                    Awards & Rivalries
+                </Button>
+                 <Button onClick={() => setActiveTab('merch')} className="w-full justify-start">
+                    <Package className="mr-2 h-4 w-4" />
+                    Merchandise
                 </Button>
             </CardContent>
         </Card>
@@ -1174,7 +1280,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 <div className="bg-black rounded-lg h-[700px] flex flex-col">
                     {currentApp === 'home' && <PhoneHomeScreen />}
                     {currentApp === 'stagegram' && <SocialFeed persona={persona} followers={followers} initialPosts={socialPosts} onNewPost={handleNewSocialPost} />}
-                    {currentApp === 'amplify' && <AmplifyApp persona={persona} releasedSongs={releasedSongs} scheduledSongs={scheduledProjects} monthlyListeners={monthlyListeners} unreleasedProjects={unreleasedProjects} currentDay={currentDay} />}
+                    {currentApp === 'amplify' && <AmplifyApp persona={persona} releasedSongs={releasedSongs} scheduledSongs={scheduledProjects} monthlyListeners={monthlyListeners} unreleasedProjects={unreleasedProjects} currentDay={currentDay} merch={merch} />}
                     {currentApp === 'vidstream' && <VidStreamApp persona={persona} videos={videos} followers={followers} allSyncRequests={syncRequests} />}
                     {currentApp === 'chirper' && <ChirperApp persona={persona} followers={followers} chirps={chirps} onNewChirp={handleNewChirp} />}
                     {currentApp === 'search' && <SearchApp />}
@@ -1401,6 +1507,24 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                     </CardContent>
                 </Card>
             );
+        case 'marketing':
+            return <MarketingManager releasedSongs={releasedSongs} onMarketingCampaign={handleMarketingCampaign} />;
+        case 'record-deals':
+            return <RecordDeals onSignDeal={handleSignDeal} currentDeal={labelDeal} />;
+        case 'awards':
+            return (
+                <Card>
+                    <CardHeader><CardTitle>Awards & Rivalries</CardTitle></CardHeader>
+                    <CardContent>
+                        <h3 className="font-bold mb-2">Your Awards</h3>
+                        {awards.length > 0 ? awards.map(a => <p key={a.id}>{a.isWinner ? '🏆' : '🏅'} {a.category}: {a.nominee}</p>) : <p>No awards yet.</p>}
+                        <h3 className="font-bold mt-4 mb-2">Rivalries</h3>
+                        {rivalries.length > 0 ? rivalries.map(r => <p key={r.id}>🔥 {r.description}</p>) : <p>No rivalries yet.</p>}
+                    </CardContent>
+                </Card>
+            );
+        case 'merch':
+            return <MerchManager currentMerch={merch} onCreateMerch={handleCreateMerch} />;
         case 'more':
             return <MoreScreen />;
         default:

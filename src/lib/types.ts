@@ -137,12 +137,45 @@ import type { SocialPost } from "@/components/social-feed";
 import type { Chirp } from "@/components/chirper-app";
 
 export type RecentActivity = {
-    type: 'release' | 'video' | 'feature' | 'leak' | 'marketing' | 'sample' | 'interview' | 'on-the-radar';
+    type: 'release' | 'video' | 'feature' | 'leak' | 'marketing' | 'sample' | 'interview' | 'on-the-radar' | 'award_win' | 'diss_track';
     day: number;
     name: string; // For marketing, this is the song title. For others, it's the item name.
     campaignType?: string; // e.g., 'social', 'playlist'
     boostStrength?: number; // For marketing, the strength of the boost
 }
+
+export type RecordDeal = {
+    id: string;
+    name: string;
+    type: 'Indie' | 'Major';
+    description: string;
+    advance: number;
+    royaltySplit: number; // Percentage the label takes
+}
+
+export type MerchItem = {
+    id: number;
+    name: string;
+    type: 'T-Shirt' | 'Hoodie' | 'Vinyl' | 'Cap';
+    price: number;
+    creationCost: number;
+    image: string;
+    sold: number;
+};
+
+export type Award = {
+    id: number;
+    category: string;
+    nominee: string;
+    isWinner: boolean;
+};
+
+export type RivalryEvent = {
+    id: number;
+    rivalName: string;
+    description: string;
+    status: 'active' | 'resolved';
+};
     
 export interface GameState {
     songs: Song[];
@@ -169,4 +202,11 @@ export interface GameState {
     recentActivity?: RecentActivity[];
     distributor?: string;
     distributorSubscriptionEndDay?: number;
+    recordDeals: RecordDeal[];
+    labelDeal: RecordDeal | null;
+    awards: Award[];
+    rivalries: RivalryEvent[];
+    merch: MerchItem[];
 }
+
+    

@@ -2,10 +2,10 @@
 
 "use client";
 
-import { Home, Library, Music, Search, User, ArrowLeft, Play, Clock, Plus, Download, MoreHorizontal, Heart, Shuffle } from 'lucide-react';
+import { Home, Library, Music, Search, User, ArrowLeft, Play, Clock, Plus, Download, MoreHorizontal, Heart, Shuffle, Shirt } from 'lucide-react';
 import { Card, CardContent } from './ui/card';
 import Image from 'next/image';
-import type { ArtistPersona, Song, ReleaseProject } from '@/lib/types';
+import type { ArtistPersona, Song, ReleaseProject, MerchItem } from '@/lib/types';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Progress } from './ui/progress';
 import { useState, memo, useMemo } from 'react';
@@ -24,6 +24,7 @@ interface AmplifyAppProps {
   monthlyListeners: number;
   unreleasedProjects: ReleaseProject[];
   currentDay: number;
+  merch: MerchItem[];
 }
 
 const getPlaceholderImage = (id: string) => {
@@ -249,7 +250,7 @@ const AmplifyPlaylistView = memo(function AmplifyPlaylistView({ playlist, onBack
     );
 });
 
-const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs, monthlyListeners, onNavigateToSingle, onBack, allProjects }: { persona: ArtistPersona, songs: Song[], monthlyListeners: number, onNavigateToSingle: (project: ReleaseProject | Playlist) => void, onBack: () => void, allProjects: ReleaseProject[] }) {
+const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs, monthlyListeners, onNavigateToSingle, onBack, allProjects, merch }: { persona: ArtistPersona, songs: Song[], monthlyListeners: number, onNavigateToSingle: (project: ReleaseProject | Playlist) => void, onBack: () => void, allProjects: ReleaseProject[], merch: MerchItem[] }) {
     const artistImage = getPlaceholderImage('persona');
     const popularSongs = [...songs].sort((a, b) => (b.streams || 0) - (a.streams || 0));
 
@@ -277,9 +278,6 @@ const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs
         return null;
     };
     
-    const releasedProjects = allProjects.filter(p => p.type !== 'Single');
-
-
     return (
         <div className="h-full overflow-y-auto bg-gradient-to-b from-primary/30 to-background">
             <div className="relative h-72">
@@ -352,9 +350,9 @@ const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs
                         </div>
                          {allProjects.length > 0 && (
                             <div className="space-y-4 mt-6">
-                                <h2 className="text-xl font-bold">Albums / EPs</h2>
+                                <h2 className="text-xl font-bold">Discography</h2>
                                 <div className="flex gap-4 overflow-x-auto pb-2 -mx-4 px-4">
-                                    {allProjects.filter(p => p.type !== 'Single').map((project, index) => (
+                                    {allProjects.map((project, index) => (
                                         <div key={`${project.id}-${index}`} className="w-40 shrink-0 cursor-pointer" onClick={() => onNavigateToSingle(project)}>
                                             <Image src={project.coverArt || getPlaceholderImage('playlist-cover')?.imageUrl || ''} alt={project.title} width={160} height={160} className="w-40 h-40 object-cover rounded-md" />
                                             <h3 className="font-bold mt-2 truncate">{project.title}</h3>
@@ -388,10 +386,26 @@ const AmplifyArtistProfile = memo(function AmplifyArtistProfile({ persona, songs
                         </div>
                     </TabsContent>
                      <TabsContent value="merch" className="mt-4">
-                        <div className="text-center py-8 text-muted-foreground">
-                            <p>No merchandise available.</p>
-                            <p className="text-xs">Merch drops coming soon!</p>
-                        </div>
+                        {merch.length > 0 ? (
+                             <div className="grid grid-cols-2 gap-4">
+                                {merch.map((item) => (
+                                    <Card key={item.id} className="overflow-hidden">
+                                        <div className="aspect-square bg-muted flex items-center justify-center">
+                                            <Image src={item.image || getPlaceholderImage('new-merch')?.imageUrl || ''} alt={item.name} width={200} height={200} className="w-full h-full object-cover" />
+                                        </div>
+                                        <CardContent className="p-3">
+                                            <h3 className="font-bold truncate">{item.name}</h3>
+                                            <p className="text-sm font-semibold">${item.price}</p>
+                                        </CardContent>
+                                    </Card>
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="text-center py-8 text-muted-foreground">
+                                <p>No merchandise available.</p>
+                                <p className="text-xs">Go to the "More" tab to create your first merch item!</p>
+                            </div>
+                        )}
                     </TabsContent>
                 </Tabs>
             </div>
@@ -486,7 +500,7 @@ const AmplifyHome = memo(function AmplifyHome({ persona, onNavigateToProfile, on
     );
 });
 
-const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledSongs, monthlyListeners, unreleasedProjects, currentDay }: AmplifyAppProps) {
+const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledSongs, monthlyListeners, unreleasedProjects, currentDay, merch }: AmplifyAppProps) {
   const [currentView, setCurrentView] = useState<'home' | 'profile' | 'playlist' | 'single'>('home');
   const [selectedProject, setSelectedProject] = useState<ReleaseProject | Playlist | null>(null);
   const [selectedArtist, setSelectedArtist] = useState<string | null>(null);
@@ -519,20 +533,23 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
   };
   
   const allProjects = useMemo(() => {
-    const projectMap = new Map<number, ReleaseProject>();
+    const releasedSongIds = new Set(releasedSongs.map(s => s.id));
     
-    [...unreleasedProjects, ...scheduledSongs].forEach(p => {
-        projectMap.set(p.id, p);
-    });
+    // Combine unreleased and scheduled projects
+    const allDefinedProjects = [...unreleasedProjects, ...scheduledSongs];
 
-    return Array.from(projectMap.values());
-  }, [unreleasedProjects, scheduledSongs]);
+    // Filter projects to only include those where all songs have been released
+    const fullyReleasedProjects = allDefinedProjects.filter(p => p.songs.every(s => releasedSongIds.has(s.id)));
+
+    return fullyReleasedProjects;
+}, [releasedSongs, unreleasedProjects, scheduledSongs]);
+
 
 
   const renderContent = () => {
     switch (currentView) {
       case 'profile':
-        return <AmplifyArtistProfile persona={persona} songs={releasedSongs} monthlyListeners={monthlyListeners} onNavigateToSingle={handleNavigateToSingle} allProjects={allProjects} onBack={resetView} />;
+        return <AmplifyArtistProfile persona={persona} songs={releasedSongs} monthlyListeners={monthlyListeners} onNavigateToSingle={handleNavigateToSingle} allProjects={allProjects} onBack={resetView} merch={merch} />;
       case 'single':
         return selectedProject && <AmplifySingleView project={selectedProject} persona={persona} onBack={resetView} currentDay={currentDay} onNavigateToProfile={handleNavigateToProfile}/>;
       case 'home':
@@ -584,3 +601,5 @@ const AmplifyApp = memo(function AmplifyApp({ persona, releasedSongs, scheduledS
 });
 
 export default AmplifyApp;
+
+    
