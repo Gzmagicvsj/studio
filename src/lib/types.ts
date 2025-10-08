@@ -42,6 +42,8 @@ export type Video = {
   album?: string;
   licenses?: string;
   artistSong?: string; // Player song used in the video
+  director?: string;
+  budget?: number;
 }
 
 export type ScheduledSong = {

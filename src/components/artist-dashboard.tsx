@@ -142,10 +142,16 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
   }, []);
 
 
-  const handleShootVideo = useCallback((songTitle: string) => {
-    const song = gameState.releasedSongs.find(s => s.title === songTitle);
-    if (!song) return;
-
+  const handleShootVideo = useCallback((song: Song, director: string, budget: number, channel: string, cost: number) => {
+    if (gameState.money < cost) {
+      toast({
+        variant: "destructive",
+        title: "Insufficient Funds",
+        description: `You need $${cost.toLocaleString()} to produce this video.`,
+      });
+      return;
+    }
+    
     const distributorName = gameState.distributor || 'Live Life Distro';
     const publisherName = song.credits?.publisher || `${persona.name} Music Publishing`;
 
@@ -154,28 +160,31 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
 
     const newVideo: Video = {
       id: Date.now(),
-      title: `${songTitle} - Official Music Video`,
-      channel: persona.name,
+      title: `${song.title} - Official Music Video`,
+      channel: channel,
       views: 0,
       likes: 0,
-      thumbnail: createThumbnailUrl(`${songTitle} - Official Video`),
+      thumbnail: createThumbnailUrl(`${song.title} - Official Video`),
       comments: [],
-      album: parentProject?.title || songTitle,
+      album: parentProject?.title || song.title,
       licenses: `${distributorName} (on behalf of ${persona.name}); ${publisherName}`,
       artistSong: song.title,
+      director,
+      budget,
     };
     
     setGameState(prev => ({
       ...prev,
+      money: prev.money - cost,
       videos: [...prev.videos, newVideo],
-      releasedSongs: prev.releasedSongs.map(s => s.title === songTitle ? { ...s, hasVideo: true } : s),
-      recentActivity: [...(prev.recentActivity || []), { type: 'video', day: prev.currentDay, name: songTitle }],
+      releasedSongs: prev.releasedSongs.map(s => s.id === song.id ? { ...s, hasVideo: true } : s),
+      recentActivity: [...(prev.recentActivity || []), { type: 'video', day: prev.currentDay, name: song.title }],
     }));
 
     setTimeout(() => {
       toast({
-          title: "Video Shoot Complete!",
-          description: `The music video for "${songTitle}" is now on VidStream.`,
+          title: "Video Production Started!",
+          description: `The music video for "${song.title}" is now in production and will be released on ${channel}.`,
       });
     }, 0);
   }, [persona.name, toast, gameState]);
@@ -397,8 +406,12 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
 
         // Daily video views increase
         newGameState.videos = newGameState.videos.map(video => {
+            const budgetMultiplier = video.budget ? 1 + (video.budget / 50000) : 1; // e.g. 50k budget = 2x views
+            const directorMultiplier = video.director ? (video.director === 'A-List Director' ? 2.5 : (video.director === 'Hot Newcomer' ? 1.5 : 1)) : 1;
+            const channelMultiplier = video.channel === 'VidStream Originals' ? 3 : 1;
+
             const baseDailyViews = Math.floor(Math.random() * multiplier.streams * 0.1) + (multiplier.streams * 0.05);
-            const dailyViews = Math.floor(baseDailyViews * buzzMultiplier * activityBoost);
+            const dailyViews = Math.floor(baseDailyViews * buzzMultiplier * activityBoost * budgetMultiplier * directorMultiplier * channelMultiplier);
             const dailyLikes = Math.floor(dailyViews * (Math.random() * 0.1 + 0.02)); // 2-12% like rate
             return {
                 ...video,
@@ -1113,7 +1126,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
         case 'create':
             return <MusicCreation persona={persona} onSongSaved={handleSongSaved} onProjectCreated={handleProjectCreated} />;
         case 'video':
-            return <VideoProduction releasedSongs={releasedSongs} videos={videos} onShootVideo={handleShootVideo} />;
+            return <VideoProduction releasedSongs={releasedSongs} videos={videos} onShootVideo={handleShootVideo} money={money} persona={persona} />;
         case 'unreleased':
             return <UnreleasedManager 
                         unreleasedSongs={songs} 
@@ -1426,5 +1439,3 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
   );
 });
 export default ArtistDashboard;
-
-    
