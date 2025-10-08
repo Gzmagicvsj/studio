@@ -28,7 +28,7 @@ const availableDeals: RecordDeal[] = [
         description: 'A global music corporation with unparalleled marketing power and industry connections. They want a big piece of the pie.', 
         advance: 500000, 
         royaltySplit: 55,
-        perks: ['free_playlist_pitching']
+        perks: ['free_playlist_pitching', 'guaranteed_alist_director']
     },
     { 
         id: 'sony', 
@@ -86,8 +86,11 @@ export default function RecordDeals({ onSignDeal, currentDeal }: RecordDealsProp
                             <p className="text-sm text-muted-foreground">{deal.description}</p>
                             <div>
                                 <p className="font-bold">Royalty Split: <span className="text-primary">{deal.royaltySplit}%</span> to label</p>
-                                {deal.perks && deal.perks.includes('free_playlist_pitching') && (
-                                    <p className="text-sm text-green-400 font-semibold mt-1">Includes Free Playlist Pitching</p>
+                                {deal.perks?.includes('free_playlist_pitching') && (
+                                    <p className="text-sm text-green-400 font-semibold mt-1">Perk: Includes Free Playlist Pitching</p>
+                                )}
+                                {deal.perks?.includes('guaranteed_alist_director') && (
+                                    <p className="text-sm text-green-400 font-semibold mt-1">Perk: Free A-List Music Video Director</p>
                                 )}
                             </div>
                             <div className="flex justify-end">

@@ -2,22 +2,24 @@
 
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import type { ArtistPersona, Song, Video } from '@/lib/types';
+import type { ArtistPersona, Song, Video, RecordDeal } from '@/lib/types';
 import { Video as VideoIcon, Film, ChevronLeft, DollarSign, Clapperboard, Users } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Label } from './ui/label';
 import { RadioGroup, RadioGroupItem } from './ui/radio-group';
 import { Slider } from './ui/slider';
+import { Badge } from './ui/badge';
 
 interface VideoProductionProps {
     releasedSongs: Song[];
     videos: Video[];
     money: number;
     persona: ArtistPersona;
+    currentDeal: RecordDeal | null;
     onShootVideo: (song: Song, director: string, budget: number, channel: string, cost: number) => void;
 }
 
@@ -33,13 +35,22 @@ const channels = [
     { id: 'originals', name: () => 'VidStream Originals', cost: 50000, description: 'Submit to the official VidStream channel for major promotion.' }
 ];
 
-function VideoDetailsScreen({ song, money, persona, onBack, onConfirm }: { song: Song, money: number, persona: ArtistPersona, onBack: () => void, onConfirm: (director: string, budget: number, channel: string, totalCost: number) => void }) {
+function VideoDetailsScreen({ song, money, persona, onBack, onConfirm, currentDeal }: { song: Song, money: number, persona: ArtistPersona, onBack: () => void, onConfirm: (director: string, budget: number, channel: string, totalCost: number) => void, currentDeal: RecordDeal | null }) {
     const [directorId, setDirectorId] = useState('diy');
     const [budget, setBudget] = useState(1000);
     const [channelId, setChannelId] = useState('personal');
     const { toast } = useToast();
 
-    const selectedDirector = directors.find(d => d.id === directorId)!;
+    const hasDirectorPerk = currentDeal?.perks?.includes('guaranteed_alist_director');
+
+    const dynamicDirectors = useMemo(() => {
+        if (hasDirectorPerk) {
+            return directors.map(d => d.id === 'alist' ? { ...d, cost: 0 } : d);
+        }
+        return directors;
+    }, [hasDirectorPerk]);
+
+    const selectedDirector = dynamicDirectors.find(d => d.id === directorId)!;
     const selectedChannel = channels.find(c => c.id === channelId)!;
     const totalCost = selectedDirector.cost + selectedChannel.cost + budget;
 
@@ -73,18 +84,26 @@ function VideoDetailsScreen({ song, money, persona, onBack, onConfirm }: { song:
                 <div className="space-y-4">
                     <Label className="flex items-center gap-2 text-lg font-semibold"><Clapperboard /> Director</Label>
                     <RadioGroup value={directorId} onValueChange={setDirectorId}>
-                        {directors.map(dir => (
-                            <Card key={dir.id} className="p-4 flex items-center justify-between">
-                                <Label htmlFor={`dir-${dir.id}`} className="flex flex-col gap-1 cursor-pointer">
-                                    <span className="font-bold">{dir.name}</span>
-                                    <span className="text-sm text-muted-foreground">Quality: {dir.quality}</span>
-                                </Label>
-                                <div className="text-right">
-                                    <p className="font-semibold">${dir.cost.toLocaleString()}</p>
-                                    <RadioGroupItem value={dir.id} id={`dir-${dir.id}`} />
-                                </div>
-                            </Card>
-                        ))}
+                        {dynamicDirectors.map(dir => {
+                            const isFree = dir.id === 'alist' && hasDirectorPerk;
+                            return (
+                                <Card key={dir.id} className="p-4 flex items-center justify-between">
+                                    <Label htmlFor={`dir-${dir.id}`} className="flex flex-col gap-1 cursor-pointer">
+                                        <span className="font-bold">{dir.name}</span>
+                                        <span className="text-sm text-muted-foreground">Quality: {dir.quality}</span>
+                                    </Label>
+                                    <div className="text-right">
+                                         <div className="flex items-center gap-2">
+                                            {isFree && <Badge variant="secondary" className="bg-green-500/20 text-green-300">Free with Label</Badge>}
+                                            <p className={`font-semibold ${isFree ? 'line-through text-muted-foreground' : ''}`}>
+                                                ${directors.find(d => d.id === dir.id)!.cost.toLocaleString()}
+                                            </p>
+                                            <RadioGroupItem value={dir.id} id={`dir-${dir.id}`} />
+                                        </div>
+                                    </div>
+                                </Card>
+                            )
+                        })}
                     </RadioGroup>
                 </div>
 
@@ -153,7 +172,7 @@ function VideoDetailsScreen({ song, money, persona, onBack, onConfirm }: { song:
     )
 }
 
-export default function VideoProduction({ releasedSongs, videos, money, persona, onShootVideo }: VideoProductionProps) {
+export default function VideoProduction({ releasedSongs, videos, money, persona, onShootVideo, currentDeal }: VideoProductionProps) {
   const [songToShoot, setSongToShoot] = useState<Song | null>(null);
 
   const handleConfirmShoot = (director: string, budget: number, channel: string, cost: number) => {
@@ -169,7 +188,7 @@ export default function VideoProduction({ releasedSongs, videos, money, persona,
   );
   
   if (songToShoot) {
-      return <VideoDetailsScreen song={songToShoot} money={money} persona={persona} onBack={() => setSongToShoot(null)} onConfirm={handleConfirmShoot} />;
+      return <VideoDetailsScreen song={songToShoot} money={money} persona={persona} onBack={() => setSongToShoot(null)} onConfirm={handleConfirmShoot} currentDeal={currentDeal} />;
   }
 
   return (

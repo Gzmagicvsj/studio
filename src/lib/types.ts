@@ -151,7 +151,7 @@ export type RecordDeal = {
     description: string;
     advance: number;
     royaltySplit: number; // Percentage the label takes
-    perks?: ('free_playlist_pitching')[];
+    perks?: ('free_playlist_pitching' | 'guaranteed_alist_director')[];
 }
 
 export type MerchItem = {
@@ -162,6 +162,8 @@ export type MerchItem = {
     creationCost: number;
     image: string;
     sold: number;
+    projectId?: number;
+    collabBrand?: string;
 };
 
 export type Award = {

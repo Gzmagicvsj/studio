@@ -1044,6 +1044,10 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
   const weekNumber = Math.floor((currentDay - 1) / 7) + 1;
   const dayName = daysOfWeek[(currentDay - 1) % 7];
 
+  const allReleasedProjects = [...unreleasedProjects, ...scheduledProjects].filter(p => 
+      p.songs.every(s => releasedSongs.some(rs => rs.id === s.id))
+  );
+
   const MainDashboard = () => (
     <div className="p-4 space-y-4">
       {/* Fame and Cash */}
@@ -1095,7 +1099,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
       <div className="flex justify-center items-end pt-4">
         <div className="w-full flex flex-col items-center gap-3">
           <Button className="w-4/5 bg-primary hover:bg-primary/80 rounded-full font-bold text-lg shadow-lg" onClick={() => setActiveTab('events')}>ACTIONS <Badge className="ml-2 bg-background text-foreground">{newEventCount}</Badge></Button>
-          <Button className="w-4/5 bg-secondary hover:bg-secondary/80 rounded-full font-bold text-lg shadow-lg" onClick={() => setActiveTab('artists')}>ARTISTS</Button>
+          <Button className="w-4-5 bg-secondary hover:bg-secondary/80 rounded-full font-bold text-lg shadow-lg" onClick={() => setActiveTab('artists')}>ARTISTS</Button>
           <Button className="w-4/5 bg-secondary hover:bg-secondary/80 rounded-full font-bold text-lg shadow-lg" onClick={() => setActiveTab('unreleased')}>UNRELEASED</Button>
           <Button className="w-4/5 bg-secondary hover:bg-secondary/80 rounded-full font-bold text-lg shadow-lg" onClick={() => setActiveTab('video')}>VIDEO PRODUCTION</Button>
           <Button onClick={handleNextDay} className="w-4/5 bg-yellow-500 hover:bg-yellow-600 text-black rounded-full font-bold text-lg shadow-lg mt-2">
@@ -1232,7 +1236,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
         case 'create':
             return <MusicCreation persona={persona} onSongSaved={handleSongSaved} onProjectCreated={handleProjectCreated} />;
         case 'video':
-            return <VideoProduction releasedSongs={releasedSongs} videos={videos} onShootVideo={handleShootVideo} money={money} persona={persona} />;
+            return <VideoProduction releasedSongs={releasedSongs} videos={videos} onShootVideo={handleShootVideo} money={money} persona={persona} currentDeal={labelDeal} />;
         case 'unreleased':
             return <UnreleasedManager 
                         unreleasedSongs={songs} 
@@ -1524,7 +1528,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 </Card>
             );
         case 'merch':
-            return <MerchManager currentMerch={merch} onCreateMerch={handleCreateMerch} />;
+            return <MerchManager currentMerch={merch} onCreateMerch={handleCreateMerch} releasedProjects={allReleasedProjects} />;
         case 'more':
             return <MoreScreen />;
         default:
