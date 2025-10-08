@@ -11,7 +11,7 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartConfig } from '
 import { Bar } from 'recharts';
 import { BarChart as RechartsBarChart } from 'recharts';
 import { useToast } from '@/hooks/use-toast';
-import type { Song, ReleaseProject } from '@/lib/types';
+import type { Song, ReleaseProject, RecordDeal } from '@/lib/types';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
@@ -71,11 +71,11 @@ const chartConfig = {
   },
 } satisfies ChartConfig
 
-function ReleaseDetails({ project, onBack, onScheduleRelease, currentDay }: { project: ReleaseProject, onBack: () => void, onScheduleRelease: (project: ReleaseProject, releaseDay: number) => void, currentDay: number }) {
+function ReleaseDetails({ project, onBack, onScheduleRelease, currentDay, currentDeal }: { project: ReleaseProject, onBack: () => void, onScheduleRelease: (project: ReleaseProject, releaseDay: number) => void, currentDay: number, currentDeal: RecordDeal | null }) {
     const { toast } = useToast();
     const [releaseDayOffset, setReleaseDayOffset] = useState<number | null>(null);
     const [writers, setWriters] = useState('');
-    const [publisher, setPublisher] = useState('');
+    const [publisher, setPublisher] = useState(currentDeal ? `${currentDeal.name} Publishing` : '');
 
     const handleScheduleRelease = () => {
         if (releaseDayOffset === null) {
@@ -83,6 +83,15 @@ function ReleaseDetails({ project, onBack, onScheduleRelease, currentDay }: { pr
                 variant: 'destructive',
                 title: 'Select a Release Option',
                 description: 'Please choose when you want to release your project.'
+            });
+            return;
+        }
+
+        if (!writers || !publisher) {
+            toast({
+                variant: 'destructive',
+                title: 'Missing Credits',
+                description: 'Please fill out both Writers and Publisher fields.'
             });
             return;
         }
@@ -130,7 +139,8 @@ function ReleaseDetails({ project, onBack, onScheduleRelease, currentDay }: { pr
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="publisher">Publisher</Label>
-                        <Input id="publisher" placeholder="e.g., Your Music Publishing" value={publisher} onChange={(e) => setPublisher(e.target.value)} />
+                        <Input id="publisher" placeholder="e.g., Your Music Publishing" value={publisher} onChange={(e) => setPublisher(e.target.value)} disabled={!!currentDeal} />
+                        {currentDeal && <p className="text-xs text-muted-foreground">Publisher is set by your label, {currentDeal.name}.</p>}
                     </div>
                 </div>
 
@@ -156,9 +166,10 @@ interface DistributionDashboardProps {
   onTakeDownSong: (songTitle: string) => void;
   onBack: () => void;
   onCancelSubscription: () => void;
+  currentDeal: RecordDeal | null;
 }
 
-function DistributionDashboard({ partnerName, unreleasedSongs, unreleasedProjects, releasedSongs, scheduledProjects, currentDay, onScheduleRelease, onTakeDownSong, onBack, onCancelSubscription }: DistributionDashboardProps) {
+function DistributionDashboard({ partnerName, unreleasedSongs, unreleasedProjects, releasedSongs, scheduledProjects, currentDay, onScheduleRelease, onTakeDownSong, onBack, onCancelSubscription, currentDeal }: DistributionDashboardProps) {
     const [projectToEdit, setProjectToEdit] = useState<ReleaseProject | null>(null);
     
     const handleReleaseSingle = (song: Song) => {
@@ -173,7 +184,7 @@ function DistributionDashboard({ partnerName, unreleasedSongs, unreleasedProject
     };
 
     if (projectToEdit) {
-        return <ReleaseDetails project={projectToEdit} onBack={() => setProjectToEdit(null)} onScheduleRelease={onScheduleRelease} currentDay={currentDay} />;
+        return <ReleaseDetails project={projectToEdit} onBack={() => setProjectToEdit(null)} onScheduleRelease={onScheduleRelease} currentDay={currentDay} currentDeal={currentDeal} />;
     }
     
     const songsInProjects = unreleasedProjects.flatMap(p => p.songs.map(s => s.id));
@@ -509,9 +520,10 @@ interface MusicDistributionProps {
     distributor?: string;
     distributorSubscriptionEndDay?: number;
     onCancelSubscription: () => void;
+    currentDeal: RecordDeal | null;
 }
 
-export default function MusicDistribution({ unreleasedSongs, unreleasedProjects, releasedSongs, scheduledProjects, onScheduleRelease, onTakeDownSong, currentDay, onSetDistributor, distributor, distributorSubscriptionEndDay, onCancelSubscription }: MusicDistributionProps) {
+export default function MusicDistribution({ unreleasedSongs, unreleasedProjects, releasedSongs, scheduledProjects, onScheduleRelease, onTakeDownSong, currentDay, onSetDistributor, distributor, distributorSubscriptionEndDay, onCancelSubscription, currentDeal }: MusicDistributionProps) {
   const [selectedDistributor, setSelectedDistributor] = useState<string | null>(distributor || null);
   
   const handleSelectPartner = (name: string) => {
@@ -537,6 +549,7 @@ export default function MusicDistribution({ unreleasedSongs, unreleasedProjects,
         currentDay={currentDay}
         onBack={() => setSelectedDistributor(null)} // Go back to selection without ending partnership
         onCancelSubscription={onCancelSubscription}
+        currentDeal={currentDeal}
     />;
   }
 
@@ -588,3 +601,5 @@ export default function MusicDistribution({ unreleasedSongs, unreleasedProjects,
     </Card>
   );
 }
+
+    

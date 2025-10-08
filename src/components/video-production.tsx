@@ -52,18 +52,25 @@ function VideoDetailsScreen({ song, money, persona, onBack, onConfirm, currentDe
 
     const selectedDirector = dynamicDirectors.find(d => d.id === directorId)!;
     const selectedChannel = channels.find(c => c.id === channelId)!;
-    const totalCost = selectedDirector.cost + selectedChannel.cost + budget;
+    
+    const isLabelFunded = !!currentDeal;
+    let totalCost = selectedDirector.cost + selectedChannel.cost + budget;
+    if (isLabelFunded) {
+        totalCost = 0;
+    }
+
 
     const handleConfirm = () => {
-        if (money < totalCost) {
+        const actualCost = selectedDirector.cost + selectedChannel.cost + budget;
+        if (!isLabelFunded && money < actualCost) {
             toast({
                 variant: 'destructive',
                 title: 'Insufficient Funds',
-                description: `You need $${totalCost.toLocaleString()} but only have $${money.toLocaleString()}.`
+                description: `You need $${actualCost.toLocaleString()} but only have $${money.toLocaleString()}.`
             });
             return;
         }
-        onConfirm(selectedDirector.name, budget, selectedChannel.name(persona.name), totalCost);
+        onConfirm(selectedDirector.name, budget, selectedChannel.name(persona.name), actualCost);
     };
 
     return (
@@ -85,7 +92,8 @@ function VideoDetailsScreen({ song, money, persona, onBack, onConfirm, currentDe
                     <Label className="flex items-center gap-2 text-lg font-semibold"><Clapperboard /> Director</Label>
                     <RadioGroup value={directorId} onValueChange={setDirectorId}>
                         {dynamicDirectors.map(dir => {
-                            const isFree = dir.id === 'alist' && hasDirectorPerk;
+                            const isFreePerk = dir.id === 'alist' && hasDirectorPerk;
+                            const originalCost = directors.find(d => d.id === dir.id)!.cost;
                             return (
                                 <Card key={dir.id} className="p-4 flex items-center justify-between">
                                     <Label htmlFor={`dir-${dir.id}`} className="flex flex-col gap-1 cursor-pointer">
@@ -94,9 +102,13 @@ function VideoDetailsScreen({ song, money, persona, onBack, onConfirm, currentDe
                                     </Label>
                                     <div className="text-right">
                                          <div className="flex items-center gap-2">
-                                            {isFree && <Badge variant="secondary" className="bg-green-500/20 text-green-300">Free with Label</Badge>}
-                                            <p className={`font-semibold ${isFree ? 'line-through text-muted-foreground' : ''}`}>
-                                                ${directors.find(d => d.id === dir.id)!.cost.toLocaleString()}
+                                            {isFreePerk ? (
+                                                <Badge variant="secondary" className="bg-green-500/20 text-green-300">Free with Label</Badge>
+                                            ): isLabelFunded ? (
+                                                <Badge variant="secondary" className="bg-blue-500/20 text-blue-300">Covered by Label</Badge>
+                                            ) : null}
+                                            <p className={`font-semibold ${(isFreePerk || isLabelFunded) ? 'line-through text-muted-foreground' : ''}`}>
+                                                ${originalCost.toLocaleString()}
                                             </p>
                                             <RadioGroupItem value={dir.id} id={`dir-${dir.id}`} />
                                         </div>
@@ -127,18 +139,26 @@ function VideoDetailsScreen({ song, money, persona, onBack, onConfirm, currentDe
                 <div className="space-y-4">
                     <Label className="flex items-center gap-2 text-lg font-semibold"><Users /> Channel</Label>
                      <RadioGroup value={channelId} onValueChange={setChannelId}>
-                        {channels.map(chan => (
-                            <Card key={chan.id} className="p-4 flex items-center justify-between">
-                                <Label htmlFor={`chan-${chan.id}`} className="flex flex-col gap-1 cursor-pointer">
-                                    <span className="font-bold">{chan.name(persona.name)}</span>
-                                    <span className="text-sm text-muted-foreground">{chan.description}</span>
-                                </Label>
-                                <div className="text-right">
-                                    <p className="font-semibold">${chan.cost.toLocaleString()}</p>
-                                    <RadioGroupItem value={chan.id} id={`chan-${chan.id}`} />
-                                </div>
-                            </Card>
-                        ))}
+                        {channels.map(chan => {
+                            const originalCost = chan.cost;
+                             return (
+                                <Card key={chan.id} className="p-4 flex items-center justify-between">
+                                    <Label htmlFor={`chan-${chan.id}`} className="flex flex-col gap-1 cursor-pointer">
+                                        <span className="font-bold">{chan.name(persona.name)}</span>
+                                        <span className="text-sm text-muted-foreground">{chan.description}</span>
+                                    </Label>
+                                    <div className="text-right">
+                                        <div className="flex items-center gap-2">
+                                            {isLabelFunded && originalCost > 0 && <Badge variant="secondary" className="bg-blue-500/20 text-blue-300">Covered by Label</Badge>}
+                                            <p className={`font-semibold ${isLabelFunded && originalCost > 0 ? 'line-through text-muted-foreground' : ''}`}>
+                                                ${originalCost.toLocaleString()}
+                                            </p>
+                                            <RadioGroupItem value={chan.id} id={`chan-${chan.id}`} />
+                                        </div>
+                                    </div>
+                                </Card>
+                            );
+                        })}
                     </RadioGroup>
                 </div>
 
@@ -147,23 +167,23 @@ function VideoDetailsScreen({ song, money, persona, onBack, onConfirm, currentDe
                      <h3 className="text-lg font-bold">Production Summary</h3>
                      <div className="flex justify-between text-sm">
                         <span className="text-muted-foreground">Director ({selectedDirector.name})</span>
-                        <span>${selectedDirector.cost.toLocaleString()}</span>
+                        <span>${isLabelFunded ? 0 : selectedDirector.cost.toLocaleString()}</span>
                      </div>
                      <div className="flex justify-between text-sm">
                         <span className="text-muted-foreground">Production Budget</span>
-                        <span>${budget.toLocaleString()}</span>
+                        <span>${isLabelFunded ? 0 : budget.toLocaleString()}</span>
                      </div>
                      <div className="flex justify-between text-sm">
                         <span className="text-muted-foreground">Channel Submission ({selectedChannel.name(persona.name)})</span>
-                        <span>${selectedChannel.cost.toLocaleString()}</span>
+                        <span>${isLabelFunded ? 0 : selectedChannel.cost.toLocaleString()}</span>
                      </div>
                      <div className="flex justify-between text-lg font-bold">
                         <span>Total Cost</span>
                         <span>${totalCost.toLocaleString()}</span>
                      </div>
                      <div className="flex justify-end">
-                        <Button onClick={handleConfirm} disabled={money < totalCost} className="bg-green-600 hover:bg-green-700">
-                           {money < totalCost ? "Insufficient Funds" : "Start Production"}
+                        <Button onClick={handleConfirm} disabled={!isLabelFunded && money < (selectedDirector.cost + selectedChannel.cost + budget)} className="bg-green-600 hover:bg-green-700">
+                           {!isLabelFunded && money < (selectedDirector.cost + selectedChannel.cost + budget) ? "Insufficient Funds" : `Start Production ${isLabelFunded ? "(Funded)" : ""}`}
                         </Button>
                      </div>
                 </div>
@@ -196,6 +216,11 @@ export default function VideoProduction({ releasedSongs, videos, money, persona,
       <CardHeader>
         <CardTitle>Video Production Studio</CardTitle>
         <CardDescription>Create music videos for your released songs to boost their reach.</CardDescription>
+         {currentDeal && (
+          <CardDescription className="pt-1 text-primary">
+            Video production funded by {currentDeal.name}
+          </CardDescription>
+        )}
       </CardHeader>
       <CardContent className="space-y-6">
         <Card>
@@ -277,3 +302,5 @@ export default function VideoProduction({ releasedSongs, videos, money, persona,
     </Card>
   );
 }
+
+    

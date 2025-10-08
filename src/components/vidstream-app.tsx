@@ -7,7 +7,7 @@ import { ThumbsUp, MessageCircle, ChevronDown, User, Search, Home, Clapperboard,
 import { Button } from './ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { Separator } from './ui/separator';
-import type { ArtistPersona, Video, SyncRequest } from '@/lib/types';
+import type { ArtistPersona, Video, SyncRequest, RecordDeal } from '@/lib/types';
 import { useState, memo, useMemo } from 'react';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import {
@@ -53,7 +53,7 @@ const getPlaceholderImage = (id: string) => {
     return PlaceHolderImages.find(p => p.id === id);
 }
 
-const MusicLicenseInfo = ({ video, persona }: { video: Video, persona: ArtistPersona }) => {
+const MusicLicenseInfo = ({ video, persona, currentDeal }: { video: Video, persona: ArtistPersona, currentDeal: RecordDeal | null }) => {
     const isUgc = !!video.artistSong && video.channel !== persona.name;
     const isInterview = video.channel === 'Amplify';
     const isOnTheRadar = video.channel === 'On The Radar';
@@ -61,7 +61,15 @@ const MusicLicenseInfo = ({ video, persona }: { video: Video, persona: ArtistPer
     let songTitle = video.artistSong || video.title;
     let artistName = persona.name;
     let albumName = video.album || 'Single';
-    let licenses = video.licenses || `${persona.name} Music Publishing`;
+    let licenses = video.licenses;
+
+    if (!licenses) {
+        if (currentDeal) {
+            licenses = `${currentDeal.name} (on behalf of ${persona.name}); ${currentDeal.name} Publishing`;
+        } else {
+            licenses = `${persona.name} Music Publishing`;
+        }
+    }
     
     if (isUgc) {
         artistName = persona.name;
@@ -115,7 +123,7 @@ const MusicLicenseInfo = ({ video, persona }: { video: Video, persona: ArtistPer
     )
 }
 
-const VideoPlayerView = memo(function VideoPlayerView({ video, persona, subscribers, allVideos, onVideoSelect, onBack }: { video: Video, persona: ArtistPersona, subscribers: number, allVideos: Video[], onVideoSelect: (video: Video) => void, onBack: () => void }) {
+const VideoPlayerView = memo(function VideoPlayerView({ video, persona, subscribers, allVideos, onVideoSelect, onBack, currentDeal }: { video: Video, persona: ArtistPersona, subscribers: number, allVideos: Video[], onVideoSelect: (video: Video) => void, onBack: () => void, currentDeal: RecordDeal | null }) {
     
     if (!video) {
         return (
@@ -169,7 +177,7 @@ const VideoPlayerView = memo(function VideoPlayerView({ video, persona, subscrib
                             {video.artistSong && 'Listen now on Amplify!'}
                         </p>
                         <Separator className="bg-zinc-700 my-4" />
-                        <MusicLicenseInfo video={video} persona={persona} />
+                        <MusicLicenseInfo video={video} persona={persona} currentDeal={currentDeal} />
                     </AccordionContent>
                   </AccordionItem>
                 </Accordion>
@@ -329,7 +337,7 @@ const HomeView = memo(function HomeView({ allVideos, persona, onVideoSelect }: {
 });
 
 
-const VidStreamApp = memo(function VidStreamApp({ persona, videos, followers, allSyncRequests }: { persona: ArtistPersona, videos: Video[], followers: number, allSyncRequests: SyncRequest[] }) {
+const VidStreamApp = memo(function VidStreamApp({ persona, videos, followers, allSyncRequests, currentDeal }: { persona: ArtistPersona, videos: Video[], followers: number, allSyncRequests: SyncRequest[], currentDeal: RecordDeal | null }) {
     const [currentView, setCurrentView] = useState<'home' | 'video' | 'channel'>('home');
     const [selectedVideo, setSelectedVideo] = useState<Video | null>(null);
 
@@ -385,7 +393,7 @@ const VidStreamApp = memo(function VidStreamApp({ persona, videos, followers, al
                     </div>
                   );
                 }
-                return <VideoPlayerView video={videoToPlay} persona={persona} subscribers={followers} allVideos={allVideos} onVideoSelect={handleVideoSelect} onBack={resetView} />;
+                return <VideoPlayerView video={videoToPlay} persona={persona} subscribers={followers} allVideos={allVideos} onVideoSelect={handleVideoSelect} onBack={resetView} currentDeal={currentDeal} />;
             case 'channel':
                 const userVideosOnly = allVideos.filter(v => v.channel === persona.name);
                 return <ChannelView persona={persona} videos={userVideosOnly} followers={followers} onVideoSelect={handleVideoSelect} onBack={resetView} />;

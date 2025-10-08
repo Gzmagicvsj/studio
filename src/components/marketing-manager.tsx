@@ -62,7 +62,7 @@ export default function MarketingManager({ releasedSongs, onMarketingCampaign, c
                 <CardDescription>Launch marketing campaigns to boost your songs' performance.</CardDescription>
                 {currentDeal && (
                     <CardDescription className="pt-1 text-primary">
-                        Signed with {currentDeal.name}
+                        Campaigns funded by {currentDeal.name}
                     </CardDescription>
                 )}
             </CardHeader>
@@ -90,6 +90,9 @@ export default function MarketingManager({ releasedSongs, onMarketingCampaign, c
                     <RadioGroup value={selectedCampaign} onValueChange={setSelectedCampaign}>
                         {campaigns.map(campaign => {
                             const isFree = campaign.id === 'playlist' && hasFreePitchingPerk;
+                            const isLabelFunded = !!currentDeal;
+                            const cost = campaigns.find(c => c.id === campaign.id)!.cost;
+
                             return (
                                 <Card key={campaign.id} className="p-3">
                                     <div className="flex items-center justify-between">
@@ -99,9 +102,13 @@ export default function MarketingManager({ releasedSongs, onMarketingCampaign, c
                                         </Label>
                                         <div className="text-right">
                                             <div className="flex items-center gap-2">
-                                                {isFree && <Badge variant="secondary" className="bg-green-500/20 text-green-300">Free with Label</Badge>}
-                                                <p className={`font-semibold ${isFree ? 'line-through text-muted-foreground' : ''}`}>
-                                                    ${campaign.cost.toLocaleString()}
+                                                {isFree ? (
+                                                    <Badge variant="secondary" className="bg-green-500/20 text-green-300">Free with Label</Badge>
+                                                ) : isLabelFunded ? (
+                                                    <Badge variant="secondary" className="bg-blue-500/20 text-blue-300">Covered by Label</Badge>
+                                                ) : null}
+                                                <p className={`font-semibold ${isFree || isLabelFunded ? 'line-through text-muted-foreground' : ''}`}>
+                                                    ${cost.toLocaleString()}
                                                 </p>
                                                 <RadioGroupItem value={campaign.id} id={campaign.id} />
                                             </div>
@@ -114,9 +121,13 @@ export default function MarketingManager({ releasedSongs, onMarketingCampaign, c
                 </div>
                 
                 <div className="flex justify-end pt-4">
-                    <Button onClick={handleRunCampaign} disabled={!selectedSong || !selectedCampaign}>Run Campaign</Button>
+                    <Button onClick={handleRunCampaign} disabled={!selectedSong || !selectedCampaign}>
+                        Run Campaign {currentDeal && <Badge variant="outline" className="ml-2 bg-transparent border-primary-foreground/50 text-primary-foreground">Funded</Badge>}
+                    </Button>
                 </div>
             </CardContent>
         </Card>
     );
 }
+
+    

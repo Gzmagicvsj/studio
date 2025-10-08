@@ -146,7 +146,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
 
 
   const handleShootVideo = useCallback((song: Song, director: string, budget: number, channel: string, cost: number) => {
-    if (gameState.money < cost) {
+    if (gameState.money < cost && !gameState.labelDeal) {
       toast({
         variant: "destructive",
         title: "Insufficient Funds",
@@ -178,7 +178,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
     
     setGameState(prev => ({
       ...prev,
-      money: prev.money - cost,
+      money: prev.labelDeal ? prev.money : prev.money - cost,
       videos: [...prev.videos, newVideo],
       releasedSongs: prev.releasedSongs.map(s => s.id === song.id ? { ...s, hasVideo: true } : s),
       recentActivity: [...(prev.recentActivity || []), { type: 'video', day: prev.currentDay, name: song.title }],
@@ -897,7 +897,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
   };
   
   const handleMarketingCampaign = useCallback((songTitle: string, campaignType: string, cost: number, boostStrength: number) => {
-    if (gameState.money < cost) {
+    if (gameState.money < cost && !gameState.labelDeal) {
       toast({
         variant: 'destructive',
         title: 'Insufficient Funds',
@@ -908,7 +908,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
 
     setGameState(prev => ({
       ...prev,
-      money: prev.money - cost,
+      money: prev.labelDeal ? prev.money : prev.money - cost,
       buzz: Math.min(100, prev.buzz + (boostStrength * 2)),
       recentActivity: [...(prev.recentActivity || []), { type: 'marketing', day: prev.currentDay, name: songTitle, boostStrength, campaignType }],
     }));
@@ -917,7 +917,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
       title: 'Campaign Started!',
       description: `Your marketing campaign for "${songTitle}" is live!`,
     });
-  }, [gameState.money, gameState.currentDay, toast]);
+  }, [gameState.money, gameState.currentDay, toast, gameState.labelDeal]);
   
   const handleSignDeal = useCallback((deal: RecordDeal) => {
     if (gameState.labelDeal) {
@@ -1256,6 +1256,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                 distributor={distributor}
                 distributorSubscriptionEndDay={distributorSubscriptionEndDay}
                 onCancelSubscription={handleCancelSubscription}
+                currentDeal={labelDeal}
              />;
         case 'events':
             return (
@@ -1285,7 +1286,7 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
                     {currentApp === 'home' && <PhoneHomeScreen />}
                     {currentApp === 'stagegram' && <SocialFeed persona={persona} followers={followers} initialPosts={socialPosts} onNewPost={handleNewSocialPost} />}
                     {currentApp === 'amplify' && <AmplifyApp persona={persona} releasedSongs={releasedSongs} scheduledSongs={scheduledProjects} monthlyListeners={monthlyListeners} unreleasedProjects={unreleasedProjects} currentDay={currentDay} merch={merch} />}
-                    {currentApp === 'vidstream' && <VidStreamApp persona={persona} videos={videos} followers={followers} allSyncRequests={syncRequests} />}
+                    {currentApp === 'vidstream' && <VidStreamApp persona={persona} videos={videos} followers={followers} allSyncRequests={syncRequests} currentDeal={labelDeal} />}
                     {currentApp === 'chirper' && <ChirperApp persona={persona} followers={followers} chirps={chirps} onNewChirp={handleNewChirp} />}
                     {currentApp === 'search' && <SearchApp />}
                     {currentApp === 'amazonmusic' && <MusicPlatformApp platform="Amazon Music" persona={persona} allSongs={allSongs} monthlyListeners={monthlyListeners} />}
@@ -1567,3 +1568,5 @@ const ArtistDashboard = memo(function ArtistDashboard({ persona, initialState, o
   );
 });
 export default ArtistDashboard;
+
+    
